@@ -5,6 +5,7 @@ using UnityEngine;
 public class E_Icon : MenuAbstract
 {
     public string enemyName;
+    [SerializeField]int myIndex;
     GameObject gm ;
 
     public GameObject enemyInfoObj;
