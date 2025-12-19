@@ -75,157 +75,99 @@
 以下の設計を簡潔にする。
 
 デリゲートなどを使って後から見ても使えるようにする。
-
-
+# 新CurosorSystem
 ```mermaid
-classDiagram
+classDiagram 
 
-class Submit{
-    # void Select()
-}
 class MenuAbstract{
-    - Image image
-    + Sprit onImage
-    + Sprit offImage
-    - void Start()
-    + void OnImage()
-    + void OffImage()
-    # void Select()
-}
+    - Sprite OnImage
+    - Sprite OffImage
 
-class CursorArow{
-    - bool isUp
-    - bool isDown
-    - bool isLeft
-    - bool isRight
-    - GameObject startCursor
-    - RectTransform cursorRect
-    - CursorMaster cursorMaster
-    - float radius
-    - float margin
-    - bool isHoldUp
-    - bool isHoldDown
-    - bool isOver
-    + GameObject cursorObject
-    + int cursorIndex
-    + List &lt MenuAbstract &gt menuArray
-    - void Start()
-    - void switchingMethod(string key)
-    - void Update()
-    - void OnFire()
-    - void getHold()
-    - void homeCursor()
-    - void charactorCursor(int len_of_row)
-    - void enemyInfoCursor()
-    + void OnMove()
-    + void UpdateCursor(GameObject newCursorObj)
-    + void UpdateMenu()
-    + void set_Radius_and_Margin(float r , float m , bool over)
+    # select()
 }
-class CursorMaster{
-    - MenuDataList menuDataList
-    - CursorArow cursorArow
-    + string moveKey
-    - void Start()
-    + void changeKey()
-}
-
-class CharactorIcon{
-    - string myName
-    - GameObject gm
-    - CursorMater cursorMaster
-    - CursorArow cursorArow
-    + GameObject nextCursor
-    + bool isDummy
-    - void Start()
-    # Void Select() 
+class Submit{
+    # select()
 }
 class Icon{
-    - GameObject nextCursor
-    - GameObject gameMaster
-    - CursorMaster cursorMaster
-    - CursorArow cursorArow
-    - MemberSetting membersetting
-    + int myIndex
-    + string selectedCharacterName
-    - void Start()
-    - void Update()
-    # void Select()
+    - int myIndex
+    # select()
 }
-
+class C_Icon{
+    + int iconIndex
+    - int myIndex
+    - string myName
+    # select()
+}
+class BackButton{
+    # select()
+}
 class E_Icon{
-    + string enemyName
-    + GameObject enemyInfoObj
-    - GameObject gm
-    - CursorArow cursorArow
-    - CursorMaster cursorMaster
-    - void Start()
-    # void Select()
+    - int myIndex
+    # select()
 }
-class MemberSetting{
-    - int memberIndex
-    + GameObject iconObj
-    + string[] nemeArray
-    + void setIndex(int nowIndex,GameObject nowObj)
-    + void setCharactor(string selectName)
+class E_Info{
+    - int myIndex
+    # select()
 }
-class MenuDataList{
-    - GameObject[] homeObj
-    - GameObject[] charactorListObj
-    + Dictionary &lt string,GameObject[] &gt menuStrage
-    - void Awake()
-    + void addMenu(string keyName , GameObject[] menu)
-    + void updateCharactorMenu(string keyName)
+class CursorControl{
+    + int cursorIndex
+    + GameObject[] menu
+
+    - doSelect(int)indexの #select を発火する
 }
-class enemyInfomation{
-    - float margin
-    - RectTransform rectTransform
-    - CursorArow cursorArow
-    - GameObject gm
-    - bool isOver
-    - void Awake()
-    - void Start() 画面から見切れるか否かを判定
-    # void Select() null
+class dd_sgt_MemberManager{
+    - string[] members
+    + setMember(int , string)
+}
+ 
+class sgt_CM-Key{
+    - string cm_key
+    - int iconIndex
+    - setIconIndex(int)
+    + changeKey(string)全てのクラスのupdateKeyを発火
+    + get_Key()return => string
+    + saveIndex(int)
 }
 
+class MenuManager{
+    - int iconIndex
+    - GameObject[] menu
+    - setMenu(GameObject[],int)
+    + updateKey(string)keyに応じてmenuを変更する
+}
 
-MenuAbstract --> CharactorIcon
-MenuAbstract --> Icon
 MenuAbstract --> Submit
+Submit <.. CursorControl
+
+MenuAbstract --> Icon
+Icon <.. CursorControl
+Icon --|> sgt_CM-Key : saveIndex()
+
 MenuAbstract --> E_Icon
+E_Icon  <.. CursorControl
+E_Icon --|> sgt_CM-Key 
 
-Icon ..|> CursorMaster :changeKey("charactorList")
-Icon ..|> CursorArow :UpdateCursor(nextCursor)
-Icon ..|> CursorArow :cursorIndex = 0
-Icon ..|> CursorArow :UpdateMenu()
-Icon ..|> MemberSetting :setIndex(myIndex,gameObject)
+MenuAbstract --> BackButton
+BackButton  <.. CursorControl
+BackButton --|> sgt_CM-Key 
 
-CursorMaster *-- CursorArow :参照（moveKey)
+MenuAbstract --> C_Icon 
+C_Icon <.. CursorControl
+C_Icon --|> sgt_CM-Key 
 
-CharactorIcon ..|> CursorArow :UpdateCursor(nextCursor)
-CharactorIcon ..|> MemberSetting :setCharacter(myName)
-CharactorIcon --o MemberSetting :select()
-MemberSetting --o Icon :CharactorIcon.select()
-Icon --o CharactorIcon :return(myIndex)
-CharactorIcon ..|> CursorArow :cursorIndex = myIndex
-CharactorIcon ..|> CursorMaster :chageKey("home")
+C_Icon --|> dd_sgt_MemberManager
 
-CursorMaster -- MenuDataList
-MenuDataList --|> MemberSetting :nameArrayを取得
-MenuDataList --|> CharactorIcon :isDummyを判定
+MenuAbstract --> E_Info 
+E_Info <.. CursorControl
+E_Info --|> sgt_CM-Key 
 
-CursorArow ..|> MenuAbstract : do-select()
 
-enemyInfomation --> CursorArow : UpdateCursor(gameObject)
-enemyInfomation --> CursorArow : set_Radius_and_Margin(rectTransform.sizeDelta.y/2 , margin , isOver)
-
-E_Icon ..|> CursorArow : UpdateCursor(enemyInfoObj)
-E_Icon ..|> CursorArow : UpdateMenu()
-E_Icon ..|> CursorArow : cursorIndex = 0
-E_Icon ..|> CursorMaster : changeKey("enemyInformation")
-
+sgt_CM-Key <--> MenuManager : keyを監視
+sgt_CM-Key ..> MenuManager : 必要ならばsetIconIndex()
+CursorControl <|-- MenuManager : setMenu()
 
 ```
+
 
 # 戦闘システム
 3D空間で戦闘描写を行う。
