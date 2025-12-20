@@ -164,31 +164,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 634102}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e9a49279b69f6424089b54bbea76bcb4, type: 3}
+  m_Script: {fileID: 11500000, guid: 5abbc2f38c96f3e4d91b82c32b230924, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  cursorObject: {fileID: 1095000619}
   cursorIndex: 0
-  isUp: 0
-  isDown: 0
-  isLeft: 0
-  isRight: 0
-  startCursor: {fileID: 0}
-  cursorRect: {fileID: 0}
-  cursorMaster: {fileID: 0}
-  menuArray: []
-  axis: {x: 0, y: 0}
-  cl_rowLentgh: 3
-  row: 0
-  radius: 123456790
-  margin: -123456790
-  movePos: 10
-  isHoldUp: 0
-  isHoldDown: 0
-  isOver: 0
-  frame: 0
-  onHoldFrame: 90
-  infoRect: {fileID: 0}
 --- !u!114 &634106
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -231,32 +210,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5729773e2b5a9043acb3d6fda7c6ef1, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  escapeObj: {fileID: 0}
-  homeObj:
-  - {fileID: 4278488429929624684}
-  - {fileID: 3556809417815275572}
-  - {fileID: 1183019285572772598}
-  - {fileID: 1982540139776168082}
-  - {fileID: 5403169987044219472}
-  - {fileID: 8336146216916500154}
-  - {fileID: 8396143567140053310}
-  charactorListObj:
-  - {fileID: 215190739}
-  - {fileID: 1082400886}
-  - {fileID: 1303927618}
-  - {fileID: 861009962}
-  - {fileID: 1111618912}
-  - {fileID: 1462457168}
-  - {fileID: 1334190624}
-  enemy_0_InfoObj:
-  - {fileID: 1780301466}
-  - {fileID: 215190739}
-  enemy_1_InfoObj:
-  - {fileID: 862163535}
-  - {fileID: 215190739}
-  enemy_2_InfoObj: []
-  isEnemy1: 0
-  isEnemy2: 0
 --- !u!114 &634108
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -269,10 +222,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ae11c77821a70eb4b8a140399a3dd7ee, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  moveKey: null
-  enemyIndex: 3
-  menuDataList: {fileID: 0}
-  cursorArow: {fileID: 0}
 --- !u!114 &634109
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -285,61 +234,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a81c4036c3b4bec48a0cb163de11e90a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  iconObj: {fileID: 0}
-  nameArray:
-  - 
-  - 
-  - 
-  memberIndex: 0
---- !u!1 &174363976
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 174363978}
-  - component: {fileID: 174363977}
-  m_Layer: 0
-  m_Name: DontDestroy
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &174363977
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 174363976}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e104d1be81cd4b743b613f12108875e2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  member:
-  - 
-  - 
-  - 
-  sprite: {fileID: 0}
---- !u!4 &174363978
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 174363976}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!224 &190899409
 RectTransform:
   m_ObjectHideFlags: 0
@@ -447,13 +341,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cff05d0827526334aa30991ee6cc1acc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  cursorArow: {fileID: 0}
-  cursorMaster: {fileID: 0}
-  homeCursor: {fileID: 1095000619}
-  gm: {fileID: 0}
 --- !u!1 &304547827
 GameObject:
   m_ObjectHideFlags: 0
@@ -949,15 +836,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c5be3709e81d4fe4d92d6a92fa3dc35e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  margin: 30
-  rectTransform: {fileID: 0}
-  cursorArow: {fileID: 0}
-  gm: {fileID: 0}
-  emptyObj: {fileID: 1354322794}
-  isOver: 0
 --- !u!222 &862163539
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -1180,16 +1058,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31993dbca02597543bcd629dd58e4746, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  myName: a
-  gm: {fileID: 0}
-  cursorMaster: {fileID: 0}
-  nextCursor: {fileID: 0}
-  cursorArow: {fileID: 0}
-  menuDataList: {fileID: 0}
-  isDummy: 0
 --- !u!114 &1082400888
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1353,16 +1221,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31993dbca02597543bcd629dd58e4746, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  myName: d
-  gm: {fileID: 0}
-  cursorMaster: {fileID: 0}
-  nextCursor: {fileID: 0}
-  cursorArow: {fileID: 0}
-  menuDataList: {fileID: 0}
-  isDummy: 0
 --- !u!114 &1146220079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1500,16 +1358,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31993dbca02597543bcd629dd58e4746, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  myName: b
-  gm: {fileID: 0}
-  cursorMaster: {fileID: 0}
-  nextCursor: {fileID: 0}
-  cursorArow: {fileID: 0}
-  menuDataList: {fileID: 0}
-  isDummy: 0
 --- !u!114 &1303927620
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1598,16 +1446,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31993dbca02597543bcd629dd58e4746, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  myName: f
-  gm: {fileID: 0}
-  cursorMaster: {fileID: 0}
-  nextCursor: {fileID: 0}
-  cursorArow: {fileID: 0}
-  menuDataList: {fileID: 0}
-  isDummy: 0
 --- !u!114 &1334190626
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1740,16 +1578,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31993dbca02597543bcd629dd58e4746, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  myName: e
-  gm: {fileID: 0}
-  cursorMaster: {fileID: 0}
-  nextCursor: {fileID: 0}
-  cursorArow: {fileID: 0}
-  menuDataList: {fileID: 0}
-  isDummy: 0
 --- !u!114 &1523161077
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1942,15 +1770,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c5be3709e81d4fe4d92d6a92fa3dc35e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  margin: 30
-  rectTransform: {fileID: 0}
-  cursorArow: {fileID: 0}
-  gm: {fileID: 0}
-  emptyObj: {fileID: 1354322794}
-  isOver: 0
 --- !u!222 &1780301470
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2122,16 +1941,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 31993dbca02597543bcd629dd58e4746, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  myName: c
-  gm: {fileID: 0}
-  cursorMaster: {fileID: 0}
-  nextCursor: {fileID: 0}
-  cursorArow: {fileID: 0}
-  menuDataList: {fileID: 0}
-  isDummy: 0
 --- !u!114 &1852006861
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2417,16 +2226,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 328f7988d46982c47b410fffdf8ffa83, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  nextCursor: {fileID: 0}
-  gameMaster: {fileID: 0}
-  myIndex: 1
-  selectedCharactorName: 
-  cursorMaster: {fileID: 0}
-  cursorArow: {fileID: 0}
-  memberSetting: {fileID: 0}
 --- !u!224 &3790216951719689751
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2534,16 +2333,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 328f7988d46982c47b410fffdf8ffa83, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  nextCursor: {fileID: 0}
-  gameMaster: {fileID: 0}
-  myIndex: 0
-  selectedCharactorName: 
-  cursorMaster: {fileID: 0}
-  cursorArow: {fileID: 0}
-  memberSetting: {fileID: 0}
 --- !u!224 &5354154821636062570
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2632,15 +2421,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 630139adf16a3444b92794b40c100df2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  enemyName: 
-  myIndex: 0
-  gm: {fileID: 0}
-  enemyInfoObj: {fileID: 862163535}
-  cursorArow: {fileID: 0}
-  cursorMaster: {fileID: 0}
 --- !u!224 &5997829247675174075
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2710,16 +2490,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 328f7988d46982c47b410fffdf8ffa83, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  nextCursor: {fileID: 0}
-  gameMaster: {fileID: 0}
-  myIndex: 2
-  selectedCharactorName: 
-  cursorMaster: {fileID: 0}
-  cursorArow: {fileID: 0}
-  memberSetting: {fileID: 0}
 --- !u!224 &7480578147640357860
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2751,15 +2521,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 630139adf16a3444b92794b40c100df2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  enemyName: enemyInformation
-  myIndex: 0
-  gm: {fileID: 0}
-  enemyInfoObj: {fileID: 1780301466}
-  cursorArow: {fileID: 0}
-  cursorMaster: {fileID: 0}
 --- !u!114 &7480578147640357862
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2867,15 +2628,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 630139adf16a3444b92794b40c100df2, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  enemyName: 
-  myIndex: 0
-  gm: {fileID: 0}
-  enemyInfoObj: {fileID: 0}
-  cursorArow: {fileID: 0}
-  cursorMaster: {fileID: 0}
 --- !u!1 &8396143567140053310
 GameObject:
   m_ObjectHideFlags: 0
@@ -2907,15 +2659,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c2bfe7846dca25440933243bb9f0bb05, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  image: {fileID: 0}
-  onImage: {fileID: 0}
-  offImage: {fileID: 0}
-  memberSetting: {fileID: 0}
-  dontDestroy: {fileID: 0}
-  renderCamera: {fileID: 0}
-  gm: {fileID: 0}
-  dd: {fileID: 0}
-  renderTexture: {fileID: 8400000, guid: e27dba8afd66a5a45949df1383b6dcba, type: 2}
 --- !u!114 &8396143567140053312
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2960,7 +2703,6 @@ SceneRoots:
   m_Roots:
   - {fileID: 519420032}
   - {fileID: 634104}
-  - {fileID: 174363978}
   - {fileID: 1625069336}
   - {fileID: 304547831}
   - {fileID: 1815023281}
