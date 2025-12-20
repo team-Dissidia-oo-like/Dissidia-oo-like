@@ -111,8 +111,9 @@ class E_Info{
 }
 class CursorControl{
     + int cursorIndex
-    + GameObject[] menu
-
+    - MenuAbstract[] menu
+    
+    + setMenu(string,GameObject[],int)
     - doSelect(int)indexの #select を発火する
 }
 class dd_sgt_MemberManager{
@@ -132,7 +133,6 @@ class sgt_CM-Key{
 class MenuManager{
     - int iconIndex
     - GameObject[] menu
-    - setMenu(GameObject[],int)
     + updateKey(string)keyに応じてmenuを変更する
 }
 
