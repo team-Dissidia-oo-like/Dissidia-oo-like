@@ -8,49 +8,99 @@ using UnityEngine.InputSystem;
 
 public class CursorControl : MonoBehaviour
 {
+    //このクラスをsingletonにする
+    public static CursorControl Instance {get; private set;}
+    private void Awake()//singleton処理
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+    }
+
+
+
     public int cursorIndex = 0;
-    private GameObject cursorObj; RectTransform cRect;
+
+
+
     private List<MenuAbstract> menu = new List<MenuAbstract>();
     private string moveKey;
+
+
+
     [SerializeField] float movePos;
-    void Start()
-    {
-        cRect = cursorObj.GetComponent<RectTransform>();
-    }
-    private bool isUp = false , isDown = false;
+
+
+
+    private bool isUp = false , isDown = false , isRight = false , isLeft = false;
     void OnMove(InputValue value)//ユーザーの入力を受け取る
     {
         Vector2 axis = value.Get<Vector2>();
-        int oldCursor = cursorIndex;
-        int maxCursor = menu.Count-1;//indexに使うので、ここで1引いておく
 
-        switch(moveKey)//Keyに応じてCursorIndexの増減値を変える
+        if(axis == Vector2.left && isLeft == false)isLeft = true;
+        else if(axis == Vector2.right && isRight == false)isRight = true;
+
+        else//ニュートラルになったら両方Falseにする
         {
-            case "home":
-                if(axis.x > 0)cursorIndex++;
-                else if(axis.x < 0)cursorIndex--;
-
-                if(axis.y > 0)cursorIndex++;
-                else if(axis.y < 0)cursorIndex--;
-
-                if(cursorIndex > maxCursor)cursorIndex = maxCursor;
-            break;
-
-            default:
-                Debug.Log("moveKeyが無いよ");
-            break;
+            isLeft = false;
+            isRight = false;
         }
-        if(cursorIndex != oldCursor)UpdteCursor();
+
+        if(axis == Vector2.down  && isDown == false)isDown = true;
+        else if(axis == Vector2.up && isUp == false)isUp = true;
+
+        else//ニュートラルになったら両方Falseにする
+        {
+            isDown = false;
+            isUp = false;
+        }
     }
-    private RectTransform enemyInfo;
-    public void setEnemyInfo(GameObject infoObj)
+    void OnFire()
     {
-        enemyInfo = infoObj.GetComponent<RectTransform>();
+        menu[cursorIndex].Select();
     }
+
+
+
     private void Update()
     {
-        //メモ　OnMove()の値は、整形してUpdate()で処理した方がいいような気がしてきた…
+        int oldCurosr = cursorIndex;
+        int maxIndex = menu.Count;//countは1から数えるので1を引く
+        switch (moveKey)
+        {
+            case "home":
+                if(isRight)
+                {
+                    cursorIndex++;
+                    isRight = false;
+                }
+                else if(isLeft)
+                {
+                    cursorIndex--;
+                    isLeft = false;
+                }
+                else if(isUp)
+                {
+                    cursorIndex--;
+                    isUp = false;
+                }
+                else if (isDown)
+                {
+                    cursorIndex++;
+                    isDown = false;
+                }
+            break;
+        }
+        if(cursorIndex < 0)cursorIndex = 0;
+        if(cursorIndex >= maxIndex)cursorIndex = maxIndex-1;
+        if(cursorIndex != oldCurosr)UpdteCursor();//indexが更新されたら発火
     }
+    
+
+
     private void UpdteCursor()
     {
         int i = 0;
@@ -64,14 +114,31 @@ public class CursorControl : MonoBehaviour
             i++;
         }
     }
-    public void setMenu(string key , List<GameObject> newMenu , int firstIndex)
+    public void setMenu(string key , List<MenuAbstract> newMenu , int firstIndex)//MenuManagerから呼び出す
     {
         moveKey = key;//Keyを更新
-        foreach(GameObject menuObj in newMenu)//menuを更新
+        foreach(MenuAbstract menuAbstract in newMenu)//menuを更新
         {
-            MenuAbstract menuAbstract = menuObj.GetComponent<MenuAbstract>();
             menu.Add(menuAbstract);
         }
         cursorIndex = firstIndex;//Indexの初期値を設定
+        UpdteCursor();//UIの更新
+    }
+
+
+
+    private RectTransform enemyInfo;
+    public void setEnemyInfo(GameObject infoObj)//MenuManagerから呼び出す
+    {
+        enemyInfo = infoObj.GetComponent<RectTransform>();
+    }
+    
+
+
+    private GameObject cursorObj; RectTransform cRect;
+    public void setCUrosorObj(GameObject newObj)//MenuManagerから呼び出す
+    {
+        cursorObj = newObj;
+        cRect = cursorObj.GetComponent<RectTransform>();
     }
 }

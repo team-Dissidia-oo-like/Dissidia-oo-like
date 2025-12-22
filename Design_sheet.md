@@ -97,6 +97,7 @@ class C_Icon{
     - int myIndex
     - string myName
     # select()
+    
 }
 class BackButton{
     # select()
@@ -109,14 +110,14 @@ class E_Info{
     - int myIndex
     # select()
 }
-class CursorControl{
+class sgt_CursorControl{
     + int cursorIndex
     - MenuAbstract[] menu
     
-    + setMenu(string,GameObject[],int)
+    + setMenu(string,MenuAbstract[],int)
     - doSelect(int)indexの #select を発火する
 }
-class dd_sgt_MemberManager{
+class dd_sgt_GameMaster{
     - string[] members
     + setMember(int , string)
 }
@@ -130,41 +131,43 @@ class sgt_CM-Key{
     + saveIndex(int)
 }
 
-class MenuManager{
+class sgt_MenuManager{
     - int iconIndex
-    - GameObject[] menu
+    - MenuAbstract[] menu
     + updateKey(string)keyに応じてmenuを変更する
+    + setName(string)
 }
 
 MenuAbstract --> Submit
-Submit <.. CursorControl
+Submit <.. sgt_CursorControl
 
 MenuAbstract --> Icon
-Icon <.. CursorControl
+Icon <.. sgt_CursorControl
 Icon --|> sgt_CM-Key : saveIndex()
 
 MenuAbstract --> E_Icon
-E_Icon  <.. CursorControl
+E_Icon  <.. sgt_CursorControl
 E_Icon --|> sgt_CM-Key 
 
 MenuAbstract --> BackButton
-BackButton  <.. CursorControl
+BackButton  <.. sgt_CursorControl
 BackButton --|> sgt_CM-Key 
 
 MenuAbstract --> C_Icon 
-C_Icon <.. CursorControl
+C_Icon <.. sgt_CursorControl
 C_Icon --|> sgt_CM-Key 
+C_Icon --|> sgt_MenuManager : setName()
 
-C_Icon --|> dd_sgt_MemberManager
+sgt_MenuManager --|> dd_sgt_GameMaster
 
 MenuAbstract --> E_Info 
-E_Info <.. CursorControl
+E_Info <.. sgt_CursorControl
 E_Info --|> sgt_CM-Key 
 
 
-sgt_CM-Key <--> MenuManager : keyを監視
-sgt_CM-Key ..> MenuManager : 必要ならばsetIconIndex()
-CursorControl <|-- MenuManager : setMenu()
+sgt_CM-Key <--> sgt_MenuManager : keyを監視
+sgt_CM-Key ..> sgt_MenuManager : 必要ならばsetIconIndex()
+sgt_CursorControl <|-- sgt_MenuManager : setMenu()
 
 ```
 
