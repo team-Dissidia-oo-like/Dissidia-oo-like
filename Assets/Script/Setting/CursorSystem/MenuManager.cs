@@ -34,9 +34,12 @@ public class MenuManager : MonoBehaviour
     /* 【cursorObjects のIndex対応表】
         [ home , charactor , enemyInfo ]
     */
-    private int memberIndex = 0;//各Menuに変更後のCursorの初期値をここで設定
-    public void setFirstIndex(int index) => memberIndex = index;//CM_Keyから呼ばれる
-    public void setName(string name) => GameMaster.Instance.SetMember(memberIndex , name);//C_Iconから呼ばれる
+    private int restartIndex = 0;//各Menuに変更後のCursorの初期値をここで設定
+    private int saveIndex;
+    public void setRestartIndex(int index) => restartIndex = index;//home以外のMenuAbstractから呼ばれる
+    public void SaveIndex(int index) => saveIndex = index;//homeのMenuAbstractから呼ばれる
+    public void LoadIndex() => restartIndex = saveIndex;
+    public void setName(string name) => GameMaster.Instance.SetMember(restartIndex , name);//C_Iconから呼ばれる
 
 
 
@@ -72,9 +75,19 @@ public class MenuManager : MonoBehaviour
                     menu.Add(element.GetComponent<MenuAbstract>());
                 }
             break;
-        }
+            case "charactor":
+                cursorObjects[1].SetActive(true);
+                CursorControl.Instance.setCUrosorObj(cursorObjects[1]);
 
-        CursorControl.Instance.setMenu(newKey,menu,memberIndex);//CursorControlに3つの変数を渡す
+                foreach(GameObject element in gridMenus[1].row)
+                {
+                    element.SetActive(true);
+                    menu.Add(element.GetComponent<MenuAbstract>());
+                }
+            break;
+        }
+        Debug.Log("restartIndex = "+restartIndex);
+        CursorControl.Instance.setMenu(newKey,menu,restartIndex);//CursorControlに3つの変数を渡す
     }
 
 }

@@ -126,9 +126,8 @@ class sgt_CM-Key{
     - string cm_key
     - int iconIndex
     - setIconIndex(int)
-    + changeKey(string)全てのクラスのupdateKeyを発火
+    + changeKey(string)updateKeyを発火
     + get_Key()return => string
-    + saveIndex(int)
 }
 
 class sgt_MenuManager{
@@ -143,11 +142,13 @@ Submit <.. sgt_CursorControl
 
 MenuAbstract --> Icon
 Icon <.. sgt_CursorControl
-Icon --|> sgt_CM-Key : saveIndex()
+Icon --|> sgt_CM-Key
+Icon --|> sgt_MenuManager
 
 MenuAbstract --> E_Icon
 E_Icon  <.. sgt_CursorControl
 E_Icon --|> sgt_CM-Key 
+E_Icon --|> sgt_MenuManager
 
 MenuAbstract --> BackButton
 BackButton  <.. sgt_CursorControl

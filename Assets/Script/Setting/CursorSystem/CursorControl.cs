@@ -93,6 +93,30 @@ public class CursorControl : MonoBehaviour
                     isDown = false;
                 }
             break;
+            case "charactor":
+                if(isRight)
+                {
+                    cursorIndex++;
+                    isRight = false;
+                }
+                else if(isLeft)
+                {
+                    cursorIndex--;
+                    isLeft = false;
+                }
+                else if(isUp)
+                {
+                    cursorIndex--;
+                    isUp = false;
+                }
+                else if (isDown)
+                {
+                    cursorIndex++;
+                    isDown = false;
+                }
+            break;
+
+
         }
         if(cursorIndex < 0)cursorIndex = 0;
         if(cursorIndex >= maxIndex)cursorIndex = maxIndex-1;
@@ -117,6 +141,9 @@ public class CursorControl : MonoBehaviour
     public void setMenu(string key , List<MenuAbstract> newMenu , int firstIndex)//MenuManagerから呼び出す
     {
         moveKey = key;//Keyを更新
+
+        menu = new List<MenuAbstract>();//リストを初期化
+
         foreach(MenuAbstract menuAbstract in newMenu)//menuを更新
         {
             menu.Add(menuAbstract);

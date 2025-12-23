@@ -23,7 +23,9 @@ public class CM_Key : MonoBehaviour
     private string cm_Key = null;
     public void changeKey(string newKey)//MenuAbstractを継承するクラスから呼ばれる
     {
-        if(cm_Key == "home")setIconIndex(iconIndex);//homeから移動した際はindexを保存する
+        if(cm_Key == "home")setDefaultIndex(daultIndex);//homeから移動した際はindexを保存する
+        else MenuManager.Instance.LoadIndex();//IconのSaveIndexで保存したmyIndexを出力
+        
         cm_Key = newKey;
 
         MenuManager.Instance.updateKey(cm_Key);
@@ -33,13 +35,8 @@ public class CM_Key : MonoBehaviour
 
 
 
-    private int iconIndex = 0;
+    private int daultIndex = 1;
 
-    //注意‼　changeKey()より先に呼ぶ必要あり
-    public void saveIndex(int newIconIndex) => iconIndex = newIconIndex;//主にhomeのMenuAbstractを継承するクラスから呼ばれる
-
-
-
-    private void setIconIndex(int newIndex) => MenuManager.Instance.setFirstIndex(newIndex);//indexの初期値をMenuManagerに渡す
+    private void setDefaultIndex(int newIndex) => MenuManager.Instance.setRestartIndex(newIndex);//indexの初期値をMenuManagerに渡す
 
 }
