@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Data.Common;
 using Microsoft.Unity.VisualStudio.Editor;
@@ -36,9 +37,19 @@ public class CursorControl : MonoBehaviour
 
 
     private bool isUp = false , isDown = false , isRight = false , isLeft = false;
+
+
+
+    private bool isUpHold = false , isDownHold = false;
+    private bool isOver = false;
+    private Vector2 axis;
+    private int upFrame = 0 , downFrame = 0;
+
+
+
     void OnMove(InputValue value)//ユーザーの入力を受け取る
     {
-        Vector2 axis = value.Get<Vector2>();
+        axis = value.Get<Vector2>();
 
         if(axis == Vector2.left && isLeft == false)isLeft = true;
         else if(axis == Vector2.right && isRight == false)isRight = true;
@@ -93,7 +104,7 @@ public class CursorControl : MonoBehaviour
                     isDown = false;
                 }
             break;
-            case "charactor":
+            case "charactor"://上下キー未編集
                 if(isRight)
                 {
                     cursorIndex++;
@@ -114,6 +125,30 @@ public class CursorControl : MonoBehaviour
                     cursorIndex++;
                     isDown = false;
                 }
+            break;
+            case "enemyInfo":
+                int holdFrame = 60;//長押しと判定するframe数
+
+                getHold();
+                if(isUpHold && isOver);//GameObjectを上方向へ移動させる
+
+                void getHold()
+                {
+                    if(axis.y > 0 && cursorIndex == 1)
+                    {
+                        upFrame++;
+                        if(upFrame > holdFrame)isUpHold = true;
+                    }
+                    else {upFrame = 0; isUpHold = false;}
+
+                    if(axis.y < 0 && cursorIndex == 1)
+                    {
+                        downFrame++;
+                        if(downFrame > holdFrame)isDownHold = true;
+                    }
+                    else {downFrame = 0; isDownHold = false;}
+                }
+                
             break;
 
 
