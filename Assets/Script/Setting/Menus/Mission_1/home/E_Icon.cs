@@ -5,7 +5,7 @@ public class E_Icon : MenuAbstract
     [SerializeField] int myIndex;
     public override void Select()
     {
-        CM_Key.Instance.saveIndex(myIndex);
+        MenuManager.Instance.setRestartIndex(myIndex);;
         CM_Key.Instance.changeKey("enemyInfo");
     }
 }

@@ -8,7 +8,7 @@ public class Back : MenuAbstract
         switch (CM_Key.Instance.getKey())
         {
             case "charactor":
-                
+                CM_Key.Instance.changeKey("home");
             break;
         }
     }
