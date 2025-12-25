@@ -10,6 +10,10 @@ public class Back : MenuAbstract
             case "charactor":
                 CM_Key.Instance.changeKey("home");
             break;
+
+            case "enemyInfo":
+
+            break;
         }
     }
 }
