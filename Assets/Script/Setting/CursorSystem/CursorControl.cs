@@ -32,7 +32,7 @@ public class CursorControl : MonoBehaviour
 
 
 
-    [SerializeField] float movePos = 1f;
+    float movePos = 1f;
 
 
 
@@ -176,8 +176,6 @@ public class CursorControl : MonoBehaviour
 
 
         }
-
-        if(Input.GetKeyDown(KeyCode.F))enemyInfo.anchoredPosition -= new Vector2(0,movePos);
 
         if(cursorIndex < 0)cursorIndex = 0;
         if(cursorIndex >= maxIndex)cursorIndex = maxIndex-1;

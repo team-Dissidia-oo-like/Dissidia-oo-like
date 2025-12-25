@@ -167,7 +167,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   cursorIndex: 0
-  movePos: 0
 --- !u!114 &634106
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -233,7 +232,6 @@ MonoBehaviour:
   - row:
     - {fileID: 215190739}
     - {fileID: 862163535}
-  - row: []
   cursorObjects:
   - {fileID: 1095000619}
   - {fileID: 904227955}
