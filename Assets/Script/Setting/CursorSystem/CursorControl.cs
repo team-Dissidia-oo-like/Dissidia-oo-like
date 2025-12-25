@@ -32,7 +32,7 @@ public class CursorControl : MonoBehaviour
 
 
 
-    [SerializeField] float movePos;
+    [SerializeField] float movePos = 1f;
 
 
 
@@ -40,11 +40,14 @@ public class CursorControl : MonoBehaviour
 
 
 
-    private bool isUpHold = false , isDownHold = false;
     private bool isOver = false;
+    public void setOver(bool f) => isOver = f;//EnemyInfoから呼ばれる
+
+
+
     private Vector2 axis;
     private int upFrame = 0 , downFrame = 0;
-
+    private bool isUpHold = false , isDownHold = false;
 
 
     void OnMove(InputValue value)//ユーザーの入力を受け取る
@@ -126,11 +129,31 @@ public class CursorControl : MonoBehaviour
                     isDown = false;
                 }
             break;
-            case "enemyInfo":
+            case "enemyInfo"://enemyInfoのObjectの上下移動だけは、このスコープで処理する
+
                 int holdFrame = 60;//長押しと判定するframe数
 
-                getHold();
-                if(isUpHold && isOver);//GameObjectを上方向へ移動させる
+                getHold();//上下キーの長押しを判定＆取得
+
+                if(isOver && cursorIndex == 1)
+                {
+                    Debug.Log($"isUpHold = {isUpHold} , isDownHold = {isDownHold} , isUp = {isUp} , isDown = {isDown}");
+                    if(isUpHold)enemyInfo.anchoredPosition += new Vector2(0,movePos);//GameObjectを上方向へ連続移動
+                    else if(isDownHold)enemyInfo.anchoredPosition -= new Vector2(0,movePos);//GameObjectを下方向へ連続移動
+                    else if(isUp)
+                    {
+                        enemyInfo.anchoredPosition += new Vector2(0,movePos);//GameObjectを上に一回移動
+                        isUp = false; 
+                    }
+                    else if (isDown)
+                    {
+                        enemyInfo.anchoredPosition -= new Vector2(0,movePos);//GameObjectを下に一回移動
+                        isDown = false;
+                    }
+                }
+                if(isLeft){cursorIndex--; isLeft = false;}
+                else if(isRight){cursorIndex++; isRight = false;}
+
 
                 void getHold()
                 {
@@ -153,6 +176,9 @@ public class CursorControl : MonoBehaviour
 
 
         }
+
+        if(Input.GetKeyDown(KeyCode.F))enemyInfo.anchoredPosition -= new Vector2(0,movePos);
+
         if(cursorIndex < 0)cursorIndex = 0;
         if(cursorIndex >= maxIndex)cursorIndex = maxIndex-1;
         if(cursorIndex != oldCurosr)UpdteCursor();//indexが更新されたら発火
@@ -184,18 +210,14 @@ public class CursorControl : MonoBehaviour
             menu.Add(menuAbstract);
         }
         cursorIndex = firstIndex;//Indexの初期値を設定
+
         UpdteCursor();//UIの更新
     }
 
 
 
     private RectTransform enemyInfo;
-    public void setEnemyInfo(GameObject infoObj)//MenuManagerから呼び出す
-    {
-        enemyInfo = infoObj.GetComponent<RectTransform>();
-    }
-    
-
+    public void setEnemyInfo(RectTransform rect) => enemyInfo = rect;
 
     private GameObject cursorObj; RectTransform cRect;
     public void setCUrosorObj(GameObject newObj)//MenuManagerから呼び出す
