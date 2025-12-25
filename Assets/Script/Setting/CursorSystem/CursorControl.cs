@@ -32,7 +32,7 @@ public class CursorControl : MonoBehaviour
 
 
 
-    float movePos = 1f;
+    float movePos = 10f;
 
 
 
@@ -135,21 +135,30 @@ public class CursorControl : MonoBehaviour
 
                 getHold();//上下キーの長押しを判定＆取得
 
-                if(isOver && cursorIndex == 1)
+                if(isOver && cursorIndex == 1)//このIf文内を後に整理する…
                 {
-                    Debug.Log($"isUpHold = {isUpHold} , isDownHold = {isDownHold} , isUp = {isUp} , isDown = {isDown}");
-                    if(isUpHold)enemyInfo.anchoredPosition += new Vector2(0,movePos);//GameObjectを上方向へ連続移動
-                    else if(isDownHold)enemyInfo.anchoredPosition -= new Vector2(0,movePos);//GameObjectを下方向へ連続移動
-                    else if(isUp)
+
+                    if(enemyInfo.anchoredPosition.y < radius - 450 + margin)//450はカメラから見切れる閾値となる座標（Center Topの相対座標）
                     {
-                        enemyInfo.anchoredPosition += new Vector2(0,movePos);//GameObjectを上に一回移動
-                        isUp = false; 
+                        if(isUpHold)enemyInfo.anchoredPosition += new Vector2(0,movePos/5);//GameObjectを上方向へ連続移動
+                        else if(isUp)
+                        {
+                            enemyInfo.anchoredPosition += new Vector2(0,movePos);//GameObjectを上に一回移動
+                            isUp = false; 
+                        }
                     }
-                    else if (isDown)
+                    else if(isUp || isUpHold)enemyInfo.anchoredPosition = new Vector2(0,(radius - 450) + margin);
+
+                    if(enemyInfo.anchoredPosition.y > -1*(radius + margin))
                     {
-                        enemyInfo.anchoredPosition -= new Vector2(0,movePos);//GameObjectを下に一回移動
-                        isDown = false;
+                        if(isDownHold)enemyInfo.anchoredPosition -= new Vector2(0,movePos/5);//GameObjectを下方向へ連続移動    
+                        else if (isDown)
+                        {
+                            enemyInfo.anchoredPosition -= new Vector2(0,movePos);//GameObjectを下に一回移動
+                            isDown = false;
+                        }
                     }
+                    else if(isDown || isDownHold) enemyInfo.anchoredPosition = new Vector2(0,-1*(radius + margin));
                 }
                 if(isLeft){cursorIndex--; isLeft = false;}
                 else if(isRight){cursorIndex++; isRight = false;}
@@ -215,8 +224,13 @@ public class CursorControl : MonoBehaviour
 
 
     private RectTransform enemyInfo;
-    public void setEnemyInfo(RectTransform rect) => enemyInfo = rect;
-
+    private float radius , margin;
+    public void setEnemyInfo(RectTransform rect , float m)
+    {
+        enemyInfo = rect;
+        radius = rect.sizeDelta.y / 2;//半径を取得
+        margin = m;//余白の長さを取得
+    }
     private GameObject cursorObj; RectTransform cRect;
     public void setCUrosorObj(GameObject newObj)//MenuManagerから呼び出す
     {

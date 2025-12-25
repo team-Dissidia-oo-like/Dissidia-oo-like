@@ -21,7 +21,7 @@ public class EnemyInfo : MenuAbstract
         }
 
         CursorControl.Instance.setOver(isOver);
-        CursorControl.Instance.setEnemyInfo(rectTransform);
+        CursorControl.Instance.setEnemyInfo(rectTransform,margin);
     }
     public override void Select()
     {
