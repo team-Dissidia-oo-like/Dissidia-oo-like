@@ -220,6 +220,7 @@ MonoBehaviour:
     - {fileID: 8336146216916500154}
     - {fileID: 8396143567140053310}
   - row:
+    - {fileID: 215190739}
     - {fileID: 1082400886}
     - {fileID: 1303927618}
     - {fileID: 861009962}
@@ -391,9 +392,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 215190739}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: cff05d0827526334aa30991ee6cc1acc, type: 3}
+  m_Script: {fileID: 11500000, guid: 156dc33c76351ef4483b7491430f72d7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  onImage: {fileID: 0}
 --- !u!1 &304547827
 GameObject:
   m_ObjectHideFlags: 0
@@ -2292,7 +2294,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   onImage: {fileID: 0}
-  myIndex: 0
+  myIndex: 1
 --- !u!224 &3790216951719689751
 RectTransform:
   m_ObjectHideFlags: 0
@@ -2562,7 +2564,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   onImage: {fileID: 0}
-  myIndex: 0
+  myIndex: 2
 --- !u!224 &7480578147640357860
 RectTransform:
   m_ObjectHideFlags: 0
