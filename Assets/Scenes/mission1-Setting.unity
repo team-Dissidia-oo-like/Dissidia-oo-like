@@ -296,6 +296,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 506381334f8c5ea41b6a02cc578bba88, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  members:
+  - 
+  - 
+  - 
 --- !u!4 &197625773
 Transform:
   m_ObjectHideFlags: 0
@@ -954,7 +958,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 0, y: 100.00003}
+  m_AnchoredPosition: {x: 0, y: 100.000015}
   m_SizeDelta: {x: 100, y: 200}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &862163537
@@ -1224,7 +1228,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   onImage: {fileID: 0}
-  myName: 
+  myName: a
 --- !u!114 &1082400888
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1389,7 +1393,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   onImage: {fileID: 0}
-  myName: 
+  myName: d
 --- !u!114 &1146220079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1528,7 +1532,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   onImage: {fileID: 0}
-  myName: 
+  myName: b
 --- !u!114 &1303927620
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1618,7 +1622,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   onImage: {fileID: 0}
-  myName: 
+  myName: f
 --- !u!114 &1334190626
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1783,7 +1787,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   onImage: {fileID: 0}
-  myName: 
+  myName: e
 --- !u!114 &1523161077
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2046,7 +2050,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   onImage: {fileID: 0}
-  myName: 
+  myName: c
 --- !u!114 &1852006861
 MonoBehaviour:
   m_ObjectHideFlags: 0
