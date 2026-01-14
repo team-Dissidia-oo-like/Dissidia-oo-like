@@ -6,8 +6,8 @@ public class C_Icon : MenuAbstract
     public string getName() => myName;//他のクラスからmyNameを取得するための関数
     public override void Select()
     {
-        MenuManager.Instance.setName(myName);//GameMasterにmyNameを渡す関数がMenuManagerにある為、MenuManagerにmyNameを渡す
-
         CM_Key.Instance.changeKey("home");//Keyを変更
+        
+        MenuManager.Instance.setName(myName);//GameMasterにmyNameを渡す関数がMenuManagerにある為、MenuManagerにmyNameを渡す
     }
 }
