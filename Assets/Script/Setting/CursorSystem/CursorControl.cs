@@ -27,7 +27,7 @@ public class CursorControl : MonoBehaviour
 
 
 
-    private List<MenuAbstract> menu = new List<MenuAbstract>();
+    [SerializeField] private List<MenuAbstract> menu = new List<MenuAbstract>();
     private string moveKey;
 
 
@@ -42,8 +42,6 @@ public class CursorControl : MonoBehaviour
 
     private bool isOver = false;
     public void setOver(bool f) => isOver = f;//EnemyInfoから呼ばれる
-
-
 
     private Vector2 axis;
     private int upFrame = 0 , downFrame = 0;
@@ -135,7 +133,7 @@ public class CursorControl : MonoBehaviour
 
                 getHold();//上下キーの長押しを判定＆取得
 
-                if(isOver && cursorIndex == 1)//このIf文内を後に整理する…
+                if(isOver && cursorIndex == 1)//上下キー及び長押しの処理
                 {
 
                     if(enemyInfo.anchoredPosition.y < radius - 450 + margin)//450はカメラから見切れる閾値となる座標（Center Topの相対座標）
@@ -188,12 +186,12 @@ public class CursorControl : MonoBehaviour
 
         if(cursorIndex < 0)cursorIndex = 0;
         if(cursorIndex >= maxIndex)cursorIndex = maxIndex-1;
-        if(cursorIndex != oldCurosr)UpdteCursor();//indexが更新されたら発火
+        if(cursorIndex != oldCurosr)UpdateCursor();//indexが更新されたら発火
     }
     
 
 
-    private void UpdteCursor()
+    private void UpdateCursor()
     {
         int i = 0;
         foreach(MenuAbstract menuElement in menu)
@@ -218,14 +216,14 @@ public class CursorControl : MonoBehaviour
         }
         cursorIndex = firstIndex;//Indexの初期値を設定
 
-        UpdteCursor();//UIの更新
+        UpdateCursor();//UIの更新
     }
 
 
 
     private RectTransform enemyInfo;
     private float radius , margin;
-    public void setEnemyInfo(RectTransform rect , float m)
+    public void setEnemyInfo(RectTransform rect , float m)//EnemyInfoから呼び出す
     {
         enemyInfo = rect;
         radius = rect.sizeDelta.y / 2;//半径を取得

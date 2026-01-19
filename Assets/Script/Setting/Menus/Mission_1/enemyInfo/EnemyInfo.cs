@@ -5,7 +5,7 @@ public class EnemyInfo : MenuAbstract
     [SerializeField] private float margin = 30f;
     private RectTransform rectTransform;
     private bool isOver = false;//ここの初期値は検討の余地あり
-    private void Start()
+    public void SetPosition()//MenuManagerから呼ばれる
     {
         rectTransform = GetComponent<RectTransform>();
 

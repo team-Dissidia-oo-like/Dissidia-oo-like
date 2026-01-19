@@ -93,13 +93,15 @@ public class MenuManager : MonoBehaviour
             break;
             case "enemyInfo":
                 cursorObjects[2].SetActive(true);//cursorはenemyInfoに関係なく共通のオブジェクトを使用する
-                CursorControl.Instance.setCUrosorObj(cursorObjects[1]);
+                CursorControl.Instance.setCUrosorObj(cursorObjects[2]);
 
                 foreach(GameObject element in gridMenus[ enemyId - 1 ].row)//enemyIdは 3,4,5 のどれかであるため、-1してgridMenus[2～4]を呼び出している
                 {
                     element.SetActive(true);
                     menu.Add(element.GetComponent<MenuAbstract>());
                 }
+                gridMenus[ enemyId - 1 ].row[1].GetComponent<EnemyInfo>().SetPosition();//GameObjectを表示すると同時に座標を初期化する
+
             break;
         }
 

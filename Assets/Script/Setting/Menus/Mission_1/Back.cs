@@ -12,7 +12,8 @@ public class Back : MenuAbstract
             break;
 
             case "enemyInfo":
-
+                
+                CM_Key.Instance.changeKey("home");
             break;
         }
     }
