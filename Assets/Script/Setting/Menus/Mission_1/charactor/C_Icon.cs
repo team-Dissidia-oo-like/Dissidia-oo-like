@@ -26,11 +26,10 @@ public class C_Icon : MenuAbstract
         {
             if(myName == name)
             {
-                isDummy = true;
-                GetComponent<Image>().color = new Color(0.2f,0.2f,0.2f);//C_Iconの色を暗くする
-                break;
+                isDummy = true; GetComponent<Image>().color = new Color(0.2f,0.2f,0.2f);//C_Iconの色を暗くする
+                return;
             }
-            GetComponent<Image>().color = Color.white;//membersにいなかったら白くなる
+            isDummy = false; GetComponent<Image>().color = Color.white;//membersにいなかったら白くなる
         }
     }
 }
