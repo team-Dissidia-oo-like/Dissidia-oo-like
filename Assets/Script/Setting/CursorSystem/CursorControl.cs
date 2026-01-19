@@ -76,7 +76,8 @@ public class CursorControl : MonoBehaviour
     }
 
 
-
+    private int row = 0;
+    [SerializeField]private const int changeRow = 3;
     private void Update()
     {
         int oldCurosr = cursorIndex;
@@ -105,28 +106,37 @@ public class CursorControl : MonoBehaviour
                     isDown = false;
                 }
             break;
-            case "charactor"://上下キー未編集
-                if(isRight)
+
+            case "charactor":
+                if (isLeft)
                 {
-                    cursorIndex++;
-                    isRight = false;
-                }
-                else if(isLeft)
-                {
-                    cursorIndex--;
+                    if (cursorIndex != changeRow * row + 1 || cursorIndex == 1)cursorIndex--;
                     isLeft = false;
                 }
-                else if(isUp)
+                else if(isRight)
                 {
-                    cursorIndex--;
+                    if (cursorIndex % changeRow != 0 || cursorIndex == 0)cursorIndex++;
+                    isRight = false;
+                }
+                
+                else if(cursorIndex == 0)
+                {
+                    return;
+                }
+                else if (isUp)
+                {
+                    if(row > 0)row--;
+                    cursorIndex -= changeRow;
                     isUp = false;
                 }
                 else if (isDown)
                 {
-                    cursorIndex++;
+                    if(row < (maxIndex-2) / changeRow)row++;
+                    cursorIndex += changeRow;
                     isDown = false;
                 }
             break;
+
             case "enemyInfo"://enemyInfoのObjectの上下移動だけは、このスコープで処理する
 
                 int holdFrame = 60;//長押しと判定するframe数
