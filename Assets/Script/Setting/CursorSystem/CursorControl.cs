@@ -208,11 +208,13 @@ public class CursorControl : MonoBehaviour
             if(cursorIndex == i)
             {
                 cRect.anchoredPosition = menuElement.GetComponent<RectTransform>().anchoredPosition;
-                if(moveKey == "enemyInfo")
+
+                if(moveKey == "enemyInfo")//EnemyInfoにカーソルがあっている時のみ、CursorObjを非表示にする
                 {
-                    if( cursorIndex == 0 ){
+                    if( cursorIndex == 0 )
+                    {
                         cursorObj.SetActive(true);
-                        cRect.anchoredPosition += new Vector2(0,-225);
+                        cRect.anchoredPosition += new Vector2(0,-225);//menuElement[cursorIndex]の座標の原点がcursorObjと違うため、矯正する
                     }
                     else cursorObj.SetActive(false);
                 }
