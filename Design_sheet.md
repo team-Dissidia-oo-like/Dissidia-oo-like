@@ -29,11 +29,13 @@
 リンク (Link)|--|単純な関連。実線で表現。|
 依存（Dependency）|	..>	|クラスが別のクラスを使用する。疎結合。|
 
-# 次やること
-以下の設計を簡潔にする。
-
 デリゲートなどを使って後から見ても使えるようにする。
-# 新CurosorSystem
+# 略称の説明
+|略称|正式名称|
+|--|--|
+|sgt|singleton|
+|dd|don't destroy|
+# CurosorSystem
 ```mermaid
 classDiagram 
 
@@ -165,3 +167,87 @@ virtualCameraの使用を検討。
     * コマンドメニューの座標
         * 現在見えているメニューの識別
     * アニメーションの最中に立つフラグ
+
+# 略称の説明
+|略称||正式名称|
+|--|--|--|
+|sgt|->|singleton|
+|dd|->|don't destroy|
+|abs|->|abstract|
+
+# キャラクター周りの関係性
+```mermaid
+classDiagram
+
+class abs_Parameter{
+    - string name
+    - int hp
+    - float attack
+    - float defense
+    - float speed
+    - float criticalProbability
+    - float avoid
+    - Dictionary<string,float> resistance 
+
+    + SetParameter()
+    + GetParameter()   
+}
+
+class abs_Ability{
+    - string abilityName
+    - int ammo
+    - string physicsElement
+    - string element
+
+    + AbilityAct()
+    + AbilityInfo()
+}
+
+class abs_Effect{
+    - string effectName
+    - string type
+    - string level
+    - int remaining
+
+    + TurnProgress()
+    + EffectInfo()
+    + EffectAct()
+}
+
+class Charactor{
+    - Parameter parameter
+    - List<Ability> abilitis
+    - Effect[] effects
+
+    # AblityUse(string abilityName)
+}
+class Parameter_A{set()
+}
+class Ability_A{set()
+}
+class Ability_B{set()
+}
+class Effect_A{set()
+}
+class Effect_B{set()
+}
+class Effect_C{set()
+}
+
+abs_Parameter --> Parameter_A
+abs_Ability --> Ability_A
+abs_Ability --> Ability_B
+abs_Effect --> Effect_A
+abs_Effect --> Effect_B
+abs_Effect --> Effect_C
+
+Parameter_A --> Charactor
+Ability_A --> Charactor
+Ability_B --> Charactor
+Effect_A --> Charactor
+Effect_B --> Charactor
+Effect_C --> Charactor
+
+```
+## わかりずらいので解説
+それぞれの抽象クラス(abs)を継承したインスタンスクラスを生成し、それらを集結させて1つのCharactorインスタンスとする。
