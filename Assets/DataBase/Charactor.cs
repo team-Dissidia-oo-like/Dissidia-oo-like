@@ -25,6 +25,7 @@ public class Charactor : MonoBehaviour
         float defense;
         float speed;
         float criticalProbability;//クリティカル率
+        float avoid;//回避
         Dictionary<string,float> resistance = new Dictionary<string, float>()//属性耐性(多すぎィ！)
         {
             ["fire"] = 0,
