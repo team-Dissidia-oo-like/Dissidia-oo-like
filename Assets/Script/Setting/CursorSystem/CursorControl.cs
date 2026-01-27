@@ -200,7 +200,6 @@ public class CursorControl : MonoBehaviour
     }
     
 
-
     private void UpdateCursor()
     {
         int i = 0;
@@ -209,6 +208,14 @@ public class CursorControl : MonoBehaviour
             if(cursorIndex == i)
             {
                 cRect.anchoredPosition = menuElement.GetComponent<RectTransform>().anchoredPosition;
+                if(moveKey == "enemyInfo")
+                {
+                    if( cursorIndex == 0 ){
+                        cursorObj.SetActive(true);
+                        cRect.anchoredPosition += new Vector2(0,-225);
+                    }
+                    else cursorObj.SetActive(false);
+                }
                 break;
             }
             i++;
