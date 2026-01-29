@@ -4,8 +4,8 @@ using UnityEngine.UI;
 
 public class C_Icon : MenuAbstract
 {
-    [SerializeField] private string myName;
-    public string getName() => myName;//他のクラスからmyNameを取得するための関数
+    [SerializeField] private Charactor myCharactor;
+    public Charactor getMyCharactor() => myCharactor;//他のクラスからmyCharactorを取得するための関数
     private bool isDummy = false;
     public override void Select()
     {
@@ -17,14 +17,14 @@ public class C_Icon : MenuAbstract
         {
             CM_Key.Instance.changeKey("home");//Keyを変更
 
-            MenuManager.Instance.setName(myName);//GameMasterにmyNameを渡す関数がMenuManagerにある為、MenuManagerにmyNameを渡す
+            MenuManager.Instance.setCharactor(myCharactor);//GameMasterにmyNameを渡す関数がMenuManagerにある為、MenuManagerにmyNameを渡す
         }
     }
-    public void SetDummy(string[] members)//dummyになるか否かをここで判定
+    public void SetDummy(Charactor[] members)//dummyになるか否かをここで判定
     {
-        foreach(string name in members)
+        foreach(Charactor charactor in members)
         {
-            if(myName == name)
+            if(myCharactor == charactor)
             {
                 isDummy = true; GetComponent<Image>().color = new Color(0.2f,0.2f,0.2f);//C_Iconの色を暗くする
                 return;
