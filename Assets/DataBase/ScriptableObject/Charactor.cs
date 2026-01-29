@@ -3,8 +3,11 @@ using Mono.Cecil;
 using UnityEditor.Tilemaps;
 using UnityEngine;
 
-public class Charactor : MonoBehaviour
+[CreateAssetMenu(fileName = "NewCharactor", menuName = "GameData/Charactor")]
+public class Charactor : ScriptableObject
 {
+    [SerializeField] bool isEnemy = false;
+    public bool GetEnemy() => isEnemy;
 
     [System.Serializable]
     public class Parameter
