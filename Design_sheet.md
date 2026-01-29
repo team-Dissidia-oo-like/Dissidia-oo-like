@@ -234,12 +234,12 @@ class Effect_B{set()
 class Effect_C{set()
 }
 
-abs_Parameter --> Parameter_A
-abs_Ability --> Ability_A
-abs_Ability --> Ability_B
-abs_Effect --> Effect_A
-abs_Effect --> Effect_B
-abs_Effect --> Effect_C
+abs_Parameter ..|> Parameter_A
+abs_Ability ..|> Ability_A
+abs_Ability ..|> Ability_B
+abs_Effect ..|> Effect_A
+abs_Effect ..|> Effect_B
+abs_Effect ..|> Effect_C
 
 Parameter_A --> Charactor
 Ability_A --> Charactor
@@ -251,3 +251,27 @@ Effect_C --> Charactor
 ```
 ## わかりずらいので解説
 それぞれの抽象クラス(abs)を継承したインスタンスクラスを生成し、それらを集結させて1つのCharactorインスタンスとする。
+
+アビリティや効果(Effect)の種類は千差万別。土台だけ抽象クラスで用意して、中身はそれぞれのインスタンスに記入する。
+
+# アビリティ発動のメカニズム
+実際にユーザーが触る部分は、Charactorクラス。つまり、アビリティ発動関数を発火するのもCharactorクラス。
+## アビリティ発動に必要な最低限の情報
+ - 自身の攻撃力
+ * 相手の守備力
+ - アビリティの攻撃力
+## 取得方法
+
+### 1. 自身の攻撃力
+**自身の攻撃力** はCharactorクラスに格納しているため、自クラス内で完結。
+
+### 2. 相手の守備力
+次に **相手の守備力** は、後に作る予定のEnemyクラスから **相手の守備力** を参照する。
+
+具体的には、後に Singleton で作る予定の BattleManagerクラス のtarget(Type:Enemy)やallEnemies(Type:List\<Enemy>)から敵の情報(Type:Enemy)を取得する
+ 
+### 3. アビリティの攻撃力
+Abilityクラス内で設定し、参照する。
+
+## つまりどうするか？
+抽象クラスAbilityに新たに関数を追加すればおｋ
