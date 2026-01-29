@@ -13,11 +13,11 @@ public class Submit : MenuAbstract
     {
         bool ans = true;
         int i = 0;
-        string[] members = GameMaster.Instance.GetMember();
+        Charactor[] members = GameMaster.Instance.GetMember();
 
-        foreach(string member in members)
+        foreach(Charactor member in members)
         {
-            if(member == "")i++;
+            if(member == null)i++;
         }
         if(i == members.Length)ans = false;
         return ans;
