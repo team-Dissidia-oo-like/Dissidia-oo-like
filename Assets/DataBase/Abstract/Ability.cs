@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Mono.Cecil;
 using UnityEngine;
 
 public abstract class Ability : MonoBehaviour
@@ -18,25 +20,8 @@ protected enum Range//攻撃範囲の選択肢を定義
         Auxil//補助
     }
 [SerializeField] protected Range range;//攻撃範囲
-protected enum AttackType
-    {
-        Melee,   // 近接
-        Ranged,  // 遠距離
-        Magic
-    }
-[SerializeField] protected AttackType attackType;//物理属性
-protected enum Element
-    {
-        none,
-        fire,
-        ice,
-        thunder,
-        wind,
-        soil,
-        light,
-        darkness
-    }
-[SerializeField] protected Element element;//属性
+[SerializeField] protected List<AttackType> attackType = new List<AttackType>(1);//物理属性
+[SerializeField] protected List<Element> element = new List<Element>(1);//属性
 public abstract void Act();//実行処理
 
 }
