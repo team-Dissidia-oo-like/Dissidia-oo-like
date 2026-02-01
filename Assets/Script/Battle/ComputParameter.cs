@@ -12,7 +12,14 @@ public class ComputParameter : MonoBehaviour
         }
         Instance = this;
     }
-
-    
-
+    [SerializeField] Charactor[] enemies;
+    private Charactor[] members;
+    void Start()
+    {
+        members = GameMaster.Instance.GetMember();
+    }
+    void TurnJudge()
+    {
+        
+    }
 }
