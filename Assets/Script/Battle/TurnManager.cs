@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using System.Linq;
+using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class TurnMnager : MonoBehaviour
 {
@@ -20,7 +22,7 @@ public class TurnMnager : MonoBehaviour
     private List<(Charactor,int)> allCharactor = new List<(Charactor,int)>();
     void Start()
     {
-        int i = 1;//ターンアイコンの数字、キャラクターの場所
+        int i = 0;//ターンアイコンの数字、キャラクターの場所
         foreach(Charactor c in GameMaster.Instance.GetMember())
         //GameMasterのmembersは配列のままにしておきたいので、ここでリストに変換する
         {
@@ -28,7 +30,7 @@ public class TurnMnager : MonoBehaviour
             i++;
         }
 
-        i = 1;//初期化
+        i = 0;//初期化
         foreach(Charactor c in rowEnemies)
         //Enemiesを(charactor,int)にする処理
         {
@@ -36,11 +38,17 @@ public class TurnMnager : MonoBehaviour
             i++;
         }
 
-
         //charactorとenemiesを一つのリストにまとめる
         allCharactor.AddRange(members);
         allCharactor.AddRange(enemies);
 
+
+
+        //[[[[[[[[[[[[以下、別の処理]]]]]]]]]]]]
+
+
+
+        
     }
     [SerializeField]float ranMin = 0.8f;
     [SerializeField]float ranMax = 1.2f;
@@ -61,9 +69,32 @@ public class TurnMnager : MonoBehaviour
 
         return sortedSpeed;
     }
-
+    [SerializeField] Sprite[] playerTurn = new Sprite[3];
+    [SerializeField] Sprite[] enemyTurn = new Sprite[3];
+    [SerializeField] private Vector2 fstTurnIconPos;//後にPrivateにする
+    [SerializeField] private float movePos;//横に動かす値 how much
+    [SerializeField] GameObject baseObj;
+    private Image image;
     private void UpdateTurnArray(List<(Charactor,int)> value)//ソートした順番にターンを回す
     {
-        
+        int i = 0;
+        GameObject createObj;
+        foreach(var charactor in value)
+        {
+            bool isEnemy = charactor.Item1.GetEnemy();
+            Vector2 createPos = new Vector2(fstTurnIconPos.x + movePos*i  , 0);
+
+            if (isEnemy)//敵だったら
+            {
+                createObj = Instantiate(baseObj , fstTurnIconPos , quaternion.identity);
+                
+                image = createObj.GetComponent<Image>();
+                image.sprite = enemyTurn[i];
+
+                //createObj.GetComponent<>().
+            }
+
+            i++;
+        }
     }
 }
