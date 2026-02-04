@@ -565,6 +565,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 795740923}
+  - component: {fileID: 795740924}
   m_Layer: 0
   m_Name: Hub
   m_TagString: Untagged
@@ -587,6 +588,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &795740924
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 795740922}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1a7c724cb862cca45a7dc6db8585d6e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  enemies:
+  - {fileID: 11400000, guid: 6dffe4a0776be5641812f6651da3bde5, type: 2}
+  - {fileID: 11400000, guid: 61793539ae6b9d44aa02dd0e555d801f, type: 2}
 --- !u!1 &964245378
 GameObject:
   m_ObjectHideFlags: 0
