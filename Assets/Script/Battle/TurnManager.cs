@@ -3,6 +3,8 @@ using System.Linq;
 using Unity.Mathematics;
 using UnityEngine;
 using UnityEngine.UI;
+using DG.Tweening;
+using System.Threading.Tasks;
 
 public class TurnMnager : MonoBehaviour
 {
@@ -72,29 +74,34 @@ public class TurnMnager : MonoBehaviour
     [SerializeField] Sprite[] playerTurn = new Sprite[3];
     [SerializeField] Sprite[] enemyTurn = new Sprite[3];
     [SerializeField] private Vector2 fstTurnIconPos;//後にPrivateにする
-    [SerializeField] private float movePos;//横に動かす値 how much
-    [SerializeField] GameObject baseObj;
-    private Image image;
-    private void UpdateTurnArray(List<(Charactor,int)> value)//ソートした順番にターンを回す
+    private float movePos = 45f;//fstTurnIconに加算させる値
+    [SerializeField]float moveDistance = 200f , waitSecond , moveSpeed;//アニメーションで移動する距離 
+    [SerializeField] GameObject baseObj , canvas0;
+    private async Awaitable UpdateTurnArray(List<(Charactor,int)> value)//ソートした順番にターンIconを配置する
     {
         int i = 0;
-        GameObject createObj;
+        GameObject createdObj;
         foreach(var charactor in value)
         {
-            bool isEnemy = charactor.Item1.GetEnemy();
-            Vector2 createPos = new Vector2(fstTurnIconPos.x + movePos*i  , 0);
+            bool isEnemy = charactor.Item1.GetEnemy();//そのキャラクターが敵か否かを取得する(敵だったらtrue)
+            Vector2 createPos = new Vector2(fstTurnIconPos.x + movePos*i  , 0);//オブジェクトを出現させる座標を取得
 
-            if (isEnemy)//敵だったら
-            {
-                createObj = Instantiate(baseObj , fstTurnIconPos , quaternion.identity);
-                
-                image = createObj.GetComponent<Image>();
-                image.sprite = enemyTurn[i];
+            createdObj = Instantiate(baseObj,canvas0.transform);//BaseObjを生成
+            RectTransform rectTransform = createdObj.GetComponent<RectTransform>();
+            rectTransform.anchoredPosition = createPos;//初期座標へ移動させる
 
-                //createObj.GetComponent<>().
-            }
+            if (isEnemy)createdObj.GetComponent<Image>().sprite = enemyTurn[charactor.Item2];
+            else createdObj.GetComponent<Image>().sprite = playerTurn[charactor.Item2];
+            //敵OR味方のTurnIconをSpriteに設定
 
+            rectTransform.DOAnchorPos(new Vector2(createPos.x - moveDistance , 0),moveSpeed);//Vector2(createPos.x - moveDistance , 0)に0.2sで移動
             i++;
+
+            await Awaitable.WaitForSecondsAsync(waitSecond);//0.3s待つ
         }
+    }
+    public async Task test()
+    {
+        await UpdateTurnArray(TurnJudge());
     }
 }
