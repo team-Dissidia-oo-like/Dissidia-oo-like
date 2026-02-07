@@ -5,6 +5,9 @@ using UnityEngine;
 using UnityEngine.UI;
 using DG.Tweening;
 using System.Threading.Tasks;
+using TMPro;
+using TMPro.EditorUtilities;
+using Unity.VisualScripting;
 
 public class TurnMnager : MonoBehaviour
 {
@@ -18,6 +21,9 @@ public class TurnMnager : MonoBehaviour
         }
         Instance = this;
     }
+
+
+
     [SerializeField] List<Charactor> rowEnemies = new List<Charactor>();//インスペクターからインプット
     private List<(Charactor,int)> enemies = new List<(Charactor,int)>();
     private List<(Charactor,int)> members = new List<(Charactor,int)>();
@@ -28,7 +34,7 @@ public class TurnMnager : MonoBehaviour
         foreach(Charactor c in GameMaster.Instance.GetMember())
         //GameMasterのmembersは配列のままにしておきたいので、ここでリストに変換する
         {
-            members.Add((c,i));
+            if(c != null)members.Add((c,i));
             i++;
         }
 
@@ -52,6 +58,9 @@ public class TurnMnager : MonoBehaviour
 
         
     }
+
+
+
     [SerializeField]float ranMin = 0.8f;
     [SerializeField]float ranMax = 1.2f;
     private List<(Charactor,int)> TurnJudge()//[パラメータ + 乱数]で行動順を決める
@@ -71,22 +80,43 @@ public class TurnMnager : MonoBehaviour
 
         return sortedSpeed;
     }
+
+
+    [SerializeField] GameObject panel;//ターン開始時に出てくるメッセージパネル
+    [SerializeField] float p_moveDistance;
+    private async Awaitable Anim_StartTurn(int n)
+    {
+        panel.transform.GetChild(1).GetComponent<TextMeshProUGUI>().text = $"Turn{n}";
+
+        panel.GetComponent<RectTransform>().DOAnchorPosY(p_moveDistance,moveSpeed);//下に移動
+
+        await Awaitable.WaitForSecondsAsync(2);//2秒待つ
+
+        panel.GetComponent<RectTransform>().DOAnchorPosY(p_moveDistance*2,moveSpeed);//元の位置に移動
+
+        await Awaitable.WaitForSecondsAsync(1);
+
+    }
+
+
+
     [SerializeField] Sprite[] playerTurn = new Sprite[3];
     [SerializeField] Sprite[] enemyTurn = new Sprite[3];
     [SerializeField] private Vector2 fstTurnIconPos;//後にPrivateにする
     private float movePos = 45f;//fstTurnIconに加算させる値
     [SerializeField]float moveDistance = 200f , waitSecond , moveSpeed;//アニメーションで移動する距離 
     [SerializeField] GameObject baseObj , canvas0;
-    private async Awaitable UpdateTurnArray(List<(Charactor,int)> value)//ソートした順番にターンIconを配置する
+    private async Awaitable Anim_LineUpTurnIcon(List<(Charactor,int)> value)//ソートした順番にターンIconを配置する演出
     {
         int i = 0;
         GameObject createdObj;
-        foreach(var charactor in value)
+
+        foreach(var charactor in value)//ターンアイコンが並ぶアニメーション
         {
             bool isEnemy = charactor.Item1.GetEnemy();//そのキャラクターが敵か否かを取得する(敵だったらtrue)
             Vector2 createPos = new Vector2(fstTurnIconPos.x + movePos*i  , 0);//オブジェクトを出現させる座標を取得
 
-            createdObj = Instantiate(baseObj,canvas0.transform);//BaseObjを生成
+            createdObj = Instantiate(baseObj,canvas0.transform);//Canvas0の子としてBaseObjを生成
             RectTransform rectTransform = createdObj.GetComponent<RectTransform>();
             rectTransform.anchoredPosition = createPos;//初期座標へ移動させる
 
@@ -100,8 +130,12 @@ public class TurnMnager : MonoBehaviour
             await Awaitable.WaitForSecondsAsync(waitSecond);//0.3s待つ
         }
     }
+
+
+
     public async Task test()
     {
-        await UpdateTurnArray(TurnJudge());
+        await Anim_StartTurn(1);
+        await Anim_LineUpTurnIcon(TurnJudge());
     }
 }
