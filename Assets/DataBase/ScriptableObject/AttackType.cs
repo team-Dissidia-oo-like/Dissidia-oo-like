@@ -6,5 +6,4 @@ public class AttackType : ScriptableObject
 {
     public string typeName;
     public Sprite typeImage; // コマンドに表示される画像
-    
 }
