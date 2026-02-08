@@ -19,7 +19,7 @@ public class GameMaster : MonoBehaviour
 
 
 
-    [SerializeField]private string[] members = {"","",""};
-    public void SetMember(int index , string name) => members[index] = name;
-    public string[] GetMember() => members;
+    [SerializeField]private Charactor[] members = new Charactor[3];
+    public void SetMember(int index , Charactor c) => members[index] = c;
+    public Charactor[] GetMember() => members;
 }
