@@ -275,3 +275,19 @@ Abilityクラス内で設定し、参照する。
 
 ## つまりどうするか？
 抽象クラスAbilityに新たに関数を追加すればおｋ
+
+# アビリティ発動周辺のスクリプト設計
+アビリティのリストはCharactorクラスに格納されている
+
+何とかしてGameObjectに各々のアビリティのデータを持たせて表示させたい
+
+アビリティ用のScriptableObjectを用意し、アビリティのスクリプトをアタッチする
+```mermaid
+classDiagram
+
+class TurnManager{
+    - Charactor[] turnList
+
+}
+
+```

@@ -1,8 +1,8 @@
 using UnityEngine;
 
-public class GaleSlash : Ability
+public class GaleSlash : AbilityDitail
 {
-    public override void Act()
+    public override void select()
     {
         throw new System.NotImplementedException();
     }
