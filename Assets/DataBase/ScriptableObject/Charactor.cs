@@ -22,8 +22,10 @@ public class Charactor : ScriptableObject
     
     [SerializeField] Parameter parameter;
     public Parameter GetParameter() => parameter;
+    
     [SerializeField] List<Ability> abilities = new List<Ability>();
     public List<Ability> GetAbilities() => abilities;
+
     [SerializeField] Effect[] status = new Effect[10]; 
     public Effect[] GetStatus() => status;
 }
