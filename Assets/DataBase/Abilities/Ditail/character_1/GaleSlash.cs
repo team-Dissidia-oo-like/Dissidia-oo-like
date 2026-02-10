@@ -1,9 +1,9 @@
 using UnityEngine;
 
-public class GaleSlash : AbilityDitail
+public class GaleSlash : Ability
 {
     public override void select()
     {
-        throw new System.NotImplementedException();
+        
     }
 }
