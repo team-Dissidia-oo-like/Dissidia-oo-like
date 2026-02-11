@@ -10,6 +10,8 @@ public abstract class Ability : MonoBehaviour
     protected AbilityStatus.Range range;
     protected List<AttackType> attackType = new List<AttackType>();
     protected List<Element> element = new List<Element>();
+    protected List<Charactor> enemies;
+    protected int target;
 
     void Awake()
     {
@@ -18,6 +20,8 @@ public abstract class Ability : MonoBehaviour
         range = ability.GetRange();
         attackType = ability.GetAttackType();
         element = ability.GetElement();
+
+        enemies = TurnMnager.Instance.GetEnemies();
     }
     public abstract void select();
 }
