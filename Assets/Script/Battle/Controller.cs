@@ -26,6 +26,8 @@ public class Controller : MonoBehaviour
 
         if(target < 0)target = 1; 
         if(target > TurnMnager.Instance.GetEnemies().Count)target = 0;
+
+        Debug.Log(target);
     }
 
 }

@@ -132,6 +132,8 @@ public class TurnMnager : MonoBehaviour
         }
     }
 
+    public List<(Charactor,int)> GetSortedmember() => TurnJudge();
+
 
 
     public async Task test()
