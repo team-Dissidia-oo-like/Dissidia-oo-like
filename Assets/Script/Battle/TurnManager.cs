@@ -132,13 +132,28 @@ public class TurnMnager : MonoBehaviour
         }
     }
 
-    public List<(Charactor,int)> GetSortedmember() => TurnJudge();
 
-
-
+    private List<(Charactor,int)> waitingMems = new List<(Charactor,int)>();
     public async Task test()
     {
+        waitingMems = TurnJudge();
+
         await Anim_StartTurn(1);
-        await Anim_LineUpTurnIcon(TurnJudge());
+        await Anim_LineUpTurnIcon(waitingMems);
+
+        int i = 0;
+        while (true)
+        {
+
+            await FeatureTurn(waitingMems[i].Item1);
+            i++;
+
+            if(waitingMems == null)break;
+        }
+    }
+
+    public async Awaitable FeatureTurn(Charactor c)
+    {
+        
     }
 }
