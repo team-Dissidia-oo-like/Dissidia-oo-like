@@ -44,7 +44,7 @@ MonoBehaviour:
     - attackType: {fileID: 11400000, guid: d2b8a7645fb7977489750172569a170d, type: 2}
       resist: 0
   abilities:
-  - {fileID: 4239711970476743300, guid: 9c90290b896b88649902f11836efd1c4, type: 3}
+  - {fileID: 3059616852097393001, guid: 9c90290b896b88649902f11836efd1c4, type: 3}
   status:
   - {fileID: 0}
   - {fileID: 0}

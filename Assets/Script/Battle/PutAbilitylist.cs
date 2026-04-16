@@ -13,6 +13,6 @@ public class PutAbilitylist : MonoBehaviour
         Instance = this;
     }
 
-    
+    public GameObject abilityListObj;
 
 }

@@ -151,9 +151,12 @@ public class TurnMnager : MonoBehaviour
             if(waitingMems == null)break;
         }
     }
-
+    [SerializeField] GameObject abilityListFrame;//アビリティリストの大枠となるObject
     public async Awaitable FeatureTurn(Charactor c)
     {
-        
+        foreach(GameObject ability in c.GetAbilities())
+        {
+            
+        }
     }
 }
