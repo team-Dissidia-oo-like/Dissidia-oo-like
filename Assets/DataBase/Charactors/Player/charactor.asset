@@ -18,7 +18,7 @@ MonoBehaviour:
     hp: 0
     attack: 0
     defense: 0
-    speed: 0
+    speed: 10
     critRate: 0
     avoid: 0
     elementResists:
@@ -44,7 +44,10 @@ MonoBehaviour:
     - attackType: {fileID: 11400000, guid: d2b8a7645fb7977489750172569a170d, type: 2}
       resist: 0
   abilities:
-  - {fileID: 3059616852097393001, guid: 9c90290b896b88649902f11836efd1c4, type: 3}
+  - {fileID: 1455676264585009392, guid: 32caf8ba2ce25c248a9de26389f9a068, type: 3}
+  - {fileID: 1455676264585009392, guid: 32caf8ba2ce25c248a9de26389f9a068, type: 3}
+  - {fileID: 1455676264585009392, guid: 32caf8ba2ce25c248a9de26389f9a068, type: 3}
+  - {fileID: 1455676264585009392, guid: 32caf8ba2ce25c248a9de26389f9a068, type: 3}
   status:
   - {fileID: 0}
   - {fileID: 0}

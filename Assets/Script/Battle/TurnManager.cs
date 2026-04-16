@@ -74,7 +74,6 @@ public class TurnMnager : MonoBehaviour
             speedList.Add((chara,ran));
         }
         speedList.OrderBy(x => x.Item1.Item1.GetParameter().speed * x.Item2);//パラメータに乱数の倍率をかけて、昇順にソート
-        speedList.Reverse();//反転させることで降順に変換
 
         List<(Charactor,int)> sortedSpeed = new List<(Charactor,int)>();
         foreach(var sl in speedList){sortedSpeed.Add(sl.Item1);}//乱数を取り除いた(Charactor,number)リストに変換 
@@ -145,18 +144,15 @@ public class TurnMnager : MonoBehaviour
         while (true)
         {
 
-            await FeatureTurn(waitingMems[i].Item1);
+            await CreateAbilityList.Instance.CreateAL(waitingMems[i].Item1);
             i++;
+
+            FeatureTurn();
 
             if(waitingMems == null)break;
         }
     }
-    [SerializeField] GameObject abilityListFrame;//アビリティリストの大枠となるObject
-    public async Awaitable FeatureTurn(Charactor c)
-    {
-        foreach(GameObject ability in c.GetAbilities())
-        {
-            
-        }
-    }
+
+    string FeatureTurn() => "a";
+
 }
