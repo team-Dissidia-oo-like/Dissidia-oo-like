@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -14,9 +16,22 @@ public class Controller : MonoBehaviour
         Instance = this;
     }
 
+    bool isUp = false , isDown = false , isRight = false , isLeft = false , isSelecting = true;
     void OnMove(InputValue value)
     {
         Vector2 axis = value.Get<Vector2>();
+
+        if(axis.x > 0.5f)isRight = true;
+        else isRight = false;
+
+        if(axis.x < -0.5f)isLeft = true;
+        else isLeft = false;
+
+        if(axis.y > 0.5f)isUp = true;
+        else isUp = false;
+
+        if(axis.y < -0.5f)isDown = true;
+        else isDown = false;
     }
     private float target = 0;
         public float GetTarget() => target;
@@ -29,5 +44,63 @@ public class Controller : MonoBehaviour
 
         Debug.Log(target);
     }
+    [SerializeField]private int cursorIndex = 0; public int GetIndex() => cursorIndex;
+    [SerializeField] List<GameObject> menu, bodyMenu , bottomMenu , topMenu; 
+    [SerializeField] Dictionary<string,List<GameObject>> allAbility;
+    [SerializeField] RectTransform cRect;
+    public async Awaitable FeatureTurn(Dictionary<string,List<GameObject>> abilities)
+    {
+        allAbility = abilities;
+        menu = allAbility["body"];
+        
+        isSelecting = true;
 
+        int oldCurosr = cursorIndex;
+        int maxIndex = menu.Count;//countは1から数えるので1を引く
+        //switch 
+        while (isSelecting)
+        {
+            if (isUp)
+            {
+                cursorIndex--;
+                isUp = false;
+            }
+            else if (isDown)
+            {
+                cursorIndex++;
+                isDown = false;
+            }
+            else if (isLeft)
+            {
+                
+            }
+
+
+
+            if(cursorIndex < 0)cursorIndex = 0;
+            if(cursorIndex >= maxIndex)cursorIndex = maxIndex-1;
+            if(cursorIndex != oldCurosr)UpdateCursor();//indexが更新されたら発火
+
+            await Awaitable.NextFrameAsync();//1フレーム待機
+        }
+    }
+    void OnFire()
+    { 
+        menu[cursorIndex].GetComponent<Ability>().select();
+        isSelecting = false;
+    }
+    private void UpdateCursor()
+    {
+        int i = 0;
+        foreach(GameObject menuElement in menu)
+        {
+            if(cursorIndex == i)
+            {
+                cRect.anchoredPosition = menuElement.GetComponent<RectTransform>().anchoredPosition;
+
+                break;
+            }
+            i++;
+        }
+    }
 }

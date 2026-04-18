@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
 
@@ -18,18 +19,28 @@ public class CreateAbilityList : MonoBehaviour
     [SerializeField] GameObject bodyFrame, topFrame, bottomFrame,arrowObj_u , arrowObj_d;//アビリティリストの大枠となるObject
     [SerializeField]private const float abi_Xpos = 300 , arrow_Ypos = 200;
     [SerializeField]private float[] abi_Ypos = {130 , 45 , -45 , -130};
+    private Dictionary<string,List<GameObject>> abilityLists = new Dictionary<string, List<GameObject>>();
+    
+    public Dictionary<string,List<GameObject>> getAbilityLists() => abilityLists;
     public async Awaitable CreateAL(Charactor c)
     {
+
         int i = 0 ,
             abilityCount = c.GetAbilities().Count;
+
+        abilityLists["body"] = new List<GameObject>();
+        abilityLists["bottom"] = new List<GameObject>();
+        abilityLists["top"] = new List<GameObject>();
+
+        Debug.Log(abilityLists["body"]);
         
         foreach(GameObject ability in c.GetAbilities())
         {
-            if(i < 4) setElement(ability,bodyFrame.transform,abi_Ypos[i]);
+            if(i < 4) abilityLists["body"].Add(setElement(ability,bodyFrame.transform,abi_Ypos[i]));
 
-            else if(i < 8) setElement(ability,bottomFrame.transform,abi_Ypos[i-4]);
+            else if(i < 8) abilityLists["bottom"].Add(setElement(ability,bottomFrame.transform,abi_Ypos[i-4]));
 
-            else if(i < 12) setElement(ability,topFrame.transform,abi_Ypos[i-8]);
+            else if(i < 12) abilityLists["top"].Add(setElement(ability,topFrame.transform,abi_Ypos[i-8]));
 
             else Debug.Log("アビリティが13個以上あります");
             i++;
@@ -37,21 +48,25 @@ public class CreateAbilityList : MonoBehaviour
 
         if(abilityCount <= 4)return;
 
-        setElement(arrowObj_u , bodyFrame.transform , arrow_Ypos);
-        setElement(arrowObj_d , bottomFrame.transform , -arrow_Ypos);
+        abilityLists["body"].Insert(0,setElement(arrowObj_u , bodyFrame.transform , arrow_Ypos));
+        abilityLists["bottom"].Add(setElement(arrowObj_d , bottomFrame.transform , -arrow_Ypos));
         
         if(abilityCount <= 8)return;
 
-        setElement(arrowObj_d , bodyFrame.transform , -arrow_Ypos);
-        setElement(arrowObj_u , bottomFrame.transform , arrow_Ypos);
+        abilityLists["body"].Add(setElement(arrowObj_d , bodyFrame.transform , -arrow_Ypos));
+        abilityLists["bottom"].Insert(0,setElement(arrowObj_u , bottomFrame.transform , arrow_Ypos));
 
-        setElement(arrowObj_u , topFrame.transform , arrow_Ypos);
-        setElement(arrowObj_d , topFrame.transform , -arrow_Ypos);
+        abilityLists["top"].Insert(0,setElement(arrowObj_u , topFrame.transform , arrow_Ypos));
+        abilityLists["top"].Add(setElement(arrowObj_d , topFrame.transform , -arrow_Ypos));
 
     }
-    void setElement(GameObject insertObj , Transform frameObj , float yPos)
+    GameObject setElement(GameObject insertObj , Transform frameObj , float yPos)
     {
-        RectTransform arrowPos = Instantiate(insertObj , frameObj).GetComponent<RectTransform>();
+        GameObject elementObj = Instantiate(insertObj , frameObj);
+
+        RectTransform arrowPos = elementObj.GetComponent<RectTransform>();
         arrowPos.anchoredPosition = new Vector2(abi_Xpos , yPos);
+
+        return elementObj;
     }
 }
