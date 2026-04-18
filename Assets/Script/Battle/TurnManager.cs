@@ -29,16 +29,30 @@ public class TurnMnager : MonoBehaviour
     private List<(Charactor,int)> enemies = new List<(Charactor,int)>();
     private List<(Charactor,int)> members = new List<(Charactor,int)>();
     private List<(Charactor,int)> allCharactor = new List<(Charactor,int)>();
+    [SerializeField] Charactor[] charactors;
     void Start()
     {
         int i = 0;//ターンアイコンの数字、キャラクターの場所
-        foreach(Charactor c in GameMaster.Instance.GetMember())
-        //GameMasterのmembersは配列のままにしておきたいので、ここでリストに変換する
-        {
-            if(c != null)members.Add((c,i));
-            i++;
-        }
 
+        try
+        {
+            foreach(Charactor c in GameMaster.Instance.GetMember())
+            //GameMasterのmembersは配列のままにしておきたいので、ここでリストに変換する
+            {
+                if(c != null)members.Add((c,i));
+                i++;
+            }
+        }
+        catch
+        {
+            foreach(Charactor c in charactors)
+            //GameMasterのmembersは配列のままにしておきたいので、ここでリストに変換する
+            {
+                if(c != null)members.Add((c,i));
+                i++;
+            }
+        }
+        
         i = 0;//初期化
         foreach(Charactor c in rowEnemies)
         //Enemiesを(charactor,int)にする処理
@@ -50,13 +64,6 @@ public class TurnMnager : MonoBehaviour
         //charactorとenemiesを一つのリストにまとめる
         allCharactor.AddRange(members);
         allCharactor.AddRange(enemies);
-
-
-
-        //[[[[[[[[[[[[以下、別の処理]]]]]]]]]]]]
-
-
-
         
     }
 
@@ -147,12 +154,12 @@ public class TurnMnager : MonoBehaviour
             await CreateAbilityList.Instance.CreateAL(waitingMems[i].Item1);
             i++;
 
-            FeatureTurn();
+            await Controller.Instance.FeatureTurn(CreateAbilityList.Instance.getAbilityLists());
 
-            if(waitingMems == null)break;
+            if(waitingMems.Count() == 0)break;
         }
     }
 
-    string FeatureTurn() => "a";
+    
 
 }
