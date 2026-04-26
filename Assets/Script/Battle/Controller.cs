@@ -50,16 +50,18 @@ public class Controller : MonoBehaviour
     [SerializeField] RectTransform cRect;
     public async Awaitable FeatureTurn(Dictionary<string,List<GameObject>> abilities)
     {
+
         allAbility = abilities;
         menu = allAbility["body"];
         
         isSelecting = true;
 
-        int oldCurosr = cursorIndex;
         int maxIndex = menu.Count;//countは1から数えるので1を引く
         //switch 
         while (isSelecting)
         {
+            int oldCurosr = cursorIndex;
+        
             if (isUp)
             {
                 cursorIndex--;
@@ -85,8 +87,9 @@ public class Controller : MonoBehaviour
         }
     }
     void OnFire()
-    { 
+    {
         menu[cursorIndex].GetComponent<Ability>().select();
+
         isSelecting = false;
     }
     private void UpdateCursor()
@@ -97,9 +100,9 @@ public class Controller : MonoBehaviour
             if(cursorIndex == i)
             {
                 cRect.anchoredPosition = menuElement.GetComponent<RectTransform>().anchoredPosition;
-
-                break;
+                menuElement.GetComponent<Ability>().OnImage();
             }
+            else menuElement.GetComponent<Ability>().OffImage();
             i++;
         }
     }

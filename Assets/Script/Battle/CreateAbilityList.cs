@@ -24,7 +24,7 @@ public class CreateAbilityList : MonoBehaviour
     public Dictionary<string,List<GameObject>> getAbilityLists() => abilityLists;
     public async Awaitable CreateAL(Charactor c)
     {
-
+        await Awaitable.WaitForSecondsAsync(2);
         int i = 0 ,
             abilityCount = c.GetAbilities().Count;
 
