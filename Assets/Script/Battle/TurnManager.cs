@@ -154,7 +154,7 @@ public class TurnMnager : MonoBehaviour
             await CreateAbilityList.Instance.CreateAL(waitingMems[i].Item1);
             i++;
 
-            await Controller.Instance.FeatureTurn(CreateAbilityList.Instance.getAbilityLists());
+            await Controller.Instance.FeatureTurn();
 
             if(waitingMems.Count() == 0)break;
         }

@@ -17,11 +17,32 @@ public class CreateAbilityList : MonoBehaviour
     }
 
     [SerializeField] GameObject bodyFrame, topFrame, bottomFrame,arrowObj_u , arrowObj_d;//アビリティリストの大枠となるObject
+    public GameObject getFrame(string key)
+    {
+        GameObject ans = null;
+        switch (key)
+        {
+            case "body":
+            ans = bodyFrame;
+            break;
+
+            case "top":
+            ans = topFrame;
+            break;
+
+            case "bottom":
+            ans = bodyFrame;
+            break;
+        }
+        return ans;
+    }
     [SerializeField]private const float abi_Xpos = 300 , arrow_Ypos = 200;
     [SerializeField]private float[] abi_Ypos = {130 , 45 , -45 , -130};
     private Dictionary<string,List<GameObject>> abilityLists = new Dictionary<string, List<GameObject>>();
     
+    
     public Dictionary<string,List<GameObject>> getAbilityLists() => abilityLists;
+    public Dictionary<string,List<GameObject>> setAbilityLists(Dictionary<string,List<GameObject>> keyValues) => abilityLists = keyValues;
     public async Awaitable CreateAL(Charactor c)
     {
         await Awaitable.WaitForSecondsAsync(2);
