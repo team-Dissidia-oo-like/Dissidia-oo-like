@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using TMPro.EditorUtilities;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -46,12 +48,15 @@ public class Controller : MonoBehaviour
     }
     [SerializeField]private int cursorIndex = 0; public int GetIndex() => cursorIndex;
     [SerializeField] List<GameObject> menu, bodyMenu , bottomMenu , topMenu; 
+
+    public void setMenu(List<GameObject> objects) => menu = objects;
+    
     [SerializeField] Dictionary<string,List<GameObject>> allAbility;
     [SerializeField] RectTransform cRect;
-    public async Awaitable FeatureTurn(Dictionary<string,List<GameObject>> abilities)
+    public async Awaitable FeatureTurn()
     {
 
-        allAbility = abilities;
+        allAbility = CreateAbilityList.Instance.getAbilityLists();
         menu = allAbility["body"];
         
         isSelecting = true;
@@ -86,17 +91,22 @@ public class Controller : MonoBehaviour
             await Awaitable.NextFrameAsync();//1フレーム待機
         }
     }
+
     void OnFire()
     {
         menu[cursorIndex].GetComponent<Ability>().select();
-
-        isSelecting = false;
+        if(cursorIndex == 0 || cursorIndex == menu.Count)
+        {
+            isSelecting = true;
+        }
+        else isSelecting = false;
     }
     private void UpdateCursor()
     {
         int i = 0;
         foreach(GameObject menuElement in menu)
-        {
+   
+       {
             if(cursorIndex == i)
             {
                 cRect.anchoredPosition = menuElement.GetComponent<RectTransform>().anchoredPosition;
@@ -106,4 +116,6 @@ public class Controller : MonoBehaviour
             i++;
         }
     }
+
+
 }
