@@ -93,4 +93,8 @@ MonoBehaviour:
   offImage: {fileID: -765150924802650856, guid: f8a19d2c5747ef548b6a2284d9c99abf, type: 3}
   ability: {fileID: 11400000, guid: bad2216da4fed034ebdd8276cda6046f, type: 2}
   image: {fileID: 0}
-  angle: 1
+  angle: 0
+  topPos: {x: 0, y: 400}
+  bodyPos: {x: 0, y: 0}
+  bottomPos: {x: 0, y: -400}
+  moveSpeed: 1

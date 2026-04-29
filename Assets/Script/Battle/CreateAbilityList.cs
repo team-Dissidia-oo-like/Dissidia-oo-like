@@ -34,6 +34,7 @@ public class CreateAbilityList : MonoBehaviour
             ans = bodyFrame;
             break;
         }
+
         return ans;
     }
     [SerializeField]private const float abi_Xpos = 300 , arrow_Ypos = 200;
@@ -53,7 +54,7 @@ public class CreateAbilityList : MonoBehaviour
         abilityLists["bottom"] = new List<GameObject>();
         abilityLists["top"] = new List<GameObject>();
 
-        Debug.Log(abilityLists["body"]);
+//        Debug.Log(abilityLists["body"]);
         
         foreach(GameObject ability in c.GetAbilities())
         {

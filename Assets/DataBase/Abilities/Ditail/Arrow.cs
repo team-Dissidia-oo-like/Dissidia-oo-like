@@ -1,6 +1,10 @@
 using UnityEngine;
 using DG.Tweening;
 using System.Collections.Generic;
+using System.Collections;
+using Mono.Cecil.Cil;
+using Unity.VisualScripting;
+using System.Threading.Tasks;
 
 public class Arrow : Ability
 {
@@ -12,10 +16,18 @@ public class Arrow : Ability
 
     [SerializeField] Angle angle;
 
-    [SerializeField] Vector2 topPos , bodyPos , bottomPos;
+    Vector2 topPos = new Vector2(0,400) , bodyPos  = new Vector2(0,0) , bottomPos  = new Vector2(0,-400);
     [SerializeField] float moveSpeed;
+    
+        GameObject topFram , bodyFrame , bottomFrame;
+
+        RectTransform topRect , bodyRect , bottomRect;
+
+        Dictionary<string,List<GameObject>> ans ;
+
     public override void select()
     {
+        Debug.Log("ArrowのSelectを発火！");
         GameObject topFrame = CreateAbilityList.Instance.getFrame("top") ,
         bodyFrame = CreateAbilityList.Instance.getFrame("body") ,
         bottomFrame = CreateAbilityList.Instance.getFrame("bottom");
@@ -28,7 +40,14 @@ public class Arrow : Ability
         switch (angle)
         {
             case Angle.Up:
-            var top = ans["top"];
+                StartCoroutine(UpMove());
+            break;
+        }
+        CreateAbilityList.Instance.setAbilityLists(ans);
+    }
+    IEnumerator UpMove()
+    {
+        var top = new List<GameObject> (ans["top"]);
             bodyRect.DOAnchorPos(topPos,moveSpeed);
             ans["top"] = ans["body"];
 
@@ -37,8 +56,16 @@ public class Arrow : Ability
 
             topRect.anchoredPosition = bottomPos;
             ans["bottom"] = top;
-            break;
-        }
-        CreateAbilityList.Instance.setAbilityLists(ans);
+
+            yield return null;
     }
+
+void putsList(List<GameObject> objects)
+{
+    foreach(var element in objects)
+        {
+            Debug.Log(element.name);
+        }
+}
+
 }
