@@ -89,15 +89,19 @@ public class Controller : MonoBehaviour
             if(cursorIndex != oldCurosr)UpdateCursor();//indexが更新されたら発火
 
             await Awaitable.NextFrameAsync();//1フレーム待機
+        
         }
+        Debug.Log("whileを脱出");
     }
 
     void OnFire()
     {
         menu[cursorIndex].GetComponent<Ability>().select();
+
         if(cursorIndex == 0 || cursorIndex == menu.Count)
         {
             isSelecting = true;
+
         }
         else isSelecting = false;
     }
