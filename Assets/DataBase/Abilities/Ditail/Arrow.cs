@@ -16,36 +16,44 @@ public class Arrow : Ability
 
     [SerializeField] Angle angle;
 
-    Vector2 topPos = new Vector2(0,400) , bodyPos  = new Vector2(0,0) , bottomPos  = new Vector2(0,-400);
+    [SerializeField] Vector2 topPos = new Vector2(0,400) , bodyPos  = new Vector2(0,0) , bottomPos  = new Vector2(0,-400);
     [SerializeField] float moveSpeed;
     
-        GameObject topFram , bodyFrame , bottomFrame;
+        GameObject topFrame , bodyFrame , bottomFrame;
 
-        RectTransform topRect , bodyRect , bottomRect;
-
-        Dictionary<string,List<GameObject>> ans ;
+    [SerializeField]    RectTransform topRect , bodyRect , bottomRect;
 
     public override void select()
     {
         Debug.Log("ArrowのSelectを発火！");
-        GameObject topFrame = CreateAbilityList.Instance.getFrame("top") ,
-        bodyFrame = CreateAbilityList.Instance.getFrame("body") ,
+        topFrame = CreateAbilityList.Instance.getFrame("top") ;
+        bodyFrame = CreateAbilityList.Instance.getFrame("body") ;
         bottomFrame = CreateAbilityList.Instance.getFrame("bottom");
 
-        RectTransform topRect = topFrame.GetComponent<RectTransform>(),
-        bodyRect = bodyFrame.GetComponent<RectTransform>(),
+        topRect = topFrame.GetComponent<RectTransform>();
+        bodyRect = bodyFrame.GetComponent<RectTransform>();
         bottomRect = bottomFrame.GetComponent<RectTransform>();
 
         Dictionary<string,List<GameObject>> ans = CreateAbilityList.Instance.getAbilityLists();
+        
+        foreach(var i in ans)
+        {
+            Debug.Log("----- ansKey = "+i.Key+" ----");
+            foreach(var v in i.Value)
+            {
+                Debug.Log("ansValue = "+v.name);
+            }
+            
+        }
         switch (angle)
         {
             case Angle.Up:
-                StartCoroutine(UpMove());
+                StartCoroutine(UpMove(ans));
             break;
         }
         CreateAbilityList.Instance.setAbilityLists(ans);
     }
-    IEnumerator UpMove()
+    IEnumerator UpMove(Dictionary<string,List<GameObject>> ans)
     {
         var top = new List<GameObject> (ans["top"]);
             bodyRect.DOAnchorPos(topPos,moveSpeed);

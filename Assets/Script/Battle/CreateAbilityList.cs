@@ -31,7 +31,7 @@ public class CreateAbilityList : MonoBehaviour
             break;
 
             case "bottom":
-            ans = bodyFrame;
+            ans = bottomFrame;
             break;
         }
 
