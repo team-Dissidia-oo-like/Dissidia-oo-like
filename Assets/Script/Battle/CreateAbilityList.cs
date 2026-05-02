@@ -68,13 +68,21 @@ public class CreateAbilityList : MonoBehaviour
             i++;
         }
 
-        if(abilityCount <= 4)return;
+        if(abilityCount <= 4)
+        {
+            abilityLists.Remove("top");
+            abilityLists.Remove("bottom");
+            return;
+        }
 
         abilityLists["body"].Insert(0,setElement(arrowObj_u , bodyFrame.transform , arrow_Ypos));
         abilityLists["bottom"].Add(setElement(arrowObj_d , bottomFrame.transform , -arrow_Ypos));
         
-        if(abilityCount <= 8)return;
-
+        if(abilityCount <= 8)
+        {
+            abilityLists.Remove("top");
+            return;
+        }
         abilityLists["body"].Add(setElement(arrowObj_d , bodyFrame.transform , -arrow_Ypos));
         abilityLists["bottom"].Insert(0,setElement(arrowObj_u , bottomFrame.transform , arrow_Ypos));
 

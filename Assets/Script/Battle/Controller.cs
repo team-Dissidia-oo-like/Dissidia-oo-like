@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using TMPro.EditorUtilities;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -18,7 +19,7 @@ public class Controller : MonoBehaviour
         Instance = this;
     }
 
-    bool isUp = false , isDown = false , isRight = false , isLeft = false , isSelecting = true;
+    bool isUp = false , isDown = false , isRight = false , isLeft = false , isSelecting = true , isArrow = false;
     void OnMove(InputValue value)
     {
         Vector2 axis = value.Get<Vector2>();
@@ -52,16 +53,13 @@ public class Controller : MonoBehaviour
     public void setMenu(List<GameObject> objects) => menu = objects;
     
     [SerializeField] Dictionary<string,List<GameObject>> allAbility;
-    [SerializeField] RectTransform cRect;
+    //[SerializeField] RectTransform cRect;
     public async Awaitable FeatureTurn()
     {
 
-        allAbility = CreateAbilityList.Instance.getAbilityLists();
-        menu = allAbility["body"];
-        
-        isSelecting = true;
+        setBodyMenu();
 
-        int maxIndex = menu.Count;//countは1から数えるので1を引く
+        int maxIndex = menu.Count-1;//countは1から数えるので1を引く
         //switch 
         while (isSelecting)
         {
@@ -85,25 +83,37 @@ public class Controller : MonoBehaviour
 
 
             if(cursorIndex < 0)cursorIndex = 0;
-            if(cursorIndex >= maxIndex)cursorIndex = maxIndex-1;
+            if(cursorIndex >= maxIndex)cursorIndex = maxIndex;
             if(cursorIndex != oldCurosr)UpdateCursor();//indexが更新されたら発火
+
+            if(isArrow) { setBodyMenu();await Awaitable.WaitForSecondsAsync(1);}
 
             await Awaitable.NextFrameAsync();//1フレーム待機
         
         }
         Debug.Log("whileを脱出");
-    }
 
-    void OnFire()
+        void setBodyMenu()
+        {
+            
+            allAbility = CreateAbilityList.Instance.getAbilityLists();
+            menu = allAbility["body"];
+            
+            isSelecting = true;isArrow = false;
+            if(allAbility.Count == 2 && allAbility["body"][0].GetComponent<Ability>().isAbility)cursorIndex = 0;
+            else cursorIndex = 1;
+            UpdateCursor();
+        }
+    }
+    
+    async Task OnFire()
     {
         menu[cursorIndex].GetComponent<Ability>().select();
-
-        if(cursorIndex == 0 || cursorIndex == menu.Count)
-        {
-            isSelecting = true;
-
-        }
+        Debug.Log("index = "+cursorIndex +" | "+"count = "+menu.Count);
+        
+        if(cursorIndex == 0 || cursorIndex == menu.Count-1) isArrow = true;
         else isSelecting = false;
+        
     }
     private void UpdateCursor()
     {
@@ -113,7 +123,7 @@ public class Controller : MonoBehaviour
        {
             if(cursorIndex == i)
             {
-                cRect.anchoredPosition = menuElement.GetComponent<RectTransform>().anchoredPosition;
+                //cRect.anchoredPosition = menuElement.GetComponent<RectTransform>().anchoredPosition;
                 menuElement.GetComponent<Ability>().OnImage();
             }
             else menuElement.GetComponent<Ability>().OffImage();
