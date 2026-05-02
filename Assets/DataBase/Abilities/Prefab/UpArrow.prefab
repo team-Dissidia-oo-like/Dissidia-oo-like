@@ -94,7 +94,10 @@ MonoBehaviour:
   ability: {fileID: 11400000, guid: bad2216da4fed034ebdd8276cda6046f, type: 2}
   image: {fileID: 0}
   angle: 0
-  topPos: {x: 0, y: 400}
+  topPos: {x: 0, y: 500}
   bodyPos: {x: 0, y: 0}
-  bottomPos: {x: 0, y: -400}
+  bottomPos: {x: 0, y: -500}
   moveSpeed: 1
+  topRect: {fileID: 0}
+  bodyRect: {fileID: 0}
+  bottomRect: {fileID: 0}

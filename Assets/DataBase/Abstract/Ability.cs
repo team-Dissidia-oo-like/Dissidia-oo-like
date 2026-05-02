@@ -7,7 +7,7 @@ using DG.Tweening;
 
 public abstract class Ability : MonoBehaviour
 {
-    [SerializeField]protected bool isAbility = true;
+    [SerializeField]public bool isAbility = true;
     [SerializeField] Sprite onImage , offImage;
     [SerializeField]protected AbilityStatus ability;
     protected string abilityName;

@@ -5,6 +5,7 @@ using System.Collections;
 using Mono.Cecil.Cil;
 using Unity.VisualScripting;
 using System.Threading.Tasks;
+using System.Linq;
 
 public class Arrow : Ability
 {
@@ -35,45 +36,81 @@ public class Arrow : Ability
         bottomRect = bottomFrame.GetComponent<RectTransform>();
 
         Dictionary<string,List<GameObject>> ans = CreateAbilityList.Instance.getAbilityLists();
+
         
-        foreach(var i in ans)
-        {
-            Debug.Log("----- ansKey = "+i.Key+" ----");
-            foreach(var v in i.Value)
-            {
-                Debug.Log("ansValue = "+v.name);
-            }
-            
-        }
         switch (angle)
         {
             case Angle.Up:
                 StartCoroutine(UpMove(ans));
             break;
+
+            case Angle.Down:
+                StartCoroutine(DownMOve(ans));
+            break;
         }
         CreateAbilityList.Instance.setAbilityLists(ans);
+
     }
     IEnumerator UpMove(Dictionary<string,List<GameObject>> ans)
     {
-        var top = new List<GameObject> (ans["top"]);
-            bodyRect.DOAnchorPos(topPos,moveSpeed);
-            ans["top"] = ans["body"];
+        Debug.Log("bottomrect = "+bottomRect.name +" | bodyRect = "+bodyRect.name+" | topRect = "+topRect.name);
+        switch (ans.Count)
+        {
+            case 2:
+                var body = new List<GameObject> (ans["body"]);
 
-            bottomRect.DOAnchorPos(bodyPos,moveSpeed);
-            ans["body"] = ans["bottom"];
+                bottomRect.DOAnchorPos(bodyPos,moveSpeed);
+                ans["body"] = ans["bottom"];
 
-            topRect.anchoredPosition = bottomPos;
-            ans["bottom"] = top;
+                bodyRect.DOAnchorPos(topPos,moveSpeed);
+                ans["bottom"] = body;
+            break;
+
+            case 3:
+                var top = new List<GameObject> (ans["top"]);
+                bodyRect.DOAnchorPos(topPos,moveSpeed);
+                ans["top"] = ans["body"];
+
+                bottomRect.DOAnchorPos(bodyPos,moveSpeed);
+                ans["body"] = ans["bottom"];
+
+                topRect.anchoredPosition = bottomPos;
+                ans["bottom"] = top;
+            break;
+        }
 
             yield return null;
     }
-
-void putsList(List<GameObject> objects)
-{
-    foreach(var element in objects)
+    IEnumerator DownMOve(Dictionary<string,List<GameObject>> ans)
+    {
+        Debug.Log("bottomrect = "+bottomRect.name +" | bodyRect = "+bodyRect.name+" | topRect = "+topRect.name);
+        switch (ans.Count)
         {
-            Debug.Log(element.name);
+            case 2:
+                var body = new List<GameObject> (ans["body"]);
+
+                bottomRect.DOAnchorPos(bottomPos,moveSpeed);
+                ans["body"] = ans["bottom"];
+
+                bodyRect.DOAnchorPos(bodyPos,moveSpeed);
+                ans["bottom"] = body;
+
+            break;
+
+            case 3:
+                var bottom = new List<GameObject> (ans["bottom"]);
+                bodyRect.DOAnchorPos(bottomPos,moveSpeed);
+                ans["bottom"] = ans["body"];
+
+                topRect.DOAnchorPos(bodyPos,moveSpeed);
+                ans["body"] = ans["top"];
+
+                bottomRect.anchoredPosition = topPos;
+                ans["bottom"] = bottom;
+            break;
         }
-}
+
+            yield return null;
+    }
 
 }
