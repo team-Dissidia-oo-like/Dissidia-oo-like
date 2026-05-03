@@ -17,6 +17,9 @@ public class CreateAbilityList : MonoBehaviour
     }
 
     [SerializeField] GameObject bodyFrame, topFrame, bottomFrame,arrowObj_u , arrowObj_d;//アビリティリストの大枠となるObject
+    public void setBodyF(GameObject x) => bodyFrame = x;
+    public void setBottomF(GameObject x) => bottomFrame = x;
+    public void setTopF(GameObject x) => topFrame = x;
     public GameObject getFrame(string key)
     {
         GameObject ans = null;
@@ -98,5 +101,15 @@ public class CreateAbilityList : MonoBehaviour
         arrowPos.anchoredPosition = new Vector2(abi_Xpos , yPos);
 
         return elementObj;
+    }
+    void Update()
+    {
+        if(Input.GetKeyDown(KeyCode.K))foreach(var x in getAbilityLists())
+        {
+            foreach(var y in x.Value)
+            {
+                Debug.Log("Key = "+x.Key+" value = "+y);
+            }
+        }
     }
 }

@@ -97,7 +97,7 @@ MonoBehaviour:
   topPos: {x: 0, y: 500}
   bodyPos: {x: 0, y: 0}
   bottomPos: {x: 0, y: -500}
-  moveSpeed: 1
+  moveSpeed: 0.5
   topRect: {fileID: 0}
   bodyRect: {fileID: 0}
   bottomRect: {fileID: 0}

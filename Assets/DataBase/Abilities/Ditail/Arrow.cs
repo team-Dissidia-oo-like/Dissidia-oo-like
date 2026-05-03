@@ -53,7 +53,7 @@ public class Arrow : Ability
     }
     IEnumerator UpMove(Dictionary<string,List<GameObject>> ans)
     {
-        Debug.Log("bottomrect = "+bottomRect.name +" | bodyRect = "+bodyRect.name+" | topRect = "+topRect.name);
+        Debug.Log("ansCount = " + ans.Count);
         switch (ans.Count)
         {
             case 2:
@@ -68,13 +68,18 @@ public class Arrow : Ability
 
             case 3:
                 var top = new List<GameObject> (ans["top"]);
+               // var topF = topFrame;
+
                 bodyRect.DOAnchorPos(topPos,moveSpeed);
                 ans["top"] = ans["body"];
+                CreateAbilityList.Instance.setTopF(bodyFrame);//top = body
 
                 bottomRect.DOAnchorPos(bodyPos,moveSpeed);
                 ans["body"] = ans["bottom"];
+                CreateAbilityList.Instance.setBodyF(bottomFrame);//body = bottom
 
                 topRect.anchoredPosition = bottomPos;
+                CreateAbilityList.Instance.setBottomF(topFrame);//bottom = top(旧)
                 ans["bottom"] = top;
             break;
         }
@@ -99,14 +104,19 @@ public class Arrow : Ability
 
             case 3:
                 var bottom = new List<GameObject> (ans["bottom"]);
+               // var bottomF = bottomFrame;
+
                 bodyRect.DOAnchorPos(bottomPos,moveSpeed);
                 ans["bottom"] = ans["body"];
+                CreateAbilityList.Instance.setBottomF(bodyFrame);
 
                 topRect.DOAnchorPos(bodyPos,moveSpeed);
                 ans["body"] = ans["top"];
+                CreateAbilityList.Instance.setBodyF(topFrame);
 
                 bottomRect.anchoredPosition = topPos;
-                ans["bottom"] = bottom;
+                ans["top"] = bottom;
+                CreateAbilityList.Instance.setTopF(bottomFrame);
             break;
         }
 

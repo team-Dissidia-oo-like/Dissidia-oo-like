@@ -86,12 +86,14 @@ public class Controller : MonoBehaviour
             if(cursorIndex >= maxIndex)cursorIndex = maxIndex;
             if(cursorIndex != oldCurosr)UpdateCursor();//indexが更新されたら発火
 
-            if(isArrow) { setBodyMenu();await Awaitable.WaitForSecondsAsync(1);}
+            if(isArrow) { setBodyMenu();await Awaitable.WaitForSecondsAsync(0.5f);}
 
             await Awaitable.NextFrameAsync();//1フレーム待機
         
         }
         Debug.Log("whileを脱出");
+
+        
 
         void setBodyMenu()
         {
