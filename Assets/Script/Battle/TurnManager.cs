@@ -80,10 +80,11 @@ public class TurnMnager : MonoBehaviour
             float ran = UnityEngine.Random.Range(ranMin,ranMax);
             speedList.Add((chara,ran));
         }
-        speedList.OrderBy(x => x.Item1.Item1.GetParameter().speed * x.Item2);//パラメータに乱数の倍率をかけて、昇順にソート
+        speedList = speedList.OrderBy(x => x.Item1.Item1.GetParameter().speed * x.Item2).Reverse().ToList();//パラメータに乱数の倍率をかけて、昇順にソート
 
         List<(Charactor,int)> sortedSpeed = new List<(Charactor,int)>();
-        foreach(var sl in speedList){sortedSpeed.Add(sl.Item1);}//乱数を取り除いた(Charactor,number)リストに変換 
+        int i = 0;
+        foreach(var sl in speedList){sortedSpeed.Add(sl.Item1);Debug.Log(i+"|"+sl.Item1.Item1.GetParameter().speed);i++;}//乱数を取り除いた(Charactor,number)リストに変換 
 
         return sortedSpeed;
     }
