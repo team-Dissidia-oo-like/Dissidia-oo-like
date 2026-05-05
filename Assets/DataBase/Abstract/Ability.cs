@@ -4,6 +4,7 @@ using Microsoft.Unity.VisualStudio.Editor;
 using UnityEngine;
 using UnityEngine.UI;
 using DG.Tweening;
+using System.Threading.Tasks;
 
 public abstract class Ability : MonoBehaviour
 {
@@ -78,7 +79,7 @@ public abstract class Ability : MonoBehaviour
         }
 
     }
-    public abstract void select();
+    public abstract Task select();
 
     protected int Attack(float myAttack , float thisMag , float enemyDefe)
     {
