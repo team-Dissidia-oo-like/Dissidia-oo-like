@@ -31,7 +31,7 @@ public class TurnMnager : MonoBehaviour
     private List<(Charactor,int)> enemies = new List<(Charactor,int)>();
     private List<(Charactor,int)> members = new List<(Charactor,int)>();
     private List<(Charactor,int)> allCharactor = new List<(Charactor,int)>();
-    [SerializeField] Charactor[] charactors;
+    [SerializeField] Charactor[] charactors;public Charactor[] GetCharactors() => charactors;
     void Start()
     {
         int i = 0;//ターンアイコンの数字、キャラクターの場所
@@ -156,7 +156,16 @@ public class TurnMnager : MonoBehaviour
         {
 
             await CreateAbilityList.Instance.CreateAL(waitingMems[i].Item1);
+
+            try//テストプレイ用にtryをかませている
+            {
             GameMaster.Instance.SetMemInd(i);//今、選択中のキャラクターのIndexをGameMasterに渡す
+            }
+            catch
+            {
+                
+            }
+
             i++;
 
             await Controller.Instance.FeatureTurn();

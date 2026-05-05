@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,6 +10,8 @@ public class AbilityStatus : ScriptableObject
         public string GetName() => abilityName;
     [SerializeField] int ammo;//使用可能回数
         public int GetAmmo() => ammo;
+    [SerializeField] float magnification = 1f;
+        public float GetMag() => magnification;
     public enum Range//攻撃範囲の選択肢を定義
         {
             Single,//単体攻撃

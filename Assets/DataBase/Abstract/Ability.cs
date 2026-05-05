@@ -36,19 +36,58 @@ public abstract class Ability : MonoBehaviour
     }
     public void OnImage() {image.sprite = onImage;}
     public void OffImage() {image.sprite = offImage;}
-    protected void StushMenu(GameObject myObject)
+    protected async Awaitable StushMenu(GameObject myObj)
     {
-        
+        const float moveS = 0.12f , xPso = 300f;
+
+        Transform parent = myObj.transform.parent;
+        Transform grandParent = parent.parent;
+        myObj.transform.SetParent(grandParent, true);//一瞬だけCanvasの直下に置く
+
+        RectTransform rect = CreateAbilityList.Instance.getFrame("top").GetComponent<RectTransform>();
+        rect.DOAnchorPos(new Vector2(xPso,rect.anchoredPosition.y),moveS);
+
+        rect = CreateAbilityList.Instance.getFrame("body").GetComponent<RectTransform>();
+        rect.DOAnchorPos(new Vector2(xPso,rect.anchoredPosition.y),moveS);
+
+        rect = CreateAbilityList.Instance.getFrame("bottom").GetComponent<RectTransform>();
+        rect.DOAnchorPos(new Vector2(xPso,rect.anchoredPosition.y),moveS);
+
+        await Awaitable.WaitForSecondsAsync(1.5f);
+
+        myObj.transform.SetParent(parent, true);//元の親子関係に戻す
+
+        rect = myObj.GetComponent<RectTransform>();
+        rect.anchoredPosition = new Vector2(xPso,rect.anchoredPosition.y);
     }
+    protected Charactor targetEnemy;
+    protected Charactor me;
     protected void SetUp()
     {
         target = (int)Controller.Instance.GetTarget();
         enemies = TurnMnager.Instance.GetEnemies();
-        Charactor targetEnemy = enemies[target];
+        targetEnemy = enemies[target];
 
-        Charactor me = GameMaster.Instance.GetMember()[GameMaster.Instance.GetMemInd()];
+        try//テストプレイ用にtryをかませている
+        {
+            me = GameMaster.Instance.GetMember()[GameMaster.Instance.GetMemInd()];
+        }
+        catch
+        {
+            me = TurnMnager.Instance.GetCharactors()[0];
+        }
+
     }
     public abstract void select();
 
+    protected int Attack(float myAttack , float thisMag , float enemyDefe)
+    {
+        const float min = 27f , max = 37f;
+        float random_A_Num = UnityEngine.Random.Range(min,max) , random_D_Num = UnityEngine.Random.Range(min*8,max*8);
 
+        float baseN = (myAttack*myAttack*myAttack) / random_A_Num + random_A_Num;
+        float damage = (baseN * thisMag) * ((random_D_Num-enemyDefe)/random_D_Num);
+
+        return (int)damage;
+    }
 }
