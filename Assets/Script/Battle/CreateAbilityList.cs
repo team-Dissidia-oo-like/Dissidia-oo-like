@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using Unity.VisualScripting;
 using UnityEngine;
 
@@ -49,6 +50,19 @@ public class CreateAbilityList : MonoBehaviour
     public Dictionary<string,List<GameObject>> setAbilityLists(Dictionary<string,List<GameObject>> keyValues) => abilityLists = keyValues;
     public async Awaitable CreateAL(Charactor c)
     {
+        RectTransform bodyRect , topRect , bottomRect;
+        const float xPos = 300;
+        bodyRect = bodyFrame.GetComponent<RectTransform>();
+        bodyRect.anchoredPosition = new Vector2(xPos,bodyRect.anchoredPosition.y);
+
+        topRect = topFrame.GetComponent<RectTransform>();
+        topRect.anchoredPosition = new Vector2(xPos,topRect.anchoredPosition.y); 
+
+        bottomRect = bottomFrame.GetComponent<RectTransform>();
+        bottomRect.anchoredPosition = new Vector2(xPos,bottomRect.anchoredPosition.y);
+
+
+
         await Awaitable.WaitForSecondsAsync(2);
         int i = 0 ,
             abilityCount = c.GetAbilities().Count;
@@ -91,6 +105,12 @@ public class CreateAbilityList : MonoBehaviour
 
         abilityLists["top"].Insert(0,setElement(arrowObj_u , topFrame.transform , arrow_Ypos));
         abilityLists["top"].Add(setElement(arrowObj_d , topFrame.transform , -arrow_Ypos));
+
+        //アビリティリストが画面内に入ってくるアニメーション↓
+        Vector2 goalPos(RectTransform rect) => new Vector2(0,rect.anchoredPosition.y);
+        bodyRect.DOAnchorPos(goalPos(bodyRect),0.12f);
+        bottomRect.DOAnchorPos(goalPos(bottomRect),0.12f);
+        topRect.DOAnchorPos(goalPos(topRect),0.12f);
 
     }
     GameObject setElement(GameObject insertObj , Transform frameObj , float yPos)

@@ -26,6 +26,7 @@ public class Arrow : Ability
 
     public override async Task select()
     {
+        
         Debug.Log("ArrowのSelectを発火！");
         topFrame = CreateAbilityList.Instance.getFrame("top") ;
         bodyFrame = CreateAbilityList.Instance.getFrame("body") ;

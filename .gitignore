@@ -100,4 +100,5 @@ InitTestScene*.unity*
 
 .fake
 
-/Assets/SoukouMincho-Font/*.asset
+
+Assets/SoukouMincho-Font/SoukouMincho SDF.asset
