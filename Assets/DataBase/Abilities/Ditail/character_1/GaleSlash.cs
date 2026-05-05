@@ -6,5 +6,7 @@ public class GaleSlash : Ability
     {
         target = (int)Controller.Instance.GetTarget();
         Charactor targetEnemy = enemies[target];
+
+        
     }
 }
