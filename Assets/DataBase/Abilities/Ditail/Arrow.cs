@@ -24,7 +24,7 @@ public class Arrow : Ability
 
     [SerializeField]    RectTransform topRect , bodyRect , bottomRect;
 
-    public override void select()
+    public override async Task select()
     {
         Debug.Log("ArrowのSelectを発火！");
         topFrame = CreateAbilityList.Instance.getFrame("top") ;

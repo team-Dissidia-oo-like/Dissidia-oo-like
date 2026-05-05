@@ -110,7 +110,7 @@ public class Controller : MonoBehaviour
     
     async Task OnFire()
     {
-        menu[cursorIndex].GetComponent<Ability>().select();
+        _ = menu[cursorIndex].GetComponent<Ability>().select();
         Debug.Log("index = "+cursorIndex +" | "+"count = "+menu.Count);
         
         if(cursorIndex == 0 || cursorIndex == menu.Count-1) isArrow = true;

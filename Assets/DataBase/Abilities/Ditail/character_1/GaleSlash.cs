@@ -4,11 +4,7 @@ using UnityEngine;
 
 public class GaleSlash : Ability
 {
-    public override void select()
-    {
-         Kitting();
-    }
-    async Task Kitting()
+    public override async Task select()
     {
         await StushMenu(gameObject);
         SetUp();
@@ -18,4 +14,5 @@ public class GaleSlash : Ability
         Delegates.Instance.BeforeAct?.Invoke();
         Debug.Log("damage = "+Attack(myParameter.attack , ability.GetMag() , enemyParameter.defense));
     }
+    
 }
