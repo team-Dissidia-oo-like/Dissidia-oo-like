@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 using TMPro;
 using TMPro.EditorUtilities;
 using Unity.VisualScripting;
+using JetBrains.Annotations;
+using System;
 
 public class TurnMnager : MonoBehaviour
 {
@@ -149,10 +151,12 @@ public class TurnMnager : MonoBehaviour
         await Anim_LineUpTurnIcon(waitingMems);
 
         int i = 0;
+        
         while (true)
         {
 
             await CreateAbilityList.Instance.CreateAL(waitingMems[i].Item1);
+            GameMaster.Instance.SetMemInd(i);//今、選択中のキャラクターのIndexをGameMasterに渡す
             i++;
 
             await Controller.Instance.FeatureTurn();
@@ -160,7 +164,5 @@ public class TurnMnager : MonoBehaviour
             if(waitingMems.Count() == 0)break;
         }
     }
-
-    
 
 }

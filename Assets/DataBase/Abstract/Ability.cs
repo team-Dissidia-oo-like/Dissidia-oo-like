@@ -15,7 +15,7 @@ public abstract class Ability : MonoBehaviour
     protected AbilityStatus.Range range;
     protected List<AttackType> attackType = new List<AttackType>();
     protected List<Element> element = new List<Element>();
-    protected List<Charactor> enemies;
+    protected List<Charactor> enemies;//?
     protected int target;
     public UnityEngine.UI.Image image;
     
@@ -40,5 +40,15 @@ public abstract class Ability : MonoBehaviour
     {
         
     }
+    protected void SetUp()
+    {
+        target = (int)Controller.Instance.GetTarget();
+        enemies = TurnMnager.Instance.GetEnemies();
+        Charactor targetEnemy = enemies[target];
+
+        Charactor me = GameMaster.Instance.GetMember()[GameMaster.Instance.GetMemInd()];
+    }
     public abstract void select();
+
+
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Unity.VisualScripting;
 using UnityEngine;
@@ -23,5 +24,14 @@ public class GameMaster : MonoBehaviour
     [SerializeField]private Charactor[] members = new Charactor[3];
     public void SetMember(int index , Charactor c) => members[index] = c;
     public Charactor[] GetMember() => members;
+
+
+    [SerializeField]private int memberIndex;
+    public void SetMemInd(int i) => memberIndex = i;
+    public int GetMemInd() => memberIndex;
+
+
+
+
 
 }
