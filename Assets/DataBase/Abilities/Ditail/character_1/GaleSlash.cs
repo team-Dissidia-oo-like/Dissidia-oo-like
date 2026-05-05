@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class GaleSlash : Ability
 {
+    //Attack(myParameter.attack , ability.GetMag() , enemyParameter.defense));
     public override async Task select()
     {
         await StushMenu(gameObject);
@@ -11,8 +12,12 @@ public class GaleSlash : Ability
         Charactor.Parameter myParameter = me.GetParameter();
         Charactor.Parameter enemyParameter = targetEnemy.GetParameter();//全体攻撃の場合はList<charactor.parameter>で受け取る
 
-        Delegates.Instance.BeforeAct?.Invoke();
-        Debug.Log("damage = "+Attack(myParameter.attack , ability.GetMag() , enemyParameter.defense));
+        await Delegates.Instance.BeforeAct?.Invoke();
+        await Anim_Attack();
+        await Delegates.Instance.AfterAct?.Invoke();
     }
-    
+    private async Awaitable Anim_Attack()
+    {
+        
+    }
 }

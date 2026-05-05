@@ -1,4 +1,5 @@
 using System;
+using System.Threading.Tasks;
 using UnityEngine;
 
 public class Delegates : MonoBehaviour
@@ -14,7 +15,7 @@ public class Delegates : MonoBehaviour
         Instance = this;
     }
 
-    public Action BeforeAct;
-    public Action AfterAct;
+    public Func<Task> BeforeAct;
+    public Func<Task> AfterAct;
 
 }
