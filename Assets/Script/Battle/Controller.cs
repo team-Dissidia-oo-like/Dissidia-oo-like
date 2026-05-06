@@ -43,7 +43,7 @@ public class Controller : MonoBehaviour
         target += value.Get<float>();//intだとエラーでます
 
         if(target < 0)target = 1; 
-        if(target > TurnMnager.Instance.GetEnemies().Count)target = 0;
+        if(target > BattleMaster.Instance.GetEnemyCharactors().Count)target = 0;
 
         Debug.Log(target);
     }

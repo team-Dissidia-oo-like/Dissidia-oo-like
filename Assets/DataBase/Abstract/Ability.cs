@@ -16,7 +16,7 @@ public abstract class Ability : MonoBehaviour
     protected AbilityStatus.Range range;
     protected List<AttackType> attackType = new List<AttackType>();
     protected List<Element> element = new List<Element>();
-    protected List<Charactor> enemies;//?
+    protected List<GameObject> enemies;//?
     protected int target;
     public UnityEngine.UI.Image image;
     
@@ -31,7 +31,7 @@ public abstract class Ability : MonoBehaviour
             attackType = ability.GetAttackType();
             element = ability.GetElement();
 
-            enemies = TurnMnager.Instance.GetEnemies();
+            enemies = BattleMaster.Instance.GetEnemies();
         }
         image = GetComponent<UnityEngine.UI.Image>();
     }
@@ -61,13 +61,19 @@ public abstract class Ability : MonoBehaviour
         rect = myObj.GetComponent<RectTransform>();
         rect.anchoredPosition = new Vector2(xPso,rect.anchoredPosition.y);
     }
-    protected Charactor targetEnemy;
+    protected GameObject targetEnemyObj; protected InstanceCharactor targetInstanceC; protected Charactor targetEnemyCha;
     protected Charactor me;
     protected void SetUp()
     {
         target = (int)Controller.Instance.GetTarget();
-        enemies = TurnMnager.Instance.GetEnemies();
-        targetEnemy = enemies[target];
+        enemies = BattleMaster.Instance.GetEnemies();//ここは消しても大丈夫かも(?)
+
+        targetEnemyObj = enemies[target];
+        targetInstanceC = targetEnemyObj.GetComponent<InstanceCharactor>();
+        targetEnemyCha = targetInstanceC.GetInstanceC();
+
+
+
 
         try//テストプレイ用にtryをかませている
         {

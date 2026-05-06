@@ -26,14 +26,14 @@ public class TurnMnager : MonoBehaviour
 
 
 
-    [SerializeField] List<Charactor> rowEnemies = new List<Charactor>();//インスペクターからインプット
-        public List<Charactor> GetEnemies() => rowEnemies;
+    
     private List<(Charactor,int)> enemies = new List<(Charactor,int)>();
     private List<(Charactor,int)> members = new List<(Charactor,int)>();
     private List<(Charactor,int)> allCharactor = new List<(Charactor,int)>();
     [SerializeField] Charactor[] charactors;public Charactor[] GetCharactors() => charactors;
     void Start()
     {
+        List<Charactor> rowEnemies = BattleMaster.Instance.GetEnemyCharactors();
         int i = 0;//ターンアイコンの数字、キャラクターの場所
 
         try
