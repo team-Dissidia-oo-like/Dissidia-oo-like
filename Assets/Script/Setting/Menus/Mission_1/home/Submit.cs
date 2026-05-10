@@ -13,9 +13,9 @@ public class Submit : MenuAbstract
     {
         bool ans = true;
         int i = 0;
-        Charactor[] members = GameMaster.Instance.GetMember();
+        GameObject[] members = GameMaster.Instance.GetMember();
 
-        foreach(Charactor member in members)
+        foreach(GameObject member in members)
         {
             if(member == null)i++;
         }

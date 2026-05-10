@@ -12,6 +12,6 @@ public class Test : MonoBehaviour
     // Update is called once per frame
     async Task Update()
     {
-        if(Input.GetKeyDown(KeyCode.F))await TurnMnager.Instance.test();
+        //if(Input.GetKeyDown(KeyCode.F))await TurnMnager.Instance.test();
     }
 }

@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 
 public abstract class Ability : MonoBehaviour
 {
+    /*
     [SerializeField]public bool isAbility = true;
     [SerializeField] Sprite onImage , offImage;
     [SerializeField]protected AbilityStatus ability;
@@ -97,4 +98,5 @@ public abstract class Ability : MonoBehaviour
 
         return (int)damage;
     }
+    */
 }

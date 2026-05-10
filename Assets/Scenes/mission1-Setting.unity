@@ -304,6 +304,7 @@ MonoBehaviour:
   - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
+  memberIndex: 0
 --- !u!4 &197625773
 Transform:
   m_ObjectHideFlags: 0
@@ -1229,7 +1230,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15d195468f3428a43905a3269306ee91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  myCharactor: {fileID: 11400000, guid: b32c758bef6e8fa4ea8c7add6c8af2e9, type: 2}
+  myCharactor: {fileID: 1522170998627638602, guid: ba8f08a51a3af8347af24c8184e070ba, type: 3}
 --- !u!114 &1082400888
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1393,7 +1394,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15d195468f3428a43905a3269306ee91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  myCharactor: {fileID: 11400000, guid: 6dffe4a0776be5641812f6651da3bde5, type: 2}
+  myCharactor: {fileID: 1522170998627638602, guid: 196b61980b260d1459b4fd588d6e6a3b, type: 3}
 --- !u!114 &1146220079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1531,7 +1532,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15d195468f3428a43905a3269306ee91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  myCharactor: {fileID: 11400000, guid: 6594e06c0e981c244a7c1680136cdb88, type: 2}
+  myCharactor: {fileID: 1522170998627638602, guid: 39125c028a31333488f37267d0af0875, type: 3}
 --- !u!114 &1303927620
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1620,7 +1621,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15d195468f3428a43905a3269306ee91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  myCharactor: {fileID: 11400000, guid: 77969c91bed3eb0438fb7b46ffbc3d40, type: 2}
+  myCharactor: {fileID: 1522170998627638602, guid: 3b59d340ee8b7b945a3ce7ccd4c19b1a, type: 3}
 --- !u!114 &1334190626
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1784,7 +1785,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15d195468f3428a43905a3269306ee91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  myCharactor: {fileID: 11400000, guid: 61793539ae6b9d44aa02dd0e555d801f, type: 2}
+  myCharactor: {fileID: 1522170998627638602, guid: ca12fe29507424e4fbd8f9fa1c02bf79, type: 3}
 --- !u!114 &1523161077
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2135,7 +2136,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 15d195468f3428a43905a3269306ee91, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  myCharactor: {fileID: 11400000, guid: b8f78c204da76c345b42abaca8894278, type: 2}
+  myCharactor: {fileID: 1522170998627638602, guid: c538245a243f7364ca92153e5f2dd5fb, type: 3}
 --- !u!114 &1852006861
 MonoBehaviour:
   m_ObjectHideFlags: 0

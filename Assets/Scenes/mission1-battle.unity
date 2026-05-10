@@ -241,7 +241,7 @@ Transform:
   m_GameObject: {fileID: 55831396}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8.38, y: 27.24, z: 12.4}
+  m_LocalPosition: {x: -4.38, y: 27.24, z: 14.86}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -868,11 +868,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 795740923}
-  - component: {fileID: 795740924}
-  - component: {fileID: 795740928}
   - component: {fileID: 795740925}
   - component: {fileID: 795740927}
-  - component: {fileID: 795740929}
   - component: {fileID: 795740926}
   m_Layer: 0
   m_Name: Hub
@@ -896,38 +893,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &795740924
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 795740922}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1a7c724cb862cca45a7dc6db8585d6e0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  charactors:
-  - {fileID: 11400000, guid: b32c758bef6e8fa4ea8c7add6c8af2e9, type: 2}
-  ranMin: 0.8
-  ranMax: 1.2
-  panel: {fileID: 1372599307}
-  p_moveDistance: 150
-  playerTurn:
-  - {fileID: 3445674281854026479, guid: b8b8b592608339647b24e46236dfae77, type: 3}
-  - {fileID: 5385673603564694379, guid: 1281aad524b203e49bdefb3e4bc25e68, type: 3}
-  - {fileID: 8863232473996215911, guid: e1a56865bba8d374f820ffbc3b087efe, type: 3}
-  enemyTurn:
-  - {fileID: 6895495282096838205, guid: 4ba2e43810b602141a9ea88367e2a711, type: 3}
-  - {fileID: -1484833764217864979, guid: 3372ab35ab9cb9d4f94d17d568951c02, type: 3}
-  - {fileID: -3074221327333026523, guid: 561f84dd6a79b514999cb8ebde797374, type: 3}
-  fstTurnIconPos: {x: 2000, y: 0}
-  moveDistance: 2000
-  waitSecond: 0.1
-  moveSpeed: 0.1
-  baseObj: {fileID: 2475415863451430101, guid: 05ac9e238153fd24eab17808c8ca2fef, type: 3}
-  canvas0: {fileID: 436908776}
 --- !u!114 &795740925
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -987,42 +952,6 @@ MonoBehaviour:
   bodyMenu: []
   bottomMenu: []
   topMenu: []
---- !u!114 &795740928
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 795740922}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e3f89f8bf48793342b981ab1a546e6b9, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CreateAbilityList
-  bodyFrame: {fileID: 1261772900}
-  topFrame: {fileID: 313145903}
-  bottomFrame: {fileID: 147945741}
-  arrowObj_u: {fileID: 3880790229650668903, guid: 300b8b6d842124c4da5a36e0a6e5e634, type: 3}
-  arrowObj_d: {fileID: 3880790229650668903, guid: 440d34111a9164d44ab2bff18b7ae499, type: 3}
-  abi_Ypos:
-  - 130
-  - 45
-  - -45
-  - -130
---- !u!114 &795740929
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 795740922}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 97ddfcf03b3c6d84bb5b797b4344b515, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Delegates
-  rowEnemies:
-  - {fileID: 55831396}
 --- !u!1 &964245378
 GameObject:
   m_ObjectHideFlags: 0
