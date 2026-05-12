@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class AbilityInterface : MonoBehaviour
 {
@@ -14,61 +15,87 @@ public class AbilityInterface : MonoBehaviour
         }
         Instance = this;
     }
+    Dictionary<listPos,List<GameObject>> abilityList;
     public async Awaitable ChooseAbility(Charactor c)
     {
-        List<GameObject> abilities = new List<GameObject>();
-        abilities = c.GetAbilities();
-        
+        List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
+        abilityList = SetAbilityList(abilities);
 
+        int cursorIndex = 0 , oldCursor = cursorIndex , cursorMax;
+
+        isSelect = true;
+        while (isSelect)
+        {
+            cursorMax = abilityList[listPos.Body].Count -1;
+            if(isUp)cursorIndex--;
+            if(isDown)cursorIndex++;
+        }
+
+        void UpdateList()
+        {
+            oldCursor = cursorIndex;
+            int i=0;
+            foreach (var item in abilityList[listPos.Body])
+            {
+                if(cursorIndex == i)item.GetComponent<GameObject>();//ここで抽象クラスを取得するか悩む…
+            }
+        }
     }
+    bool isUp = false , isDown = false , isRight = false , isLeft = false ,isSelect = true;
+    void OnMove(InputValue inputValue)
+    {
+        var axis = inputValue.Get<Vector2>();
+        if(axis.x > 0.5f)isRight = true;
+        else isRight = false;
+
+        if(axis.x < -0.5f)isLeft = true;
+        else isLeft = false;
+
+        if(axis.y > 0.5f)isUp = true;
+        else isUp = false;
+
+        if(axis.y < -0.5f)isDown = true;
+        else isDown = false;
+    }
+    void OnFire() => isSelect = false;
+    
+
+
     [SerializeField] GameObject upArrow , downArrow;
     Dictionary<listPos,List<GameObject>> SetAbilityList(List<GameObject> abilities)
     {
-        int abilityCount = abilities.Count;const int f = 4;
+        int abilityCount = abilities.Count;
+        const int f = 4;
         Dictionary<listPos,List<GameObject>> ans = new Dictionary<listPos, List<GameObject>>();
-        ans[listPos.Body] = new List<GameObject>();
+        ans[listPos.Body] = new List<GameObject>(SetAbility(0));
 
-        switch (abilityCount)
+        if(abilityCount >= f)
         {
-            case <= f:
-            ans[listPos.Body] = SetAbility(listPos.Body , abilities);
-            break;
+            ans[listPos.Tail] = new List<GameObject>(SetAbility(f));
+            InsertArrow(listPos.Body,true);
+            InsertArrow(listPos.Tail,false);
+        }
+        if(abilityCount >= f*2)
+        {
+            ans[listPos.Head] = new List<GameObject>(SetAbility(f*2));
+            InsertArrow(listPos.Body,false);
+            InsertArrow(listPos.Tail,true);
 
-            case <= f*2:
-            ans[listPos.Body] = SetAbility(listPos.Body , abilities);
-            ans[listPos.Tail] = SetAbility(listPos.Tail , abilities);
-            //ここでArrowを追加するメソッドを呼ぶ
-            break;
-
-            case <= f*3:
-            ans[listPos.Body] = SetAbility(listPos.Body , abilities);
-            ans[listPos.Tail] = SetAbility(listPos.Tail , abilities);
-            ans[listPos.Head] = SetAbility(listPos.Head , abilities);
-            //ここでArrowを追加するメソッドを呼ぶ
-            break;
+            InsertArrow(listPos.Head,true);
+            InsertArrow(listPos.Head,false);
         }
 
-
         return ans;
-        List<GameObject> SetAbility(listPos ansPos , List<GameObject> abilities)
+        List<GameObject> SetAbility(int start)
         {
-            List<GameObject> ans = new List<GameObject>();
-            switch (ansPos)
-            {
-                case listPos.Body:
-                for(int i=0 ; i<f ; i++) ans.Add(abilities[i]);   
-                break;
-
-                case listPos.Tail:
-                for(int i=f ; i<f*2 ; i++) ans.Add(abilities[i]);
-                break;
-
-                case listPos.Head:
-                for(int i=f*2 ; i<f*3 ; i++) ans.Add(abilities[i]);
-                break;
-            }
-
-            return ans;
+            List<GameObject> answer = new List<GameObject>();
+            for(int i=start;i<start+f;i++)answer.Add(abilities[i]);
+            return answer;
+        }
+        void InsertArrow(listPos listPos , bool up)
+        {
+            if (up)ans[listPos].Insert(0,upArrow);
+            else ans[listPos].Add(downArrow);
         }
     }
     enum listPos
