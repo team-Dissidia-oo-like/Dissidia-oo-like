@@ -151,9 +151,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e79b170de2e235846b220e4a97385467, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RenderingDamage
-  myCharactor: {fileID: 11400000, guid: a4240096aea96cf48908df00a9e6410e, type: 2}
-  canvas: {fileID: 1051812291}
-  tmpObj: {fileID: 3379319820353757851, guid: ebcb029fc942c134cbec76a4a14d8ee8, type: 3}
 --- !u!65 &55831398
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -944,14 +941,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 795740922}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d013ff2effd60444aaa71875d7900f4d, type: 3}
+  m_Script: {fileID: 11500000, guid: d240aafd93dffb944bb0e7f6f68b8765, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  cursorIndex: 0
-  menu: []
-  bodyMenu: []
-  bottomMenu: []
-  topMenu: []
+  upArrow: {fileID: 0}
+  downArrow: {fileID: 0}
 --- !u!1 &964245378
 GameObject:
   m_ObjectHideFlags: 0

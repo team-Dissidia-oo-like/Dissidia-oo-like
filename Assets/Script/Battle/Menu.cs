@@ -9,5 +9,5 @@ public abstract class Menu : MonoBehaviour
     void Start() => image = gameObject.GetComponent<Image>();
     public void OnImage() => image.sprite = onSprite;
     public void OffImage() => image.sprite = offSprite;
-    public abstract void Select();
+    public abstract void Select(int target = 0);
 }

@@ -16,14 +16,17 @@ public class AbilityInterface : MonoBehaviour
         Instance = this;
     }
     Dictionary<listPos,List<GameObject>> abilityList;
+    int cursorIndex = 0;
+    List<GameObject> bodyMenu;
     public async Awaitable ChooseAbility(Charactor c)
     {
         List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
         abilityList = SetAbilityList(abilities);
-        List<GameObject> bodyMenu = new List<GameObject>(abilityList[listPos.Body]);
+        bodyMenu = new List<GameObject>(abilityList[listPos.Body]);
+        cursorIndex = 0;
 
-        int cursorIndex = 0 , oldCursor = cursorIndex , cursorMax = bodyMenu.Count -1;
-
+        int oldCursor = cursorIndex , cursorMax = bodyMenu.Count -1;
+        
         isSelect = true;
         while (isSelect)
         {
@@ -67,12 +70,10 @@ public class AbilityInterface : MonoBehaviour
         if(axis.y < -0.5f)isDown = true;
         else isDown = false;
     }
-    void OnFire()
-    {
-        
-    }
+    void OnFire() => bodyMenu[cursorIndex]?.GetComponent<Menu>().Select();
     
-    public void EndTurn() => isSelect = false;//各アビリティのインスタンスからこのメソッドを呼ぶ
+    public void EscapeWhile() => isSelect = false;//各アビリティのインスタンスからこのメソッドを呼ぶ
+    //arrowの場合は呼ばれない
 
     [SerializeField] GameObject upArrow , downArrow;
     Dictionary<listPos,List<GameObject>> SetAbilityList(List<GameObject> abilities)
