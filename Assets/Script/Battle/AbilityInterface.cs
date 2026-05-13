@@ -20,24 +20,34 @@ public class AbilityInterface : MonoBehaviour
     {
         List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
         abilityList = SetAbilityList(abilities);
+        List<GameObject> bodyMenu = new List<GameObject>(abilityList[listPos.Body]);
 
-        int cursorIndex = 0 , oldCursor = cursorIndex , cursorMax;
+        int cursorIndex = 0 , oldCursor = cursorIndex , cursorMax = bodyMenu.Count -1;
 
         isSelect = true;
         while (isSelect)
         {
-            cursorMax = abilityList[listPos.Body].Count -1;
             if(isUp)cursorIndex--;
             if(isDown)cursorIndex++;
+
+
+
+            if(cursorIndex > cursorMax)cursorIndex = 0;
+            if(cursorIndex < 0)cursorIndex = cursorMax;
+            if(cursorIndex != oldCursor)UpdateList();
         }
+
+
 
         void UpdateList()
         {
             oldCursor = cursorIndex;
             int i=0;
-            foreach (var item in abilityList[listPos.Body])
+            foreach (var item in bodyMenu)
             {
-                if(cursorIndex == i)item.GetComponent<GameObject>();//ここで抽象クラスを取得するか悩む…
+                if(cursorIndex == i)item.GetComponent<Menu>().OnImage();
+                else item.GetComponent<Menu>().OffImage();
+                i++;
             }
         }
     }
@@ -57,9 +67,12 @@ public class AbilityInterface : MonoBehaviour
         if(axis.y < -0.5f)isDown = true;
         else isDown = false;
     }
-    void OnFire() => isSelect = false;
+    void OnFire()
+    {
+        
+    }
     
-
+    public void EndTurn() => isSelect = false;//各アビリティのインスタンスからこのメソッドを呼ぶ
 
     [SerializeField] GameObject upArrow , downArrow;
     Dictionary<listPos,List<GameObject>> SetAbilityList(List<GameObject> abilities)

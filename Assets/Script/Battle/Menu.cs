@@ -1,0 +1,13 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+public abstract class Menu : MonoBehaviour
+{
+    Image image;
+    Sprite onSprite , offSprite;
+
+    void Start() => image = gameObject.GetComponent<Image>();
+    public void OnImage() => image.sprite = onSprite;
+    public void OffImage() => image.sprite = offSprite;
+    public abstract void Select();
+}
