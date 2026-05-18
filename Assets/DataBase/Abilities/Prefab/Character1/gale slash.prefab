@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 7267953936896504311}
   - component: {fileID: 2660388146192375193}
   - component: {fileID: 8144652670780246061}
-  - component: {fileID: 5098596383102123974}
+  - component: {fileID: -403792770178862809}
   m_Layer: 5
   m_Name: gale slash
   m_TagString: Untagged
@@ -77,7 +77,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &5098596383102123974
+--- !u!114 &-403792770178862809
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -86,14 +86,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 1455676264585009392}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c2ae1ec24b5cfcf448689fccd5143058, type: 3}
+  m_Script: {fileID: 11500000, guid: 81d7fc82d19a13a47a3bca5e0035c744, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GaleSlash
-  isAbility: 1
-  onImage: {fileID: 7584328503365539349, guid: 65a5c6dd48a941c46ae60e70753cf003, type: 3}
-  offImage: {fileID: 2610090249223053966, guid: 0302c6f36b070c94ab5f218738f60781, type: 3}
-  ability: {fileID: 11400000, guid: bad2216da4fed034ebdd8276cda6046f, type: 2}
-  image: {fileID: 0}
 --- !u!1 &6061785314648870575
 GameObject:
   m_ObjectHideFlags: 0

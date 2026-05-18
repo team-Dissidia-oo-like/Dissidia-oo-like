@@ -85,19 +85,6 @@ MonoBehaviour:
   m_GameObject: {fileID: 3880790229650668903}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 1766546d56a064145b44729878c699de, type: 3}
+  m_Script: {fileID: 11500000, guid: 81d7fc82d19a13a47a3bca5e0035c744, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arrow
-  isAbility: 0
-  onImage: {fileID: -6840948002921084732, guid: da6cad6fd66d68346ae2bfd7aa4a9969, type: 3}
-  offImage: {fileID: -765150924802650856, guid: f8a19d2c5747ef548b6a2284d9c99abf, type: 3}
-  ability: {fileID: 11400000, guid: bad2216da4fed034ebdd8276cda6046f, type: 2}
-  image: {fileID: 0}
-  angle: 0
-  topPos: {x: 0, y: 500}
-  bodyPos: {x: 0, y: 0}
-  bottomPos: {x: 0, y: -500}
-  moveSpeed: 0.5
-  topRect: {fileID: 0}
-  bodyRect: {fileID: 0}
-  bottomRect: {fileID: 0}

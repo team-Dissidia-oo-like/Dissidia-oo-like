@@ -18,11 +18,13 @@ public class AbilityController : MonoBehaviour
     Dictionary<listPos,List<GameObject>> abilityList;
     int cursorIndex = 0;
     List<GameObject> activeMenu;
-    public void SetActiveMenu(List<GameObject> menu) => activeMenu = menu;
+    public void SetActiveMenu(listPos listPos) => activeMenu = abilityList[listPos];
     public async Awaitable ChooseAbility(Charactor c)
     {
         List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
+        Debug.Log("debug");
         abilityList = SetAbilityList(abilities);
+        Debug.Log("clear");
         activeMenu = new List<GameObject>(abilityList[listPos.Body]);
         cursorIndex = 0;
 
@@ -30,7 +32,7 @@ public class AbilityController : MonoBehaviour
         
         isSelect = true;
 
-        //ここでViewのメソッド呼ぶ
+        await AbilityView.Instance.PutAbilityLists(abilityList);
 
         while (isSelect)
         {
@@ -42,11 +44,12 @@ public class AbilityController : MonoBehaviour
             if(cursorIndex > cursorMax)cursorIndex = 0;
             if(cursorIndex < 0)cursorIndex = cursorMax;
             if(cursorIndex != oldCursor)UpdateList();
+            await Awaitable.NextFrameAsync();
         }
 
 
 
-        void UpdateList()
+        void UpdateList()//この処理はViewでしたほうがいい（しないといけない）
         {
             oldCursor = cursorIndex;
             int i=0;
@@ -79,7 +82,7 @@ public class AbilityController : MonoBehaviour
     public void EscapeWhile() => isSelect = false;//各アビリティのインスタンスからこのメソッドを呼ぶ
     //arrowの場合は呼ばれない
 
-    [SerializeField] GameObject upArrow , downArrow;
+    [SerializeField] GameObject upArrow , downArrow , emptyObj;
     Dictionary<listPos,List<GameObject>> SetAbilityList(List<GameObject> abilities)
     {
         int abilityCount = abilities.Count;
@@ -107,7 +110,17 @@ public class AbilityController : MonoBehaviour
         List<GameObject> SetAbility(int start)
         {
             List<GameObject> answer = new List<GameObject>();
-            for(int i=start;i<start+f;i++)answer.Add(abilities[i]);
+            for(int i=start;i<start+f;i++)
+            {
+                try
+                {
+                    answer.Add(abilities[i]);
+                }
+                catch
+                {
+                    answer.Add(emptyObj);
+                }
+            }
             return answer;
         }
         void InsertArrow(listPos listPos , bool up)

@@ -20,7 +20,7 @@ public class TurnController : MonoBehaviour
         
         for(int i=0;i<allMember.Count;i++)
         {
-            Charactor c = allMember[i].Item1.GetComponent<Charactor>();
+            Charactor c = allMember[i].Item1.GetComponent<CharactorInstance>().GetCharactor();
             float randNum = Random.Range(-1.5f , 1.5f);
             charafloat.Add(((c,allMember[i].Item2),randNum));
         }
@@ -48,7 +48,7 @@ public class TurnController : MonoBehaviour
     }
 
 
-    async Awaitable Facilitator()
+    public async Awaitable Facilitator()
     {
         //ターン開始アニメーションを追加
         List<(Charactor,int)> turnList = TurnJudge();
@@ -65,6 +65,7 @@ public class TurnController : MonoBehaviour
     async Awaitable FeatureTurn(CharactorInstance cins)
     {
         Charactor charactor = cins.GetCharactor();
+        
         await AbilityController.Instance.ChooseAbility(charactor);
     }
 
