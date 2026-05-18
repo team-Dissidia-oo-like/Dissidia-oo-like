@@ -24,7 +24,7 @@ public class AbilityView : MonoBehaviour
     {
         const float startX = 550f , goalX = 300f , time = 0.18f;
         float[] yPos = {200 , 130 , 45 , -45 , -130 , -200};
-        Debug.Log("debug");
+        
         await CreatePanels(activePos);//アビリティパネルのインスタンスを生成
 
         //右からアビリティリストが出てくるアニメーション
@@ -32,9 +32,6 @@ public class AbilityView : MonoBehaviour
         {
             abilityRect.DOAnchorPos(new Vector2(goalX,abilityRect.anchoredPosition.y),time);
         }        
-
-
-
 
         async Awaitable CreatePanels(AbilityController.listPos listPos )
         {
@@ -45,15 +42,13 @@ public class AbilityView : MonoBehaviour
             foreach(var ability in abilityLists[listPos])
             {
                 RectTransform abilityPanel = Instantiate(ability,frame).GetComponent<RectTransform>();
-                Debug.Log("instantiate");
                 abilityPanel.anchoredPosition = new Vector2(startX,yPos[i]);
-                Debug.Log("vector2");
                 abilityPanels[listPos].Add(abilityPanel);
-                Debug.Log("add");
                 i++;
             }
             abilityPanels[listPos][abilityPanels[listPos].Count-1].anchoredPosition = new Vector2(startX,-200f);//DownArrowを強制的に一番下へ移動させる
         }    
+        
     }
     RectTransform SwitchFrame(AbilityController.listPos listPos)
     {
@@ -77,5 +72,17 @@ public class AbilityView : MonoBehaviour
             break;
         }
         return ans;
+    }
+
+    public void UpdateImage(int cursorIndex)
+    {
+        Debug.Log(cursorIndex);
+        int i = 0;
+        foreach (var item in abilityPanels[activePos])
+            {
+                if(cursorIndex == i)item.GetComponent<Menu>().OnImage();
+                else item.GetComponent<Menu>().OffImage();
+                i++;
+            }
     }
 }

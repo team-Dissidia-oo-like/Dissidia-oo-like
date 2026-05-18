@@ -4,7 +4,7 @@ using UnityEngine.UI;
 public abstract class Menu : MonoBehaviour
 {
     Image image;
-    Sprite onSprite , offSprite;
+    [SerializeField] Sprite onSprite , offSprite;
 
     void Start() => image = gameObject.GetComponent<Image>();
     public void OnImage() => image.sprite = onSprite;

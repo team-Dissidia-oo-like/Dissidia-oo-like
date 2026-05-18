@@ -88,3 +88,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 81d7fc82d19a13a47a3bca5e0035c744, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arrow
+  onSprite: {fileID: -6840948002921084732, guid: da6cad6fd66d68346ae2bfd7aa4a9969, type: 3}
+  offSprite: {fileID: -765150924802650856, guid: f8a19d2c5747ef548b6a2284d9c99abf, type: 3}
