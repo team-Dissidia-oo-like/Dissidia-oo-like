@@ -3,7 +3,7 @@ using System.Linq;
 using Mono.Cecil.Cil;
 using UnityEngine;
 
-public class Turn : MonoBehaviour
+public class TurnController : MonoBehaviour
 {
     List<(GameObject,int)> members = new List<(GameObject,int)>();
     List<(GameObject,int)> enemies = new List<(GameObject,int)>();
@@ -65,7 +65,7 @@ public class Turn : MonoBehaviour
     async Awaitable FeatureTurn(CharactorInstance cins)
     {
         Charactor charactor = cins.GetCharactor();
-        await AbilityInterface.Instance.ChooseAbility(charactor);
+        await AbilityController.Instance.ChooseAbility(charactor);
     }
 
 }

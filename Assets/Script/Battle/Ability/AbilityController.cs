@@ -3,9 +3,9 @@ using System.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public class AbilityInterface : MonoBehaviour
+public class AbilityController : MonoBehaviour
 {
-    public static AbilityInterface Instance {get; private set;}
+    public static AbilityController Instance {get; private set;}
     private void Awake()//singleton処理
     {
         if (Instance != null && Instance != this)
@@ -17,17 +17,21 @@ public class AbilityInterface : MonoBehaviour
     }
     Dictionary<listPos,List<GameObject>> abilityList;
     int cursorIndex = 0;
-    List<GameObject> bodyMenu;
+    List<GameObject> activeMenu;
+    public void SetActiveMenu(List<GameObject> menu) => activeMenu = menu;
     public async Awaitable ChooseAbility(Charactor c)
     {
         List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
         abilityList = SetAbilityList(abilities);
-        bodyMenu = new List<GameObject>(abilityList[listPos.Body]);
+        activeMenu = new List<GameObject>(abilityList[listPos.Body]);
         cursorIndex = 0;
 
-        int oldCursor = cursorIndex , cursorMax = bodyMenu.Count -1;
+        int oldCursor = cursorIndex , cursorMax = activeMenu.Count -1;
         
         isSelect = true;
+
+        //ここでViewのメソッド呼ぶ
+
         while (isSelect)
         {
             if(isUp)cursorIndex--;
@@ -46,7 +50,7 @@ public class AbilityInterface : MonoBehaviour
         {
             oldCursor = cursorIndex;
             int i=0;
-            foreach (var item in bodyMenu)
+            foreach (var item in activeMenu)
             {
                 if(cursorIndex == i)item.GetComponent<Menu>().OnImage();
                 else item.GetComponent<Menu>().OffImage();
@@ -70,7 +74,7 @@ public class AbilityInterface : MonoBehaviour
         if(axis.y < -0.5f)isDown = true;
         else isDown = false;
     }
-    void OnFire() => bodyMenu[cursorIndex]?.GetComponent<Menu>().Select();
+    void OnFire() => activeMenu[cursorIndex]?.GetComponent<Menu>().Select();
     
     public void EscapeWhile() => isSelect = false;//各アビリティのインスタンスからこのメソッドを呼ぶ
     //arrowの場合は呼ばれない
@@ -112,7 +116,7 @@ public class AbilityInterface : MonoBehaviour
             else ans[listPos].Add(downArrow);
         }
     }
-    enum listPos
+    public enum listPos
     {
         Head,
         Body,
