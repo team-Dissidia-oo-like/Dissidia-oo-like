@@ -15,7 +15,7 @@ public class AbilityView : MonoBehaviour
         }
         Instance = this;
     }
-    Dictionary<AbilityController.listPos , List<RectTransform>> abilityPanels = new Dictionary<AbilityController.listPos, List<RectTransform>>();
+    Dictionary<AbilityController.listPos , List<RectTransform>> i_abilityPanels = new Dictionary<AbilityController.listPos, List<RectTransform>>();
     [SerializeField] RectTransform headFrame;
     [SerializeField] RectTransform bodyFrame;
     [SerializeField] RectTransform tailFrame;
@@ -28,7 +28,7 @@ public class AbilityView : MonoBehaviour
         await CreatePanels(activePos);//アビリティパネルのインスタンスを生成
 
         //右からアビリティリストが出てくるアニメーション
-        foreach(RectTransform abilityRect in abilityPanels[activePos])
+        foreach(RectTransform abilityRect in i_abilityPanels[activePos])
         {
             abilityRect.DOAnchorPos(new Vector2(goalX,abilityRect.anchoredPosition.y),time);
         }        
@@ -36,17 +36,17 @@ public class AbilityView : MonoBehaviour
         async Awaitable CreatePanels(AbilityController.listPos listPos )
         {
             RectTransform frame = SwitchFrame(listPos);
-            abilityPanels[listPos] = new List<RectTransform>();
+            i_abilityPanels[listPos] = new List<RectTransform>();
 
             int i = 0;
             foreach(var ability in abilityLists[listPos])
             {
-                RectTransform abilityPanel = Instantiate(ability,frame).GetComponent<RectTransform>();
-                abilityPanel.anchoredPosition = new Vector2(startX,yPos[i]);
-                abilityPanels[listPos].Add(abilityPanel);
+                RectTransform i_abilityPanel = Instantiate(ability,frame).GetComponent<RectTransform>();
+                i_abilityPanel.anchoredPosition = new Vector2(startX,yPos[i]);
+                i_abilityPanels[listPos].Add(i_abilityPanel);
                 i++;
             }
-            abilityPanels[listPos][abilityPanels[listPos].Count-1].anchoredPosition = new Vector2(startX,-200f);//DownArrowを強制的に一番下へ移動させる
+            i_abilityPanels[listPos][i_abilityPanels[listPos].Count-1].anchoredPosition = new Vector2(startX,-200f);//DownArrowを強制的に一番下へ移動させる
         }    
         
     }
@@ -76,9 +76,8 @@ public class AbilityView : MonoBehaviour
 
     public void UpdateImage(int cursorIndex)
     {
-        Debug.Log(cursorIndex);
         int i = 0;
-        foreach (var item in abilityPanels[activePos])
+        foreach (var item in i_abilityPanels[activePos])
             {
                 if(cursorIndex == i)item.GetComponent<Menu>().OnImage();
                 else item.GetComponent<Menu>().OffImage();

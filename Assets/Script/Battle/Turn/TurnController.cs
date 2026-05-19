@@ -56,17 +56,13 @@ public class TurnController : MonoBehaviour
 
         foreach(var charactorInt in turnList)
         {
-            GameObject featureObj = Members.Instance.GetMembers()[charactorInt.Item2];
-            CharactorInstance charactorInstance = featureObj.GetComponent<CharactorInstance>();
-
-            await FeatureTurn(charactorInstance);
+            if (charactorInt.Item1.GetEnemy())
+            {
+                //enemyだった場合
+                Debug.Log("enemyTurnが終了");
+            }
+            else await AbilityController.Instance.ChooseAbility(charactorInt.Item1);
+            
         }
     }
-    async Awaitable FeatureTurn(CharactorInstance cins)
-    {
-        Charactor charactor = cins.GetCharactor();
-        
-        await AbilityController.Instance.ChooseAbility(charactor);
-    }
-
 }

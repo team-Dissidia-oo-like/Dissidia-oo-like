@@ -57,6 +57,7 @@ public class AbilityController : MonoBehaviour
             }
             await Awaitable.NextFrameAsync();
         }
+        Debug.Log("end");
     }
     bool isUp = false , isDown = false , isRight = false , isLeft = false ,isSelect = true;
     void OnMove(InputValue inputValue)
