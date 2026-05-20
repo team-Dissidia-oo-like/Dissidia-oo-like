@@ -19,7 +19,7 @@ public class AbilityView : MonoBehaviour
     [SerializeField] RectTransform headFrame;
     [SerializeField] RectTransform bodyFrame;
     [SerializeField] RectTransform tailFrame;
-    public async Awaitable PutAbilityLists(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists , AbilityController.listPos activePos)
+    public async Awaitable PutAbilityLists(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists )
     {
         const float startX = 550f , goalX = 300f , time = 0.18f;
         float[] yPos = {200 , 130 , 45 , -45 , -130 , -200};
@@ -27,11 +27,12 @@ public class AbilityView : MonoBehaviour
         
         await CreatePanels();//アビリティパネルのインスタンスを生成
 
-        //右からアビリティリストが出てくるアニメーション
+        /*右からアビリティリストが出てくるアニメーション
         foreach(RectTransform abilityRect in i_abilityPanels[activePos])
         {
             abilityRect.DOAnchorPos(new Vector2(goalX,abilityRect.anchoredPosition.y),time);
-        }        
+        } 
+        */       
 
         async Awaitable CreatePanels()//ここのメソッドを後で参照方法を変える
         {
@@ -41,7 +42,7 @@ public class AbilityView : MonoBehaviour
             switch (keys.Count)
             {
                 case 1:
-                    
+                    //abilityLists[AbilityController.listPos.Body];
                 break;
 
                 case 2:
@@ -49,6 +50,10 @@ public class AbilityView : MonoBehaviour
 
                 case 3:
                 break;
+            }
+            void CreatePanel(List<GameObject> list)
+            {
+                
             }
 
 

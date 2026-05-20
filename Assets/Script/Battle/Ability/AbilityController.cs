@@ -54,7 +54,7 @@ public class AbilityController : MonoBehaviour
         
         isSelect = true;
 
-        await AbilityView.Instance.PutAbilityLists(abilityList , activePos);
+        await AbilityView.Instance.PutAbilityLists(abilityList);
 
         while (isSelect)
         {
