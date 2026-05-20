@@ -20,7 +20,7 @@ public class AbilityController : MonoBehaviour
     int cursorIndex = 0;
     List<GameObject> activeMenu;
     public void SetActiveMenu(listPos listPos) => activeMenu = abilityList[listPos];
-
+    listPos activePos = listPos.Body;
 
 
     private AwaitableCompletionSource pauseSource = null;
@@ -54,7 +54,7 @@ public class AbilityController : MonoBehaviour
         
         isSelect = true;
 
-        await AbilityView.Instance.PutAbilityLists(abilityList);
+        await AbilityView.Instance.PutAbilityLists(abilityList , activePos);
 
         while (isSelect)
         {
@@ -76,13 +76,13 @@ public class AbilityController : MonoBehaviour
             if(cursorIndex != oldCursor)
             {
                 oldCursor = cursorIndex;
-                AbilityView.Instance.UpdateImage(cursorIndex);
+                AbilityView.Instance.UpdateImage(cursorIndex , activePos);
             }
 
             if (isPaused && pauseSource != null)
             {
                 await pauseSource.Awaitable;//一時停止
-
+                cursorIndex = 1;
             }
             await Awaitable.NextFrameAsync();
         }
@@ -165,17 +165,41 @@ public class AbilityController : MonoBehaviour
         }
     }
 
-    public async Awaitable ChangeLists(bool isUp)
+    public async Awaitable ChangeActiveMenu(bool _isUp)
     {
         if(abilityList[listPos.Head].Count == 0)
         {
-            if(isUp)activeMenu = abilityList[listPos.Tail];
-            else activeMenu = abilityList[listPos.Body];
+            if(activePos == listPos.Body)activePos = listPos.Tail;
+            else activePos = listPos.Body;
         }
         else
         {
-            
+            switch (activePos)
+            {
+                case listPos.Head:
+                    if(_isUp)activePos = listPos.Body;
+                    else activePos = listPos.Tail;
+                break;
+
+                case listPos.Body:
+                    if(_isUp)activePos = listPos.Tail;
+                    else activePos = listPos.Head;
+                break;
+
+                case listPos.Tail:
+                    if(_isUp)activePos = listPos.Head;
+                    else activePos = listPos.Body;
+                break;
+            }
         }
+        activeMenu = abilityList[activePos];
+
+        PauseLoop();//Whileループを一時停止
+
+        await AbilityView.Instance.ChengeList();//viewでアニメーションを再生
+
+        ResumeLoop();//Whileループを再開
+
     }
 
     public enum listPos

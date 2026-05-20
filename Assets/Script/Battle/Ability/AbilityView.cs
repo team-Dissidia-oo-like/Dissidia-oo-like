@@ -19,13 +19,13 @@ public class AbilityView : MonoBehaviour
     [SerializeField] RectTransform headFrame;
     [SerializeField] RectTransform bodyFrame;
     [SerializeField] RectTransform tailFrame;
-    AbilityController.listPos activePos = AbilityController.listPos.Body;
-    public async Awaitable PutAbilityLists(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists)
+    public async Awaitable PutAbilityLists(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists , AbilityController.listPos activePos)
     {
         const float startX = 550f , goalX = 300f , time = 0.18f;
         float[] yPos = {200 , 130 , 45 , -45 , -130 , -200};
         
-        await CreatePanels(activePos);//アビリティパネルのインスタンスを生成
+        
+        await CreatePanels();//アビリティパネルのインスタンスを生成
 
         //右からアビリティリストが出てくるアニメーション
         foreach(RectTransform abilityRect in i_abilityPanels[activePos])
@@ -33,8 +33,35 @@ public class AbilityView : MonoBehaviour
             abilityRect.DOAnchorPos(new Vector2(goalX,abilityRect.anchoredPosition.y),time);
         }        
 
-        async Awaitable CreatePanels(AbilityController.listPos listPos )
+        async Awaitable CreatePanels()//ここのメソッドを後で参照方法を変える
         {
+            List<AbilityController.listPos> keys = new List<AbilityController.listPos>(); 
+            foreach(var pos in abilityLists.Keys) keys.Add(pos);
+
+            switch (keys.Count)
+            {
+                case 1:
+                    
+                break;
+
+                case 2:
+                break;
+
+                case 3:
+                break;
+            }
+
+
+
+
+
+
+
+
+
+
+
+            /*
             RectTransform frame = SwitchFrame(listPos);
             i_abilityPanels[listPos] = new List<RectTransform>();
 
@@ -47,6 +74,7 @@ public class AbilityView : MonoBehaviour
                 i++;
             }
             i_abilityPanels[listPos][i_abilityPanels[listPos].Count-1].anchoredPosition = new Vector2(startX,-200f);//DownArrowを強制的に一番下へ移動させる
+            */
         }    
         
     }
@@ -74,7 +102,7 @@ public class AbilityView : MonoBehaviour
         return ans;
     }
 
-    public void UpdateImage(int cursorIndex)
+    public void UpdateImage(int cursorIndex , AbilityController.listPos activePos)
     {
         int i = 0;
         foreach (var item in i_abilityPanels[activePos])
@@ -84,4 +112,13 @@ public class AbilityView : MonoBehaviour
                 i++;
             }
     }
+
+    public async Awaitable ChengeList(AbilityController.listPos listPos = AbilityController.listPos.Body)
+    {
+        
+    }
+
+
+
+
 }
