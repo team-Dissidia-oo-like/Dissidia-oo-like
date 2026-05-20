@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class GaleSlash : Menu
 {
-    public override void Select(int target)
+    public override async Awaitable Select(int target)
     {
         AbilityController.Instance.EscapeWhile();
     }

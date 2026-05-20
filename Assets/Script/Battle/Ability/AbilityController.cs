@@ -20,6 +20,29 @@ public class AbilityController : MonoBehaviour
     int cursorIndex = 0;
     List<GameObject> activeMenu;
     public void SetActiveMenu(listPos listPos) => activeMenu = abilityList[listPos];
+
+
+
+    private AwaitableCompletionSource pauseSource = null;
+    private bool isPaused = false;
+    void PauseLoop()
+    {
+        if (isPaused) return; // すでに止まってたら何もしない
+
+        isPaused = true;
+        // 待機用の「未完了の手紙箱」を新しく作成する
+        pauseSource = new AwaitableCompletionSource();
+    }
+    void ResumeLoop()
+    {
+        if (!isPaused) return; // 動いているなら何もしない
+
+        isPaused = false;
+        
+        // 「完了したよ！」とスタンプを押す
+        pauseSource?.SetResult(); 
+        pauseSource = null; // 使い終わったので空にする
+    } 
     public async Awaitable ChooseAbility(Charactor c)
     {
         List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
@@ -55,9 +78,14 @@ public class AbilityController : MonoBehaviour
                 oldCursor = cursorIndex;
                 AbilityView.Instance.UpdateImage(cursorIndex);
             }
+
+            if (isPaused && pauseSource != null)
+            {
+                await pauseSource.Awaitable;//一時停止
+
+            }
             await Awaitable.NextFrameAsync();
         }
-        Debug.Log("end");
     }
     bool isUp = false , isDown = false , isRight = false , isLeft = false ,isSelect = true;
     void OnMove(InputValue inputValue)
@@ -113,6 +141,7 @@ public class AbilityController : MonoBehaviour
         }
 
         return ans;
+
         List<GameObject> SetAbility(int start)
         {
             List<GameObject> answer = new List<GameObject>();
@@ -135,6 +164,20 @@ public class AbilityController : MonoBehaviour
             else ans[listPos].Add(downArrow);
         }
     }
+
+    public async Awaitable ChangeLists(bool isUp)
+    {
+        if(abilityList[listPos.Head].Count == 0)
+        {
+            if(isUp)activeMenu = abilityList[listPos.Tail];
+            else activeMenu = abilityList[listPos.Body];
+        }
+        else
+        {
+            
+        }
+    }
+
     public enum listPos
     {
         Head,
