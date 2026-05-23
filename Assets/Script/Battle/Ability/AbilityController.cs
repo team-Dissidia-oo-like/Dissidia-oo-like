@@ -167,13 +167,21 @@ public class AbilityController : MonoBehaviour
 
     public async Awaitable ChangeActiveMenu(bool _isUp)
     {
-        if(abilityList[listPos.Head].Count == 0)
+        listPos currentPos = activePos;
+        if(abilityList.ContainsKey(listPos.Head))
         {
             if(activePos == listPos.Body)activePos = listPos.Tail;
             else activePos = listPos.Body;
         }
         else
         {
+            /*
+            ここでいうabilityList[activePos]は、初期状態でそのポジションにいたアビリティリストのこと。
+            activePosにいるリストは、現在BodyPosにいるリストのこと。
+            基本的にactivePosにいるlistPosが今ユーザーが見ているリストになる。
+
+            activePosが各状況の時に、上矢印、下矢印を押した際のパターンが以下のSwitchになる。
+            */
             switch (activePos)
             {
                 case listPos.Head:
@@ -192,11 +200,12 @@ public class AbilityController : MonoBehaviour
                 break;
             }
         }
-        activeMenu = abilityList[activePos];
-
+        
         PauseLoop();//Whileループを一時停止
 
-        await AbilityView.Instance.ChengeList();//viewでアニメーションを再生
+        activeMenu = abilityList[activePos];
+
+        await AbilityView.Instance.ChengeList(currentPos , activePos);//viewでアニメーションを再生
 
         ResumeLoop();//Whileループを再開
 
