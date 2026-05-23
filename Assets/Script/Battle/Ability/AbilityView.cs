@@ -19,6 +19,13 @@ public class AbilityView : MonoBehaviour
     Dictionary<AbilityController.listPos , List<RectTransform>> i_abilityPanels = new Dictionary<AbilityController.listPos, List<RectTransform>>();
     [SerializeField] RectTransform renderCanvas;
 
+    void Start()
+    {
+        i_abilityPanels[AbilityController.listPos.Body] = new List<RectTransform>();
+        i_abilityPanels[AbilityController.listPos.Tail] = new List<RectTransform>();
+        i_abilityPanels[AbilityController.listPos.Head] = new List<RectTransform>();
+    }
+
     const float goalX = 300f , distance = 500f; 
     float[] yPos = {200 , 130 , 45 , -45 , -130 , -200};
     public async Awaitable PutAbilityLists(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists )
@@ -85,13 +92,9 @@ public class AbilityView : MonoBehaviour
 
                     foreach(GameObject panel in abilityLists[listPos])
                     {
-                        Debug.Log(panel.name);
                         RectTransform i_panelUI = Instantiate(panel,renderCanvas).GetComponent<RectTransform>();
-                        Debug.Log("instantiateが完了");
                         i_panelUI.anchoredPosition = new Vector2(startX,yPos[i]);
-                        Debug.Log("anchorPosの指定が完了");
                         i_abilityPanels[listPos].Add(i_panelUI);//i_abilityPanelsのキーを作っていない
-                        Debug.Log("i_abiListに追加が完了");
                         i++;
                     }
                 break;
