@@ -81,6 +81,7 @@ public class AbilityController : MonoBehaviour
 
             if (isPaused && pauseSource != null)
             {
+                Debug.Log("While停止中！");
                 await pauseSource.Awaitable;//一時停止
                 cursorIndex = 1;
             }
@@ -139,7 +140,6 @@ public class AbilityController : MonoBehaviour
             InsertArrow(listPos.Head,true);
             InsertArrow(listPos.Head,false);
         }
-
         return ans;
 
         List<GameObject> SetAbility(int start)
@@ -201,7 +201,7 @@ public class AbilityController : MonoBehaviour
             }
         }
         
-        PauseLoop();//Whileループを一時停止
+        //PauseLoop();//Whileループを一時停止
 
         activeMenu = abilityList[activePos];
 
