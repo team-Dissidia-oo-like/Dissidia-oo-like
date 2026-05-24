@@ -21,28 +21,6 @@ public class AbilityController : MonoBehaviour
     List<GameObject> activeMenu;
     public void SetActiveMenu(listPos listPos) => activeMenu = abilityList[listPos];
     listPos activePos = listPos.Body;
-
-
-    private AwaitableCompletionSource pauseSource = null;
-    private bool isPaused = false;
-    void PauseLoop()
-    {
-        if (isPaused) return; // すでに止まってたら何もしない
-
-        isPaused = true;
-        // 待機用の「未完了の手紙箱」を新しく作成する
-        pauseSource = new AwaitableCompletionSource();
-    }
-    void ResumeLoop()
-    {
-        if (!isPaused) return; // 動いているなら何もしない
-
-        isPaused = false;
-        
-        // 「完了したよ！」とスタンプを押す
-        pauseSource?.SetResult(); 
-        pauseSource = null; // 使い終わったので空にする
-    } 
     public async Awaitable ChooseAbility(Charactor c)
     {
         List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
@@ -50,11 +28,14 @@ public class AbilityController : MonoBehaviour
         activeMenu = new List<GameObject>(abilityList[listPos.Body]);
         cursorIndex = 1;
 
-        int oldCursor = cursorIndex , cursorMax = activeMenu.Count -1;
+        int oldCursor = cursorIndex ,//if(cursorIndex != oldCursor)を最初のWhileで確実に実行させるために-1を代入する
+         cursorMax = activeMenu.Count -1;
         
         isSelect = true;
 
-        await AbilityView.Instance.PutAbilityLists(abilityList);
+        AbilityView.Instance.PutAbilityLists(abilityList);
+        await Awaitable.NextFrameAsync();
+        AbilityView.Instance.UpdateImage(cursorIndex,activePos);
 
         while (isSelect)
         {
@@ -76,15 +57,10 @@ public class AbilityController : MonoBehaviour
             if(cursorIndex != oldCursor)
             {
                 oldCursor = cursorIndex;
+                cursorMax = activeMenu.Count -1;
                 AbilityView.Instance.UpdateImage(cursorIndex , activePos);
             }
 
-            if (isPaused && pauseSource != null)
-            {
-                Debug.Log("While停止中！");
-                await pauseSource.Awaitable;//一時停止
-                cursorIndex = 1;
-            }
             await Awaitable.NextFrameAsync();
         }
     }
@@ -158,10 +134,10 @@ public class AbilityController : MonoBehaviour
         }
     }
 
-    public async Awaitable ChangeActiveMenu(bool _isUp)
+    public void ChangeActiveMenu(bool _isUp)
     {
         listPos currentPos = activePos;
-        if(abilityList.ContainsKey(listPos.Head))
+        if(abilityList.ContainsKey(listPos.Head))//このifは3ページあるか否かを判定してる
         {
             /*
             ここでいうabilityList[activePos]は、初期状態でそのポジションにいたアビリティリストのこと。
@@ -193,14 +169,12 @@ public class AbilityController : MonoBehaviour
             if(activePos == listPos.Body)activePos = listPos.Tail;
             else activePos = listPos.Body;
         }
-        
-        PauseLoop();//Whileループを一時停止
 
         activeMenu = abilityList[activePos];
+        cursorIndex = 1;
+        AbilityView.Instance.UpdateImage(cursorIndex,activePos);//UIを更新
 
-        await AbilityView.Instance.ChengeList(currentPos , activePos);//viewでアニメーションを再生
-
-        ResumeLoop();//Whileループを再開
+        AbilityView.Instance.ChengeList(currentPos , activePos);//viewでアニメーションを再生
 
     }
 

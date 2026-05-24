@@ -3,6 +3,7 @@ using Unity.Mathematics;
 using UnityEngine;
 using DG.Tweening;
 using Mono.Cecil.Cil;
+using UnityEngine.Tilemaps;
 
 public class AbilityView : MonoBehaviour
 {
@@ -15,24 +16,23 @@ public class AbilityView : MonoBehaviour
             return;
         }
         Instance = this;
-    }
-    Dictionary<AbilityController.listPos , List<RectTransform>> i_abilityPanels = new Dictionary<AbilityController.listPos, List<RectTransform>>();
-    [SerializeField] RectTransform renderCanvas;
 
-    void Start()
-    {
         i_abilityPanels[AbilityController.listPos.Body] = new List<RectTransform>();
         i_abilityPanels[AbilityController.listPos.Tail] = new List<RectTransform>();
         i_abilityPanels[AbilityController.listPos.Head] = new List<RectTransform>();
     }
+    Dictionary<AbilityController.listPos , List<RectTransform>> i_abilityPanels = new Dictionary<AbilityController.listPos, List<RectTransform>>();
+    [SerializeField] RectTransform i_headCanvas;
+    [SerializeField] RectTransform i_bodyCanvas;
+    [SerializeField] RectTransform i_tailCanvas;
 
-    const float goalX = 300f , distance = 500f; 
+    const float distance = 500f , goalX = 300f; 
     float[] yPos = {200 , 130 , 45 , -45 , -130 , -200};
-    public async Awaitable PutAbilityLists(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists )
+    public void PutAbilityLists(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists )
     {
         const float time = 0.18f;
         
-        await CreatePanels(abilityLists);//アビリティパネルのインスタンスを生成
+        CreatePanels(abilityLists);//アビリティパネルのインスタンスを生成
 
         foreach(RectTransform abilityRect in i_abilityPanels[AbilityController.listPos.Body])
         {
@@ -56,7 +56,7 @@ public class AbilityView : MonoBehaviour
             }
         }    
     }
-    async Awaitable CreatePanels(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists)
+    void CreatePanels(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists)
     {
         const float startX = 550f;
 
@@ -66,82 +66,48 @@ public class AbilityView : MonoBehaviour
         switch (keys.Count)
         {
             case 1:
-                await CreatePanel(AbilityController.listPos.Body);
+                CreatePanel(AbilityController.listPos.Body);
             break;
 
             case 2:
-                await CreatePanel(AbilityController.listPos.Body);
-
-                await CreatePanel(AbilityController.listPos.Tail);
-                MoveDownArrow(AbilityController.listPos.Tail);
+                CreatePanel(AbilityController.listPos.Body);
+                CreatePanel(AbilityController.listPos.Tail);
             break;
 
             case 3:
-                await CreatePanel(AbilityController.listPos.Body);
-                MoveDownArrow(AbilityController.listPos.Body);
-
-                await CreatePanel(AbilityController.listPos.Tail);
-                MoveDownArrow(AbilityController.listPos.Tail);
-
-                await CreatePanel(AbilityController.listPos.Head);
-                MoveDownArrow(AbilityController.listPos.Head);
+                CreatePanel(AbilityController.listPos.Body);
+                CreatePanel(AbilityController.listPos.Tail);
+                CreatePanel(AbilityController.listPos.Head);
             break;
         }
 
-        void MoveDownArrow(AbilityController.listPos listPos)
+        void CreatePanel(AbilityController.listPos listPos)
         {
-            int len = i_abilityPanels[listPos].Count-1;
+            RectTransform parentCanvas = i_bodyCanvas;
             switch (listPos)
             {
+                case AbilityController.listPos.Head:
+                parentCanvas = i_headCanvas;
+                break;
+
                 case AbilityController.listPos.Body:
-                    i_abilityPanels[listPos][len].anchoredPosition = new Vector2(startX,yPos[5]);
+                parentCanvas = i_bodyCanvas;
                 break;
 
                 case AbilityController.listPos.Tail:
-                    i_abilityPanels[listPos][len].anchoredPosition = new Vector2(startX,-distance+yPos[5]);
-                break;
-
-                case AbilityController.listPos.Head:
-                    i_abilityPanels[listPos][len].anchoredPosition = new Vector2(startX,distance+yPos[5]);
+                parentCanvas = i_tailCanvas;
                 break;
             }
-        }
-        async Awaitable CreatePanel(AbilityController.listPos listPos)
-        {
             int i = 0;
-            switch (listPos)
+            foreach(GameObject panelObj in abilityLists[listPos])
             {
-                case AbilityController.listPos.Body:
-
-                    foreach(GameObject panel in abilityLists[listPos])
-                    {
-                        RectTransform i_panelUI = Instantiate(panel,renderCanvas).GetComponent<RectTransform>();
-                        i_panelUI.anchoredPosition = new Vector2(startX,yPos[i]);
-                        i_abilityPanels[listPos].Add(i_panelUI);
-                        i++;
-                    }
-                break;
-
-                case AbilityController.listPos.Head:
-                    foreach(var panel in abilityLists[listPos])
-                    {
-                        var i_panelUI = Instantiate(panel,renderCanvas).GetComponent<RectTransform>();
-                        i_panelUI.anchoredPosition = new Vector2(startX,yPos[i] + distance);
-                        i_abilityPanels[listPos].Add(i_panelUI);
-                        i++;
-                    }
-                break;
-
-                case AbilityController.listPos.Tail:
-                    foreach(var panel in abilityLists[listPos])
-                    {
-                        var i_panelUI = Instantiate(panel,renderCanvas).GetComponent<RectTransform>();
-                        i_panelUI.anchoredPosition = new Vector2(startX,yPos[i] - distance);
-                        i_abilityPanels[listPos].Add(i_panelUI);
-                        i++;
-                    }
-                break;
+                RectTransform i_panelUI = Instantiate(panelObj,parentCanvas).GetComponent<RectTransform>();
+                i_panelUI.anchoredPosition = new Vector2(startX,yPos[i]);
+                i_abilityPanels[listPos].Add(i_panelUI);
+                i++;
             }
+            int len = i_abilityPanels[listPos].Count-1;
+            i_abilityPanels[listPos][len].anchoredPosition = new Vector2(startX , yPos[5]);
         }  
     }  
 
@@ -150,73 +116,74 @@ public class AbilityView : MonoBehaviour
         int i = 0;
         foreach (var item in i_abilityPanels[activePos])
         {
-            Debug.Log(item.name);
-            if(item.TryGetComponent<Menu>(out Menu menu))
-            {
-                if(cursorIndex == i)menu.OnImage();
-                else menu.OffImage();
-            }
+            Menu menu = item.GetComponent<Menu>();
+        
+            if(cursorIndex == i)menu.OnImage();
+            else menu.OffImage();
+        
             i++;
         }
     }
 
-    public async Awaitable ChengeList(AbilityController.listPos currentPos , AbilityController.listPos nextPos)
+    public void ChengeList(AbilityController.listPos currentPos , AbilityController.listPos nextPos)
     {
-        List<RectTransform> currentList = new List<RectTransform>(i_abilityPanels[currentPos]);
-        List<RectTransform> nextList = new List<RectTransform>(i_abilityPanels[nextPos]);
+        const float time = 0.25f;
+        Vector2 headPos = new Vector2(0,distance);
+        Vector2 bodyPos = Vector2.zero;
+        Vector2 tailPos = new Vector2(0,-distance);
 
         switch (currentPos)
         {
             case AbilityController.listPos.Head:
-                await MoveLists(currentList , nextList , nextPos == AbilityController.listPos.Body);
+                if(nextPos == AbilityController.listPos.Body)//UpArrowだった場合
+                {
+                    i_headCanvas.DOAnchorPos(headPos,time);
+
+                    i_bodyCanvas.anchoredPosition = tailPos;
+                    i_bodyCanvas.DOAnchorPos(bodyPos,time);
+                }
+                else
+                {
+                    i_headCanvas.DOAnchorPos(tailPos,time);
+
+                    i_tailCanvas.anchoredPosition = headPos;
+                    i_tailCanvas.DOAnchorPos(bodyPos,time);
+                }
             break;
 
             case AbilityController.listPos.Body:
-                await MoveLists(currentList , nextList , nextPos == AbilityController.listPos.Tail);
+                if(nextPos == AbilityController.listPos.Tail)//UpArrowだった場合
+                {
+                    i_bodyCanvas.DOAnchorPos(headPos,time);
+
+                    i_tailCanvas.anchoredPosition = tailPos;
+                    i_tailCanvas.DOAnchorPos(bodyPos,time);
+                }
+                else
+                {
+                    i_bodyCanvas.DOAnchorPos(tailPos,time);
+
+                    i_headCanvas.anchoredPosition = headPos;
+                    i_headCanvas.DOAnchorPos(bodyPos,time);
+                }
             break;
 
             case AbilityController.listPos.Tail:
-            //Headが存在しないパターンに備えてBodyを参照する
-                await MoveLists(currentList , nextList , nextPos != AbilityController.listPos.Body);//この場合だけ、UpではなくDownを検出していることになるため、!=で反転させる
-            break;
-        }
+                if(nextPos == AbilityController.listPos.Head)//UpArrowだった場合
+                {
+                    i_tailCanvas.DOAnchorPos(headPos,time);
 
-        async Awaitable MoveLists(List<RectTransform> currentList , List<RectTransform> nextList , bool isUpMove)
-        {
-            int i = 0;
-            const float time = 0.7f;
-            if (isUpMove)
-            {
-                foreach(RectTransform panelUI in currentList)
-                {
-                    Vector2 goalPos = new Vector2(goalX , panelUI.anchoredPosition.y + distance);
-                    panelUI.DOAnchorPos(goalPos , time);
-                    i++;
+                    i_headCanvas.anchoredPosition = tailPos;
+                    i_headCanvas.DOAnchorPos(bodyPos,time);
                 }
-                i = 0;
-                foreach (RectTransform panellUI in nextList)
+                else
                 {
-                    //FrameObjectを作って移動させた方が速そう
-                    panellUI.anchoredPosition = new Vector2(goalX,yPos[i]-distance);
-                    panellUI.DOAnchorPos(new Vector2(goalX,yPos[i]),time);
-                    i++;
+                    i_tailCanvas.DOAnchorPos(tailPos,time);
+
+                    i_bodyCanvas.anchoredPosition = headPos;
+                    i_bodyCanvas.DOAnchorPos(bodyPos,time);
                 }
-            }
-            else
-            {
-                foreach(RectTransform panelUI in currentList)
-                {
-                    panelUI.DOAnchorPos(new Vector2(goalX,yPos[i]-distance) , time);
-                    i++;
-                }
-                i = 0;
-                foreach (RectTransform panellUI in nextList)
-                {
-                    panellUI.anchoredPosition = new Vector2(goalX,yPos[i]+distance);
-                    panellUI.DOAnchorPos(new Vector2(goalX,yPos[i]),time);
-                    i++;
-                }
-            }
+            break;
         }
     
     }
