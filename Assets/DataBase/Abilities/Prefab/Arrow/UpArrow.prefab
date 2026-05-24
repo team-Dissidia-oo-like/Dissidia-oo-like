@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 8512432454705798907}
   - component: {fileID: 1313878002747005808}
   - component: {fileID: 7515132559132057546}
-  - component: {fileID: -839415385873467496}
+  - component: {fileID: -7551271283255573913}
   m_Layer: 5
   m_Name: UpArrow
   m_TagString: Untagged
@@ -76,7 +76,7 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
---- !u!114 &-839415385873467496
+--- !u!114 &-7551271283255573913
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -85,8 +85,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 3880790229650668903}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 81d7fc82d19a13a47a3bca5e0035c744, type: 3}
+  m_Script: {fileID: 11500000, guid: 6cd9f1cbedd71504690923005e44dc33, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Arrow
   onSprite: {fileID: -6840948002921084732, guid: da6cad6fd66d68346ae2bfd7aa4a9969, type: 3}
   offSprite: {fileID: -765150924802650856, guid: f8a19d2c5747ef548b6a2284d9c99abf, type: 3}
+  isUp: 1

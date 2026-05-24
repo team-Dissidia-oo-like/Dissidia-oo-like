@@ -48,7 +48,7 @@ public class AbilityController : MonoBehaviour
         List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
         abilityList = SetAbilityList(abilities);
         activeMenu = new List<GameObject>(abilityList[listPos.Body]);
-        cursorIndex = 0;
+        cursorIndex = 1;
 
         int oldCursor = cursorIndex , cursorMax = activeMenu.Count -1;
         
@@ -147,14 +147,7 @@ public class AbilityController : MonoBehaviour
             List<GameObject> answer = new List<GameObject>();
             for(int i=start;i<start+f;i++)
             {
-                try
-                {
-                    answer.Add(abilities[i]);
-                }
-                catch
-                {
-                    answer.Add(emptyObj);
-                }
+                if(i < abilities.Count)answer.Add(abilities[i]);
             }
             return answer;
         }
@@ -169,11 +162,6 @@ public class AbilityController : MonoBehaviour
     {
         listPos currentPos = activePos;
         if(abilityList.ContainsKey(listPos.Head))
-        {
-            if(activePos == listPos.Body)activePos = listPos.Tail;
-            else activePos = listPos.Body;
-        }
-        else
         {
             /*
             ここでいうabilityList[activePos]は、初期状態でそのポジションにいたアビリティリストのこと。
@@ -200,8 +188,13 @@ public class AbilityController : MonoBehaviour
                 break;
             }
         }
+        else
+        {
+            if(activePos == listPos.Body)activePos = listPos.Tail;
+            else activePos = listPos.Body;
+        }
         
-        //PauseLoop();//Whileループを一時停止
+        PauseLoop();//Whileループを一時停止
 
         activeMenu = abilityList[activePos];
 

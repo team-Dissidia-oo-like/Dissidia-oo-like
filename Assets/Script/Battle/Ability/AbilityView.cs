@@ -33,7 +33,6 @@ public class AbilityView : MonoBehaviour
         const float time = 0.18f;
         
         await CreatePanels(abilityLists);//アビリティパネルのインスタンスを生成
-        Debug.Log("createPanel通過");
 
         foreach(RectTransform abilityRect in i_abilityPanels[AbilityController.listPos.Body])
         {
@@ -72,17 +71,41 @@ public class AbilityView : MonoBehaviour
 
             case 2:
                 await CreatePanel(AbilityController.listPos.Body);
+
                 await CreatePanel(AbilityController.listPos.Tail);
+                MoveDownArrow(AbilityController.listPos.Tail);
             break;
 
             case 3:
                 await CreatePanel(AbilityController.listPos.Body);
+                MoveDownArrow(AbilityController.listPos.Body);
+
                 await CreatePanel(AbilityController.listPos.Tail);
+                MoveDownArrow(AbilityController.listPos.Tail);
+
                 await CreatePanel(AbilityController.listPos.Head);
+                MoveDownArrow(AbilityController.listPos.Head);
             break;
         }
 
+        void MoveDownArrow(AbilityController.listPos listPos)
+        {
+            int len = i_abilityPanels[listPos].Count-1;
+            switch (listPos)
+            {
+                case AbilityController.listPos.Body:
+                    i_abilityPanels[listPos][len].anchoredPosition = new Vector2(startX,yPos[5]);
+                break;
 
+                case AbilityController.listPos.Tail:
+                    i_abilityPanels[listPos][len].anchoredPosition = new Vector2(startX,-distance+yPos[5]);
+                break;
+
+                case AbilityController.listPos.Head:
+                    i_abilityPanels[listPos][len].anchoredPosition = new Vector2(startX,distance+yPos[5]);
+                break;
+            }
+        }
         async Awaitable CreatePanel(AbilityController.listPos listPos)
         {
             int i = 0;
@@ -94,7 +117,7 @@ public class AbilityView : MonoBehaviour
                     {
                         RectTransform i_panelUI = Instantiate(panel,renderCanvas).GetComponent<RectTransform>();
                         i_panelUI.anchoredPosition = new Vector2(startX,yPos[i]);
-                        i_abilityPanels[listPos].Add(i_panelUI);//i_abilityPanelsのキーを作っていない
+                        i_abilityPanels[listPos].Add(i_panelUI);
                         i++;
                     }
                 break;
@@ -127,8 +150,12 @@ public class AbilityView : MonoBehaviour
         int i = 0;
         foreach (var item in i_abilityPanels[activePos])
         {
-            if(cursorIndex == i)item.GetComponent<Menu>().OnImage();
-            else item.GetComponent<Menu>().OffImage();
+            Debug.Log(item.name);
+            if(item.TryGetComponent<Menu>(out Menu menu))
+            {
+                if(cursorIndex == i)menu.OnImage();
+                else menu.OffImage();
+            }
             i++;
         }
     }
@@ -162,12 +189,14 @@ public class AbilityView : MonoBehaviour
             {
                 foreach(RectTransform panelUI in currentList)
                 {
-                    panelUI.DOAnchorPos(new Vector2(goalX,yPos[i]+distance) , time);
+                    Vector2 goalPos = new Vector2(goalX , panelUI.anchoredPosition.y + distance);
+                    panelUI.DOAnchorPos(goalPos , time);
                     i++;
                 }
                 i = 0;
                 foreach (RectTransform panellUI in nextList)
                 {
+                    //FrameObjectを作って移動させた方が速そう
                     panellUI.anchoredPosition = new Vector2(goalX,yPos[i]-distance);
                     panellUI.DOAnchorPos(new Vector2(goalX,yPos[i]),time);
                     i++;
