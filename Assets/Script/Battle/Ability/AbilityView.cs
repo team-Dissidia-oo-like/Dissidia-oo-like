@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Collections;
 using Unity.Mathematics;
 using UnityEngine;
 using DG.Tweening;
@@ -188,7 +189,19 @@ public class AbilityView : MonoBehaviour
     
     }
 
+    public IEnumerator ComfirmAbility(RectTransform comfirmUI)
+    {
+        RectTransform parentCanvas = comfirmUI.parent as RectTransform;
+        RectTransform rootCanvas = parentCanvas.parent as RectTransform;
+        comfirmUI.SetParent(rootCanvas, false);
+        Vector2 goalPos = new Vector2(550f, parentCanvas.anchoredPosition.y);
+        parentCanvas.DOAnchorPos(goalPos, 0.18f);
 
+        yield return new WaitForSeconds(1.25f);
+
+        comfirmUI.SetParent(parentCanvas, false);
+        comfirmUI.anchoredPosition = new Vector2(550f, comfirmUI.anchoredPosition.y);
+    }
 
 
 }

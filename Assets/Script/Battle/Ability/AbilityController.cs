@@ -88,7 +88,7 @@ public class AbilityController : MonoBehaviour
             isDown = false;
         }
     }
-    void OnFire() => activeMenu[cursorIndex]?.GetComponent<Menu>().Select();
+    void OnFire() => activeMenu[cursorIndex].GetComponent<Menu>().Select();
     
     public void EscapeWhile() => isSelect = false;//各アビリティのインスタンスからこのメソッドを呼ぶ
     //arrowの場合は呼ばれない

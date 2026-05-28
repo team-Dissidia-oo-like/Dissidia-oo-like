@@ -12,6 +12,8 @@ public class AbilityStatus : ScriptableObject
         public int GetAmmo() => ammo;
     [SerializeField] float magnification = 1f;
         public float GetMag() => magnification;
+    [SerializeField] int attackNum = 1;
+        public int GetAttackNum() => attackNum;
     public enum Range//攻撃範囲の選択肢を定義
         {
             Single,//単体攻撃

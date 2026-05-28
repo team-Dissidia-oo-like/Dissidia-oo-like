@@ -56,6 +56,7 @@ public class TurnController : MonoBehaviour
 
         foreach(var charactorInt in turnList)
         {
+            currentId = charactorInt.Item2;
             if (charactorInt.Item1.GetEnemy())
             {
                 //enemyだった場合
@@ -65,4 +66,5 @@ public class TurnController : MonoBehaviour
             
         }
     }
+    public int currentId {get; private set;}
 }
