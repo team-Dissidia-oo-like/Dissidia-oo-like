@@ -94,7 +94,7 @@ public class AbilityController : MonoBehaviour
         if(target < 0)target = 1; 
         if(target >= Members.Instance.GetEnemies().Count)target = 0;
     }
-    void OnFire() => activeMenu[cursorIndex].GetComponent<Menu>().Select((int)target);
+    void OnFire() => AbilityView.Instance.GetAbilityPanels()[activePos][cursorIndex].GetComponent<Menu>().Select((int)target);
     
     public void EscapeWhile() => isSelect = false;//各アビリティのインスタンスからこのメソッドを呼ぶ
     //arrowの場合は呼ばれない

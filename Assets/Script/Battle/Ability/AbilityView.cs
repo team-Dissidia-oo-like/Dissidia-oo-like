@@ -23,6 +23,7 @@ public class AbilityView : MonoBehaviour
         i_abilityPanels[AbilityController.listPos.Head] = new List<RectTransform>();
     }
     Dictionary<AbilityController.listPos , List<RectTransform>> i_abilityPanels = new Dictionary<AbilityController.listPos, List<RectTransform>>();
+    public Dictionary<AbilityController.listPos , List<RectTransform>> GetAbilityPanels() => i_abilityPanels;
     [SerializeField] RectTransform i_headCanvas;
     [SerializeField] RectTransform i_bodyCanvas;
     [SerializeField] RectTransform i_tailCanvas;
@@ -104,6 +105,7 @@ public class AbilityView : MonoBehaviour
             {
                 RectTransform i_panelUI = Instantiate(panelObj,parentCanvas).GetComponent<RectTransform>();
                 i_panelUI.anchoredPosition = new Vector2(startX,yPos[i]);
+                //i_panelUI.name = $"Gale_Slash{i}";
                 i_abilityPanels[listPos].Add(i_panelUI);
                 i++;
             }
@@ -189,15 +191,17 @@ public class AbilityView : MonoBehaviour
     
     }
 
-    public IEnumerator ComfirmAbility(RectTransform comfirmUI)
+    public async Awaitable ComfirmAbility(GameObject comfirmObj)
     {
-        RectTransform parentCanvas = comfirmUI.parent as RectTransform;
-        RectTransform rootCanvas = parentCanvas.parent as RectTransform;
+        RectTransform parentCanvas = comfirmObj.transform.parent.GetComponent<RectTransform>();
+        RectTransform rootCanvas = comfirmObj.transform.parent.parent.GetComponent<RectTransform>();
+        RectTransform comfirmUI = comfirmObj.GetComponent<RectTransform>();
+
         comfirmUI.SetParent(rootCanvas, false);
         Vector2 goalPos = new Vector2(550f, parentCanvas.anchoredPosition.y);
         parentCanvas.DOAnchorPos(goalPos, 0.18f);
 
-        yield return new WaitForSeconds(1.25f);
+        await Awaitable.WaitForSecondsAsync(1.5f);
 
         comfirmUI.SetParent(parentCanvas, false);
         comfirmUI.anchoredPosition = new Vector2(550f, comfirmUI.anchoredPosition.y);

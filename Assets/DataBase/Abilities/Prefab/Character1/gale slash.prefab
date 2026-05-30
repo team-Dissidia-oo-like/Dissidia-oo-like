@@ -91,6 +91,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GaleSlash
   onSprite: {fileID: 7584328503365539349, guid: 65a5c6dd48a941c46ae60e70753cf003, type: 3}
   offSprite: {fileID: 2610090249223053966, guid: 0302c6f36b070c94ab5f218738f60781, type: 3}
+  abilityStatus: {fileID: 11400000, guid: bad2216da4fed034ebdd8276cda6046f, type: 2}
 --- !u!1 &6061785314648870575
 GameObject:
   m_ObjectHideFlags: 0

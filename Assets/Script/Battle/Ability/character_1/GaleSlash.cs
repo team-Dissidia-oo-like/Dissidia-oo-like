@@ -3,10 +3,10 @@ using UnityEngine;
 public class GaleSlash : Menu
 {
     [SerializeField] AbilityStatus abilityStatus;
-    public override void Select(int target)
+    public override async Awaitable Select(int target)
     {
         AbilityController.Instance.EscapeWhile();
-        StartCoroutine(AbilityView.Instance.ComfirmAbility(GetComponent<RectTransform>()));
+        await AbilityView.Instance.ComfirmAbility(gameObject);
 
         DamageProcessor.Instance.DoAbility(abilityStatus, TurnController.Instance.currentId, target);
     }
