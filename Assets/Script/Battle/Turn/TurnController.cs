@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Mono.Cecil.Cil;
 using UnityEngine;
 
 public class TurnController : MonoBehaviour
@@ -57,12 +56,12 @@ public class TurnController : MonoBehaviour
         
     }
 
-
+    int turn = 1;
     public async Awaitable Facilitator()
     {
         //ターン開始アニメーションを追加
         List<(Charactor,int)> turnList = TurnJudge();
-        //ターンアイコンのアニメーションを追加
+        await TurnView.Instance.LineupIcon(turnList);//ターンアイコンのアニメーションを追加
 
         foreach(var charactorInt in turnList)
         {

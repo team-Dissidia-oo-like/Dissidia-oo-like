@@ -16,18 +16,22 @@ public class Members : MonoBehaviour
     }
     [SerializeField] GameObject[] enemies;//editerで入力する
     public List<GameObject> GetEnemies() => enemies.ToList();
-    [SerializeField] List<GameObject> members = new List<GameObject>();
-    public List<GameObject> GetMembers() => members;
+    [SerializeField] List<GameObject> i_members = new List<GameObject>();
+    public List<GameObject> GetMembers() => i_members;
     [SerializeField] GameObject test_charactor1;//test用
     void Start()
     {
         try
         {
-            members = GameMaster.Instance.GetMember().ToList();//GameMasterから戦闘メンバーを連れてくる
+            foreach(var playerObj in GameMaster.Instance.GetMember().ToList())//GameMasterから戦闘メンバーを連れてくる
+            {
+                GameObject i_member = Instantiate(playerObj);
+                i_members.Add(i_member);
+            }
         }
         catch
         {
-            members.Add(test_charactor1);
+            i_members.Add(Instantiate(test_charactor1));
         }
     }
 }

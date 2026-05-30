@@ -32,7 +32,7 @@ public class AbilityView : MonoBehaviour
     float[] yPos = {200 , 130 , 45 , -45 , -130 , -200};
     public void PutAbilityLists(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists )
     {
-        const float time = 0.18f;
+        const float time = 0.12f;
         
         CreatePanels(abilityLists);//アビリティパネルのインスタンスを生成
 
@@ -199,7 +199,7 @@ public class AbilityView : MonoBehaviour
 
         comfirmUI.SetParent(rootCanvas, false);
         Vector2 goalPos = new Vector2(550f, parentCanvas.anchoredPosition.y);
-        parentCanvas.DOAnchorPos(goalPos, 0.18f);
+        parentCanvas.DOAnchorPos(goalPos, 0.12f);
 
         await Awaitable.WaitForSecondsAsync(1.5f);
 
