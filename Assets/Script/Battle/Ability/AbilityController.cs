@@ -1,6 +1,4 @@
 using System.Collections.Generic;
-using System.Threading.Tasks;
-using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -88,12 +86,20 @@ public class AbilityController : MonoBehaviour
             isDown = false;
         }
     }
-    void OnFire() => activeMenu[cursorIndex].GetComponent<Menu>().Select();
+    private float target = 0;
+    public float GetTarget() => target;
+    void OnTarget(InputValue value)
+    {
+        target += value.Get<float>();
+        if(target < 0)target = 1; 
+        if(target >= Members.Instance.GetEnemies().Count)target = 0;
+    }
+    void OnFire() => activeMenu[cursorIndex].GetComponent<Menu>().Select((int)target);
     
     public void EscapeWhile() => isSelect = false;//各アビリティのインスタンスからこのメソッドを呼ぶ
     //arrowの場合は呼ばれない
 
-    [SerializeField] GameObject upArrow , downArrow , emptyObj;
+    [SerializeField] GameObject upArrow , downArrow;
     Dictionary<listPos,List<GameObject>> SetAbilityList(List<GameObject> abilities)
     {
         int abilityCount = abilities.Count;

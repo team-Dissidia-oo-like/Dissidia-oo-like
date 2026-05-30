@@ -5,6 +5,16 @@ using UnityEngine;
 
 public class TurnController : MonoBehaviour
 {
+    public static TurnController Instance {get; private set;}
+    private void Awake()//singleton処理
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+    }
     List<(GameObject,int)> members = new List<(GameObject,int)>();
     List<(GameObject,int)> enemies = new List<(GameObject,int)>();
     List<(Charactor,int)> TurnJudge()

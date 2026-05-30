@@ -8,6 +8,6 @@ public class GaleSlash : Menu
         AbilityController.Instance.EscapeWhile();
         StartCoroutine(AbilityView.Instance.ComfirmAbility(GetComponent<RectTransform>()));
 
-        
+        DamageProcessor.Instance.DoAbility(abilityStatus, TurnController.Instance.currentId, target);
     }
 }
