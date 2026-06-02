@@ -18,12 +18,14 @@ public class DamageProcessor : DamageModel
     public List<(int, DamageResist)> GetDamages() => damages;
 
     GameObject playerObj, targetObj;
+    public GameObject GetTarget() => targetObj;
     Charactor playerCharactor, targetCharactor;
     
     public void DoAbility(AbilityStatus abilityStatus, int memberId, int target)
     {
         playerObj = Members.Instance.GetMembers()[memberId];
-        playerCharactor = playerObj.GetComponent<CharactorInstance>().GetCharactor();
+        CharactorInstance playerInstance = playerObj.GetComponent<CharactorInstance>();
+        playerCharactor = playerInstance.GetCharactor();
 
         targetObj = Members.Instance.GetEnemies()[target];
         targetCharactor = targetObj.GetComponent<CharactorInstance>().GetCharactor();
@@ -33,6 +35,7 @@ public class DamageProcessor : DamageModel
         
         for(int i = 0; i < abilityStatus.GetAttackNum(); i++) { damages.Add(Damage()); }
         StartCoroutine(DamageView.Instance.ShowAbilityName(abilityStatus));
+        playerInstance.StartAnimation(abilityStatus.GetName());
 
 
         (int, DamageResist) Damage()
