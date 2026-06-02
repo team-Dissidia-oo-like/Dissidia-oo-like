@@ -40,7 +40,7 @@ public class DamageView : MonoBehaviour
         tmp.text = damage.ToString();
 
         damageRect.DOAnchorPos(myUiPos + new Vector2(0,70f) , 0.07f ).SetLoops(2, LoopType.Yoyo).SetEase(Ease.InOutQuad);
-        yield return new WaitForSeconds(0.5f);
+        yield return new WaitForSeconds(0.75f);
         Destroy(damageObj);
     }
     Vector2 SetUiLocalPos(GameObject targetObj)

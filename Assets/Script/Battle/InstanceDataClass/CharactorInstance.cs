@@ -8,19 +8,20 @@ public class CharactorInstance : MonoBehaviour
     int i = 0;
     List<(int, DamageResist)> damages = new List<(int, DamageResist)>();
     GameObject target;
-    Animation animation;
+    Animator animator;
     void Start()
     {
-        damages = DamageProcessor.Instance.GetDamages();
-        target = DamageProcessor.Instance.GetTarget();
-        animation = GetComponent<Animation>();
+        animator = GetComponent<Animator>();
     }
     public void StartAnimation(string animationName)
     {
-        animation.Play(animationName);
+        animator.Play(animationName);
     }
     public void RenderDamage()
     {
+        Debug.Log($"i = {i}");
+        target = DamageProcessor.Instance.GetTarget();
+        damages = DamageProcessor.Instance.GetDamages();
         StartCoroutine(DamageView.Instance.SingleDamage(target, damages[i].Item1));
         i++;
     }
