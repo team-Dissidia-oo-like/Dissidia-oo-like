@@ -24,6 +24,7 @@ public class CharactorInstance : MonoBehaviour
     {
         
         StartCoroutine(DamageView.Instance.SingleDamage(target, damages[i]));
+        myCharactor.BeAttacked(damages[i].Item1);
         i++;
     }
     public void RenderTotalDamage()

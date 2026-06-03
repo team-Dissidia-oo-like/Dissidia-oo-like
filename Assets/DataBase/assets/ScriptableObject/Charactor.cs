@@ -20,6 +20,7 @@ public class Charactor : ScriptableObject
     public List<ElementResist> elementResists = new List<ElementResist>();
     public List<TypeResist> typeResist = new List<TypeResist>();
     }     
+    public void BeAttacked(int damage) => parameter.hp -= damage;
     
     [SerializeField] Parameter parameter;
     public Parameter GetParameter() => parameter;
