@@ -28,24 +28,20 @@ public class DamageProcessor : DamageModel
         casterCharactor = casterInstance.GetCharactor();
 
         targetObj = Members.Instance.GetEnemies()[target];
-        targetCharactor = targetObj.GetComponent<CharactorInstance>().GetCharactor();
-
-        
         
         for(int i = 0; i < abilityStatus.GetAttackNum(); i++) { damages.Add(Damage(abilityStatus)); }
         StartCoroutine(DamageView.Instance.ShowAbilityName(abilityStatus));
         casterInstance.StartAnimation(abilityStatus.GetName());
     }
-    public void DoEnemyAbility(AbilityStatus abilityStatus, int memberId, int target)
+    public void DoEnemyAbility(AbilityStatus abilityStatus, int memberId)
     {
         casterObj = Members.Instance.GetEnemies()[memberId];
         CharactorInstance casterInstance = casterObj.GetComponent<CharactorInstance>();
         casterCharactor = casterInstance.GetCharactor();
 
-        targetObj = Members.Instance.GetMembers()[target];
-        targetCharactor = targetObj.GetComponent<CharactorInstance>().GetCharactor();
-
-        
+        List<GameObject> members = Members.Instance.GetMembers();
+        int target = Random.Range(0,members.Count);
+        targetObj = members[target];
         
         for(int i = 0; i < abilityStatus.GetAttackNum(); i++) { damages.Add(Damage(abilityStatus)); }
         StartCoroutine(DamageView.Instance.ShowAbilityName(abilityStatus));
@@ -53,15 +49,16 @@ public class DamageProcessor : DamageModel
     }
     (int, DamageResist) Damage(AbilityStatus abilityStatus)
         {
-            float p_attack = casterCharactor.GetParameter().attack, e_defense = targetCharactor.GetParameter().defense;
+            targetCharactor = targetObj.GetComponent<CharactorInstance>().GetCharactor();
+            float c_attack = casterCharactor.GetParameter().attack, t_defense = targetCharactor.GetParameter().defense;
             const float min = 27f , max = 37f;
 
             float elementMagnification = GetElementMagnification(abilityStatus.GetElement(), targetCharactor);
             DamageResist ans2 = Translation_Mag_to_DamageResist(elementMagnification);
 
             float random_A_Num = Random.Range(min,max) , random_D_Num = Random.Range(min*8,max*8);
-            float baseN = (p_attack*p_attack*p_attack) / random_A_Num + random_A_Num;
-            float damage = ((baseN * abilityStatus.GetMag()) * ((random_D_Num-e_defense)/random_D_Num)) * elementMagnification;
+            float baseN = (c_attack*c_attack*c_attack) / random_A_Num + random_A_Num;
+            float damage = ((baseN * abilityStatus.GetMag()) * ((random_D_Num-t_defense)/random_D_Num)) * elementMagnification;
 
             int ans1 = Mathf.FloorToInt(damage + 0.5f);
 
