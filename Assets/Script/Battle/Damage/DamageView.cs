@@ -72,9 +72,7 @@ public class DamageView : MonoBehaviour
     public IEnumerator TotalDamage(GameObject targetObj, List<int> damages)
     {
         Vector2 myUiPos = SetUiLocalPos(targetObj);
-        Debug.Log("setUI");
         GameObject damageObj = Instantiate(damagePanel,canvas);
-        Debug.Log("instantiate");
         RectTransform damageRect = damageObj.GetComponent<RectTransform>();
         damageRect.anchoredPosition = myUiPos;
         TextMeshProUGUI tmp = damageRect.GetComponent<TextMeshProUGUI>();
