@@ -34,7 +34,6 @@ public class DamageProcessor : DamageModel
         const float min = 27f , max = 37f;
         
         for(int i = 0; i < abilityStatus.GetAttackNum(); i++) { damages.Add(Damage()); }
-        Debug.Log($"damages[0] = {damages[0].Item1}");
         StartCoroutine(DamageView.Instance.ShowAbilityName(abilityStatus));
         playerInstance.StartAnimation(abilityStatus.GetName());
 

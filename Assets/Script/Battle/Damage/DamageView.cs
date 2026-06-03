@@ -2,6 +2,8 @@ using UnityEngine;
 using DG.Tweening;
 using TMPro;
 using System.Collections;
+using System.Collections.Generic;
+using System.Linq;
 
 public class DamageView : MonoBehaviour
 {
@@ -30,14 +32,15 @@ public class DamageView : MonoBehaviour
 
         rectTransform.anchoredPosition = new Vector2(0, 280);        
     }
-    public IEnumerator SingleDamage(GameObject targetObj, int damage)
+    public IEnumerator SingleDamage(GameObject targetObj, (int, DamageResist) damage)
     {
         Vector2 myUiPos = SetUiLocalPos(targetObj);
         GameObject damageObj = Instantiate(damagePanel,canvas);
         RectTransform damageRect = damageObj.GetComponent<RectTransform>();
         damageRect.anchoredPosition = myUiPos;
         TextMeshProUGUI tmp = damageRect.GetComponent<TextMeshProUGUI>();
-        tmp.text = damage.ToString();
+        if(damage.Item2 == DamageResist.Normal)tmp.text = $"{damage.Item1}";
+        else tmp.text = $"{damage.Item2}\n{damage.Item1}";
 
         damageRect.DOAnchorPos(myUiPos + new Vector2(0,70f) , 0.07f ).SetLoops(2, LoopType.Yoyo).SetEase(Ease.InOutQuad);
         yield return new WaitForSeconds(0.75f);
@@ -51,7 +54,6 @@ public class DamageView : MonoBehaviour
 
         // ワールド座標をスクリーン座標に変換する
         var targetScreenPos = targetCamera.WorldToScreenPoint(targetWorldPos);
-        Debug.Log(canvas.lossyScale);
         //canvas = GameObject.Find("Canvas9").GetComponent<RectTransform>();
 
         
@@ -63,8 +65,22 @@ public class DamageView : MonoBehaviour
             out var uiLocalPos
         );
         
-        float ranX = UnityEngine.Random.Range(-20f,20f) , ranY = UnityEngine.Random.Range(-20f,20f);
+        float ranX = Random.Range(-20f,20f) , ranY = Random.Range(-20f,20f);
         return uiLocalPos + new Vector2(ranX,ranY);
     }
 
+    public IEnumerator TotalDamage(GameObject targetObj, List<int> damages)
+    {
+        Vector2 myUiPos = SetUiLocalPos(targetObj);
+        Debug.Log("setUI");
+        GameObject damageObj = Instantiate(damagePanel,canvas);
+        Debug.Log("instantiate");
+        RectTransform damageRect = damageObj.GetComponent<RectTransform>();
+        damageRect.anchoredPosition = myUiPos;
+        TextMeshProUGUI tmp = damageRect.GetComponent<TextMeshProUGUI>();
+        tmp.text = $"Total Damage\n{damages.Sum()}";
+
+        yield return new WaitForSeconds(2.5f);
+        Destroy(damageObj);
+    }
 }
