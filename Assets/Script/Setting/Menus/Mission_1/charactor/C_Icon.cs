@@ -4,8 +4,8 @@ using UnityEngine.UI;
 
 public class C_Icon : MenuAbstract
 {
-    [SerializeField] private Charactor myCharactor;
-    public Charactor getMyCharactor() => myCharactor;//他のクラスからmyCharactorを取得するための関数
+    [SerializeField] private GameObject myCharactor;
+    public GameObject getMyCharactor() => myCharactor;//他のクラスからmyCharactorを取得するための関数
     private bool isDummy = false;
     public override void Select()
     {
@@ -20,9 +20,9 @@ public class C_Icon : MenuAbstract
             MenuManager.Instance.setCharactor(myCharactor);//GameMasterにmyNameを渡す関数がMenuManagerにある為、MenuManagerにmyNameを渡す
         }
     }
-    public void SetDummy(Charactor[] members)//dummyになるか否かをここで判定
+    public void SetDummy(GameObject[] members)//dummyになるか否かをここで判定
     {
-        foreach(Charactor charactor in members)
+        foreach(GameObject charactor in members)
         {
             if(myCharactor == charactor)
             {

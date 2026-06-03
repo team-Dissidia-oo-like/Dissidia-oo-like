@@ -1,0 +1,38 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+public class CharactorInstance : MonoBehaviour
+{
+    [SerializeField] Charactor myCharactor;
+    public Charactor GetCharactor() => myCharactor;
+    int i = 0;
+    List<(int, DamageResist)> damages = new List<(int, DamageResist)>();
+    GameObject target;
+    Animator animator;
+    void Start()
+    {
+        animator = GetComponent<Animator>();
+    }
+    public void StartAnimation(string animationName)
+    {
+        animator.Play(animationName);
+        i = 0;
+        target = DamageProcessor.Instance.GetTarget();
+        damages = DamageProcessor.Instance.GetDamages();
+    }
+    public void RenderDamage()
+    {
+        
+        StartCoroutine(DamageView.Instance.SingleDamage(target, damages[i]));
+        i++;
+    }
+    public void RenderTotalDamage()
+    {
+        List<int> _ = new List<int>();
+        foreach(var damage in damages)
+        {
+            _.Add(damage.Item1);
+        }
+        StartCoroutine(DamageView.Instance.TotalDamage(target, _));
+    }
+}

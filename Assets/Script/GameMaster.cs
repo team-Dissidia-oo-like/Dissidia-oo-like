@@ -21,9 +21,9 @@ public class GameMaster : MonoBehaviour
 
 
 
-    [SerializeField]private Charactor[] members = new Charactor[3];
-    public void SetMember(int index , Charactor c) => members[index] = c;
-    public Charactor[] GetMember() => members;
+    [SerializeField]private GameObject[] members = new GameObject[3];
+    public void SetMember(int index , GameObject c) => members[index] = c;
+    public GameObject[] GetMember() => members;
 
 
     [SerializeField]private int memberIndex;

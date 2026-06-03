@@ -3,15 +3,15 @@ using UnityEngine;
 
 public class Test : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    TurnController turnController;
     void Start()
     {
-        
+        turnController = GetComponent<TurnController>();
     }
 
     // Update is called once per frame
     async Task Update()
     {
-        if(Input.GetKeyDown(KeyCode.F))await TurnMnager.Instance.test();
+        if(Input.GetKeyDown(KeyCode.F))await turnController.Facilitator();
     }
 }

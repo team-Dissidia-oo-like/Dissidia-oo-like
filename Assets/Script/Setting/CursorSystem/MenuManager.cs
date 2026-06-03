@@ -45,7 +45,7 @@ public class MenuManager : MonoBehaviour
 
     public void SaveIndex(int index) => saveIndex = index;// "homeの" MenuAbstractから呼ばれる
     public void LoadIndex() => restartIndex = saveIndex;// somethingKey からhomeに戻るときに CM_Key から呼ばれる
-    public void setCharactor(Charactor charactor) => GameMaster.Instance.SetMember(restartIndex , charactor);//C_Iconから呼ばれる
+    public void setCharactor(GameObject charactor) => GameMaster.Instance.SetMember(restartIndex , charactor);//C_Iconから呼ばれる
     public void setEnemyID(int newId) => enemyId = newId;//E_Iconから呼ばれる
 
 

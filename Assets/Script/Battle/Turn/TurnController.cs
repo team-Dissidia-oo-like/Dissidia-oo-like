@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+public class TurnController : MonoBehaviour
+{
+    public static TurnController Instance {get; private set;}
+    private void Awake()//singleton処理
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+    }
+    List<(GameObject,int)> members = new List<(GameObject,int)>();
+    List<(GameObject,int)> enemies = new List<(GameObject,int)>();
+    List<(Charactor,int)> TurnJudge()
+    {
+        members = AddIndex(Members.Instance.GetMembers());
+        enemies = AddIndex(Members.Instance.GetEnemies());
+
+        List<(GameObject,int)> allMember = new List<(GameObject,int)>();
+        allMember.AddRange(members);
+        allMember.AddRange(enemies);
+
+        List<((Charactor,int),float)> charafloat = new List<((Charactor,int), float)>();
+        
+        for(int i=0;i<allMember.Count;i++)
+        {
+            Charactor c = allMember[i].Item1.GetComponent<CharactorInstance>().GetCharactor();
+            float randNum = Random.Range(-1.5f , 1.5f);
+            charafloat.Add(((c,allMember[i].Item2),randNum));
+        }
+
+        var sortedList = charafloat.OrderBy(x => x.Item1.Item1.GetParameter().speed * x.Item2).Reverse().ToList();
+
+        List<(Charactor,int)> ans = new List<(Charactor, int)>();
+        for(int i=0;i<sortedList.Count;i++)
+        {
+            var element = sortedList[i].Item1;
+            ans.Add(element);
+        }
+
+        return ans;
+        List<(T,int)> AddIndex<T>(List<T> values)
+            {
+                List<(T,int)> ans = new List<(T, int)>();
+                for(int i = 0; i < values.Count; i++)
+                {
+                    ans.Add((values[i],i));
+                }
+                return ans;
+            }
+        
+    }
+
+    int turn = 1;
+    public async Awaitable Facilitator()
+    {
+        //ターン開始アニメーションを追加
+        List<(Charactor,int)> turnList = TurnJudge();
+        await TurnView.Instance.LineupIcon(turnList);//ターンアイコンのアニメーションを追加
+
+        foreach(var charactorInt in turnList)
+        {
+            currentId = charactorInt.Item2;
+            if (charactorInt.Item1.GetEnemy())
+            {
+                //enemyだった場合
+                Debug.Log("enemyTurnが終了");
+            }
+            else await AbilityController.Instance.ChooseAbility(charactorInt.Item1);
+            
+        }
+    }
+    public int currentId {get; private set;}
+}
