@@ -8,6 +8,6 @@ public class GaleSlash : Menu
         AbilityController.Instance.EscapeWhile();
         await AbilityView.Instance.ComfirmAbility(gameObject);
 
-        DamageProcessor.Instance.DoAbility(abilityStatus, TurnController.Instance.currentId, target);
+        DamageProcessor.Instance.DoMemberAbility(abilityStatus, TurnController.Instance.currentId, target);
     }
 }
