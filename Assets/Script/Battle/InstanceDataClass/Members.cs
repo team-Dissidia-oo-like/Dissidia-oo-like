@@ -14,8 +14,8 @@ public class Members : MonoBehaviour
         }
         Instance = this;
     }
-    [SerializeField] GameObject[] enemies;//editerで入力する
-    public List<GameObject> GetEnemies() => enemies.ToList();
+    [SerializeField] GameObject[] i_enemies;//editerで入力する
+    public List<GameObject> GetEnemies() => i_enemies.ToList();
     [SerializeField] List<GameObject> i_members = new List<GameObject>();
     public List<GameObject> GetMembers() => i_members;
     [SerializeField] GameObject test_charactor1;//test用

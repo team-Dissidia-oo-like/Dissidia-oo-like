@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 1852174758462021743}
   - component: {fileID: 240815423453183156}
   - component: {fileID: 3686697438372120667}
+  - component: {fileID: 8569143761726475919}
   m_Layer: 5
   m_Name: mustKill
   m_TagString: Untagged
@@ -76,6 +77,19 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &8569143761726475919
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1330712212634766263}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1dc31797c42b32a4990bc0e50f8e265f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AbilityInstance
+  abilityStatus: {fileID: 11400000, guid: 6eb499b2ef25f0a44ad1ea71ebaa1aa7, type: 2}
 --- !u!1 &3965754057793901316
 GameObject:
   m_ObjectHideFlags: 0

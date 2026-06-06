@@ -68,7 +68,7 @@ public class TurnController : MonoBehaviour
             currentId = charactorInt.Item2;
             if (charactorInt.Item1.GetEnemy())
             {
-                Members.Instance.GetEnemies()[charactorInt.Item2].GetComponent<EnemyAbilitySelecter>();
+                await Members.Instance.GetEnemies()[charactorInt.Item2].GetComponent<EnemyAbilitySelecter>().Select(charactorInt.Item2);
             }
             else await AbilityController.Instance.ChooseAbility(charactorInt.Item1);
             

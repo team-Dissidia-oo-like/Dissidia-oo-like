@@ -36,6 +36,10 @@ public class DamageModel : MonoBehaviour
             case "dark":
             ans = 6;
             break;
+
+            case "null":
+            ans = 7;
+            break;
         }
         return ans;
     }

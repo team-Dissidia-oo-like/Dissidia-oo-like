@@ -13,8 +13,9 @@ public class CharactorInstance : MonoBehaviour
     {
         animator = GetComponent<Animator>();
     }
-    public void StartAnimation(string animationName)
+    public void StartAnimation(AbilityStatus abilityStatus)
     {
+        string animationName = abilityStatus.GetName();
         animator.Play(animationName);
         i = 0;
         target = DamageProcessor.Instance.GetTarget();
