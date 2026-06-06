@@ -132,6 +132,8 @@ GameObject:
   - component: {fileID: 55831399}
   - component: {fileID: 55831398}
   - component: {fileID: 55831397}
+  - component: {fileID: 55831402}
+  - component: {fileID: 55831403}
   m_Layer: 0
   m_Name: "Cube\u3042\u3042\u3042"
   m_TagString: Untagged
@@ -245,6 +247,41 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &55831402
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 55831396}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a41dfb35a0954bb44aac7a87b567605e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ToLion
+  abilityNamePanel: {fileID: 1372599307}
+--- !u!95 &55831403
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 55831396}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: e9e4022f63861214d95f0128aabf8067, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1001 &142653955
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -956,7 +993,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7e8aa75f4f237e249a7fa7df259a6daa, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Members
-  enemies:
+  i_enemies:
   - {fileID: 55831396}
   i_members: []
   test_charactor1: {fileID: 1522170998627638602, guid: ba8f08a51a3af8347af24c8184e070ba, type: 3}
