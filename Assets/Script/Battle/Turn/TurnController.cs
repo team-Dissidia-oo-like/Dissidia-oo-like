@@ -76,6 +76,7 @@ public class TurnController : MonoBehaviour
             {
                 await Awaitable.NextFrameAsync();
             }
+            await TurnView.Instance.TurnEnd();
         }
     }
     bool isTurnEnd = true;

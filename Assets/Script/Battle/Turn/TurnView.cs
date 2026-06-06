@@ -20,17 +20,48 @@ public class TurnView : MonoBehaviour
     [SerializeField] Sprite[] playerIcons;
     [SerializeField] Sprite[] enemyIcons;
     List<GameObject> i_TurnIcons = new List<GameObject>();
-    public async Awaitable StartTurn(int turn)
+    public async Awaitable TurnStart(int turn)
     {
         
     }
+    public async Awaitable TurnEnd()
+    {
+        const float duration = 0.5f;
+        Sequence mySequence = DOTween.Sequence();
+
+        CanvasGroup canvasGroup = i_TurnIcons[0].GetComponent<CanvasGroup>();
+        RectTransform rectTransform = i_TurnIcons[0].GetComponent<RectTransform>();
+
+        mySequence.Join(canvasGroup.DOFade(0f, duration));
+
+        // 3. サイズを 1 から 1.5倍 へ（拡大）
+        // イージング（Ease.OutCubic）をつけると、後半にかけて滑らかに減速して綺麗になります
+        mySequence.Join(rectTransform.DOScale(1.5f, duration).SetEase(Ease.OutCubic));
+
+        // 4. 演出が完全に終わった後の処理（オブジェクトを非アクティブにするなど）
+        mySequence.OnComplete(() =>
+        {
+            GameObject icon = i_TurnIcons[0];
+            i_TurnIcons.RemoveAt(0);
+            Destroy(icon);
+        });
+        await Awaitable.WaitForSecondsAsync(1.5f);
+        foreach(var iconObj in i_TurnIcons)
+        {
+            RectTransform iconRect = iconObj.GetComponent<RectTransform>();
+            iconRect.DOAnchorPos(new Vector2(iconRect.anchoredPosition.x - distance, iconRect.anchoredPosition.y), 0.7f);
+        }
+        await Awaitable.WaitForSecondsAsync(1.7f);
+    }
+    const float distance = 46;
     public async Awaitable LineupIcon(List<(Charactor,int)> judgedTurn)
     {
-        const float startX = 500, goalX = -65, yPos = -100f, distance = 46, time = 0.25f;
+        const float startX = 500, goalX = -65, yPos = -100f, time = 0.25f;
         int i = 0;
         foreach(var turn in judgedTurn)
         {
             GameObject i_IconObj = Instantiate(turnIcon,canvas);
+            i_TurnIcons.Add(i_IconObj);
 
             Image i_image = i_IconObj.GetComponent<Image>();
             if (turn.Item1.GetEnemy()) i_image.sprite = enemyIcons[turn.Item2];
