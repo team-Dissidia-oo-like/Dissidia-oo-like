@@ -71,8 +71,15 @@ public class TurnController : MonoBehaviour
                 await Members.Instance.GetEnemies()[charactorInt.Item2].GetComponent<EnemyAbilitySelecter>().Select(charactorInt.Item2);
             }
             else await AbilityController.Instance.ChooseAbility(charactorInt.Item1);
-            
+            isTurnEnd = true;
+            while (isTurnEnd)
+            {
+                await Awaitable.NextFrameAsync();
+            }
+            await TurnView.Instance.TurnEnd();
         }
     }
+    bool isTurnEnd = true;
+    public void TurnEnd() => isTurnEnd = false;
     public int currentId {get; private set;}
 }

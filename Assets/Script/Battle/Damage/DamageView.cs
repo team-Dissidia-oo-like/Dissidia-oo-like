@@ -80,5 +80,8 @@ public class DamageView : MonoBehaviour
 
         yield return new WaitForSeconds(2.5f);
         Destroy(damageObj);
+
+        yield return new WaitForSeconds(1);
+        TurnController.Instance.TurnEnd();
     }
 }

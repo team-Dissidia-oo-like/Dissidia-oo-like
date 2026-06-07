@@ -12,6 +12,12 @@ public class Test : MonoBehaviour
     // Update is called once per frame
     async Task Update()
     {
-        if(Input.GetKeyDown(KeyCode.F))await turnController.Facilitator();
+        if(Input.GetKeyDown(KeyCode.F))
+        {
+            while (true)
+            {
+                await turnController.Facilitator();
+            }
+        }
     }
 }
