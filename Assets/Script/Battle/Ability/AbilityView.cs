@@ -5,6 +5,8 @@ using UnityEngine;
 using DG.Tweening;
 using Mono.Cecil.Cil;
 using UnityEngine.Tilemaps;
+using System;
+using System.Linq;
 
 public class AbilityView : MonoBehaviour
 {
@@ -30,10 +32,10 @@ public class AbilityView : MonoBehaviour
 
     const float distance = 500f , goalX = 300f; 
     float[] yPos = {200 , 130 , 45 , -45 , -130 , -200};
+    int debugItem = 0;
     public void PutAbilityLists(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists )
     {
         const float time = 0.12f;
-        
         CreatePanels(abilityLists);//アビリティパネルのインスタンスを生成
 
         foreach(RectTransform abilityRect in i_abilityPanels[AbilityController.listPos.Body])
@@ -57,6 +59,7 @@ public class AbilityView : MonoBehaviour
                 i_panelUI.anchoredPosition = new Vector2(goalX,myYpos);
             }
         }    
+        debugItem++;
     }
     void CreatePanels(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists)
     {
@@ -68,6 +71,7 @@ public class AbilityView : MonoBehaviour
         switch (keys.Count)
         {
             case 1:
+            
                 CreatePanel(AbilityController.listPos.Body);
             break;
 
@@ -89,18 +93,25 @@ public class AbilityView : MonoBehaviour
             switch (listPos)
             {
                 case AbilityController.listPos.Head:
+                i_abilityPanels[AbilityController.listPos.Head] = new List<RectTransform>();
                 parentCanvas = i_headCanvas;
                 break;
 
                 case AbilityController.listPos.Body:
+                i_abilityPanels[AbilityController.listPos.Body] = new List<RectTransform>();
                 parentCanvas = i_bodyCanvas;
                 break;
 
                 case AbilityController.listPos.Tail:
+                i_abilityPanels[AbilityController.listPos.Tail] = new List<RectTransform>();
                 parentCanvas = i_tailCanvas;
                 break;
             }
             int i = 0;
+
+            DeletePanels(parentCanvas);
+            parentCanvas.anchoredPosition = new Vector2(0, parentCanvas.anchoredPosition.y);
+
             foreach(GameObject panelObj in abilityLists[listPos])
             {
                 RectTransform i_panelUI = Instantiate(panelObj,parentCanvas).GetComponent<RectTransform>();
@@ -112,6 +123,14 @@ public class AbilityView : MonoBehaviour
             int len = i_abilityPanels[listPos].Count-1;
             i_abilityPanels[listPos][len].anchoredPosition = new Vector2(startX , yPos[5]);
         }  
+        void DeletePanels(RectTransform parentCanvas)
+        {
+            if(parentCanvas.transform.childCount <= 0) return;
+            for(int i=parentCanvas.transform.childCount-1;i >= 0; i--)
+            {
+                Destroy(parentCanvas.GetChild(i).gameObject);
+            }
+        }
     }  
 
     public void UpdateImage(int cursorIndex , AbilityController.listPos activePos)
@@ -205,7 +224,9 @@ public class AbilityView : MonoBehaviour
 
         comfirmUI.SetParent(parentCanvas, false);
         comfirmUI.anchoredPosition = new Vector2(550f, comfirmUI.anchoredPosition.y);
-    }
 
+        
+    }
+    
 
 }
