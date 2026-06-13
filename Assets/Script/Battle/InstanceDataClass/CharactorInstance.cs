@@ -5,6 +5,7 @@ public class CharactorInstance : MonoBehaviour
 {
     [SerializeField] Charactor myCharactor;
     public Charactor GetCharactor() => myCharactor;
+    private Charactor.Parameter myParameter;
     int i = 0;
     List<(int, DamageResist)> damages = new List<(int, DamageResist)>();
     GameObject target;
@@ -12,6 +13,12 @@ public class CharactorInstance : MonoBehaviour
     void Start()
     {
         animator = GetComponent<Animator>();
+        myParameter = new Charactor.Parameter(myCharactor.GetParameter());
+    }
+    void BeAttacked(int damage)
+    {
+        myParameter.hp -= damage;
+        Debug.Log($"{myCharactor.name}HP : {myParameter.hp}");
     }
     public void StartAnimation(AbilityStatus abilityStatus)
     {
@@ -25,7 +32,7 @@ public class CharactorInstance : MonoBehaviour
     {
         
         StartCoroutine(DamageView.Instance.SingleDamage(target, damages[i]));
-        target.GetComponent<CharactorInstance>().GetCharactor().BeAttacked(damages[i].Item1);
+        target.GetComponent<CharactorInstance>().BeAttacked(damages[i].Item1);
         i++;
     }
     public void RenderTotalDamage()
