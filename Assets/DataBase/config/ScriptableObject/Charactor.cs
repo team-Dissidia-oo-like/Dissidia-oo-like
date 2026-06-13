@@ -19,8 +19,22 @@ public class Charactor : ScriptableObject
     
     public List<ElementResist> elementResists = new List<ElementResist>();
     public List<TypeResist> typeResist = new List<TypeResist>();
+
+    public Parameter(Parameter source)
+        {
+            this.name = source.name;
+            this.hp = source.hp;
+            this.attack = source.attack;
+            this.defense = source.defense;
+            this.speed = source.speed;
+            this.critRate = source.critRate;
+            this.avoid = source.avoid;
+            
+            // Listなどの参照型も新しく生成して中身をコピーする（ディープコピー）
+            this.elementResists = new List<ElementResist>(source.elementResists);
+            this.typeResist = new List<TypeResist>(source.typeResist);
+        }
     }     
-    public void BeAttacked(int damage) => parameter.hp -= damage;
     
     [SerializeField] Parameter parameter;
     public Parameter GetParameter() => parameter;
