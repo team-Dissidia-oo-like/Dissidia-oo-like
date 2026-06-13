@@ -23,7 +23,7 @@ public class AbilityController : MonoBehaviour
     {
         List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
         abilityList = SetAbilityList(abilities);
-        activeMenu = new List<GameObject>(abilityList[listPos.Body]);
+        activeMenu = new List<GameObject>(abilityList[activePos]);
         cursorIndex = 1;
 
         int oldCursor = cursorIndex ,//if(cursorIndex != oldCursor)を最初のWhileで確実に実行させるために-1を代入する
