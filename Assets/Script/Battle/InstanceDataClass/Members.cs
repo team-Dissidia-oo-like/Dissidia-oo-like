@@ -33,5 +33,13 @@ public class Members : MonoBehaviour
         {
             i_members.Add(Instantiate(test_charactor1));
         }
+        
+    }
+    void AddIndex(List<GameObject> values)
+    {
+        for(int i = 0; i < values.Count; i++)
+        {
+            values[i].GetComponent<CharactorInstance>().SetId(i+1);
+        }
     }
 }

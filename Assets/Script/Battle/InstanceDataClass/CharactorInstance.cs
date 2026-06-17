@@ -6,6 +6,8 @@ public class CharactorInstance : MonoBehaviour
     [SerializeField] Charactor myCharactor;
     public Charactor GetCharactor() => myCharactor;
     private Charactor.Parameter myParameter;
+    private int id;
+    public int GetId() => id;
     int i = 0;
     List<(int, DamageResist)> damages = new List<(int, DamageResist)>();
     GameObject target;
@@ -15,6 +17,7 @@ public class CharactorInstance : MonoBehaviour
         animator = GetComponent<Animator>();
         myParameter = new Charactor.Parameter(myCharactor.GetParameter());
     }
+    public void SetId(int i) => id = i;
     void BeAttacked(int damage)
     {
         myParameter.hp -= damage;
