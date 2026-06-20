@@ -26,7 +26,7 @@ public class DamageProcessor : DamageModel
     {
         casterObj = Members.Instance.GetMembers()[memberId];
         CharactorInstance casterInstance = casterObj.GetComponent<CharactorInstance>();
-        casterCharactor = casterInstance.GetCharactor();
+        casterCharactor = casterInstance.GetMyCharactor();
 
         targetObj = Members.Instance.GetEnemies()[target];
         
@@ -39,7 +39,7 @@ public class DamageProcessor : DamageModel
     {
         casterObj = Members.Instance.GetEnemies()[memberId];
         CharactorInstance casterInstance = casterObj.GetComponent<CharactorInstance>();
-        casterCharactor = casterInstance.GetCharactor();
+        casterCharactor = casterInstance.GetMyCharactor();
 
         List<GameObject> members = Members.Instance.GetMembers();
         int target = Random.Range(0,members.Count);//とりあえず、ターゲットをランダムに決めてみる
@@ -53,7 +53,7 @@ public class DamageProcessor : DamageModel
     }
     (int, DamageResist) Damage(AbilityStatus abilityStatus)
         {
-            targetCharactor = targetObj.GetComponent<CharactorInstance>().GetCharactor();
+            targetCharactor = targetObj.GetComponent<CharactorInstance>().GetMyCharactor();
             float c_attack = casterCharactor.GetParameter().attack, t_defense = targetCharactor.GetParameter().defense;
             const float min = 27f , max = 37f;
 
