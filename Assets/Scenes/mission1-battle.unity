@@ -1238,7 +1238,10 @@ MonoBehaviour:
   i_enemies:
   - {fileID: 55831396}
   i_members: []
-  test_charactor1: {fileID: 1522170998627638602, guid: ba8f08a51a3af8347af24c8184e070ba, type: 3}
+  test_charactors:
+  - {fileID: 1522170998627638602, guid: ba8f08a51a3af8347af24c8184e070ba, type: 3}
+  - {fileID: 1522170998627638602, guid: 39125c028a31333488f37267d0af0875, type: 3}
+  - {fileID: 1522170998627638602, guid: c538245a243f7364ca92153e5f2dd5fb, type: 3}
   HPObjects:
   - {fileID: 1644367039}
   - {fileID: 78692602}
