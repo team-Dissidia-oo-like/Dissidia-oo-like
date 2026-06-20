@@ -71,23 +71,22 @@ public class AbilityView : MonoBehaviour
         switch (keys.Count)
         {
             case 1:
-            
-                CreatePanel(AbilityController.listPos.Body);
+                CreatePanel(AbilityController.listPos.Body, RequiredArrow.no_need);
             break;
 
             case 2:
-                CreatePanel(AbilityController.listPos.Body);
-                CreatePanel(AbilityController.listPos.Tail);
+                CreatePanel(AbilityController.listPos.Body, RequiredArrow.up);
+                CreatePanel(AbilityController.listPos.Tail, RequiredArrow.down);
             break;
 
             case 3:
-                CreatePanel(AbilityController.listPos.Body);
-                CreatePanel(AbilityController.listPos.Tail);
-                CreatePanel(AbilityController.listPos.Head);
+                CreatePanel(AbilityController.listPos.Body, RequiredArrow.up_and_down);
+                CreatePanel(AbilityController.listPos.Tail, RequiredArrow.up_and_down);
+                CreatePanel(AbilityController.listPos.Head, RequiredArrow.up_and_down);
             break;
         }
 
-        void CreatePanel(AbilityController.listPos listPos)
+        void CreatePanel(AbilityController.listPos listPos, RequiredArrow requiredArrow)
         {
             RectTransform parentCanvas = i_bodyCanvas;
             switch (listPos)
@@ -107,7 +106,10 @@ public class AbilityView : MonoBehaviour
                 parentCanvas = i_tailCanvas;
                 break;
             }
-            int i = 0;
+
+            int i;
+            if(requiredArrow == RequiredArrow.up || requiredArrow == RequiredArrow.up_and_down)i = 0;
+            else i = 1;
 
             DeletePanels(parentCanvas);
             parentCanvas.anchoredPosition = new Vector2(0, parentCanvas.anchoredPosition.y);
@@ -116,12 +118,15 @@ public class AbilityView : MonoBehaviour
             {
                 RectTransform i_panelUI = Instantiate(panelObj,parentCanvas).GetComponent<RectTransform>();
                 i_panelUI.anchoredPosition = new Vector2(startX,yPos[i]);
-                //i_panelUI.name = $"Gale_Slash{i}";
                 i_abilityPanels[listPos].Add(i_panelUI);
                 i++;
             }
-            int len = i_abilityPanels[listPos].Count-1;
-            i_abilityPanels[listPos][len].anchoredPosition = new Vector2(startX , yPos[5]);
+
+            if(requiredArrow == RequiredArrow.down || requiredArrow == RequiredArrow.up_and_down)
+            {
+                int len = i_abilityPanels[listPos].Count-1;
+                i_abilityPanels[listPos][len].anchoredPosition = new Vector2(startX , yPos[5]);
+            }
         }  
         void DeletePanels(RectTransform parentCanvas)
         {
@@ -227,6 +232,12 @@ public class AbilityView : MonoBehaviour
 
         
     }
-    
+    enum RequiredArrow
+    {
+        no_need,
+        up,
+        down,
+        up_and_down
+    }
 
 }

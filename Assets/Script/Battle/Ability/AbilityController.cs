@@ -57,6 +57,7 @@ public class AbilityController : MonoBehaviour
                 oldCursor = cursorIndex;
                 cursorMax = activeMenu.Count -1;
                 AbilityView.Instance.UpdateImage(cursorIndex , activePos);
+                Debug.Log($"activePos : {activePos}, index : {cursorIndex}");
             }
 
             await Awaitable.NextFrameAsync();
@@ -131,6 +132,7 @@ public class AbilityController : MonoBehaviour
             for(int i=start;i<start+f;i++)
             {
                 if(i < abilities.Count)answer.Add(abilities[i]);
+                else break;
             }
             return answer;
         }

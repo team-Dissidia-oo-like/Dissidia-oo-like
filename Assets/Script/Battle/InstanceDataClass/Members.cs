@@ -18,7 +18,7 @@ public class Members : MonoBehaviour
     public List<GameObject> GetEnemies() => i_enemies.ToList();
     [SerializeField] List<GameObject> i_members = new List<GameObject>();
     public List<GameObject> GetMembers() => i_members;
-    [SerializeField] GameObject test_charactor1;//test用
+    [SerializeField] GameObject[] test_charactors;//test用
     [SerializeField] List<GameObject> HPObjects = new List<GameObject>();//{1, 2, 3}
     void Start()
     {
@@ -32,7 +32,8 @@ public class Members : MonoBehaviour
         }
         catch
         {
-            i_members.Add(Instantiate(test_charactor1));
+            foreach(var test_obj in test_charactors)
+            i_members.Add(Instantiate(test_obj));
         }
         AddIndex(i_members);
         for (int i=i_members.Count;i<HPObjects.Count;i++)

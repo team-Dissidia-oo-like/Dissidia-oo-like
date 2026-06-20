@@ -13,9 +13,8 @@ public class HPInstance : MonoBehaviour
         image = transform.GetChild(0).GetComponent<Image>();
         slider = transform.GetChild(2).GetComponent<Slider>();
         tmp = transform.GetChild(3).GetComponent<TextMeshProUGUI>();
-        
+
         var charactor = charactorInstance.GetMyCharactor();
-        Debug.Log($"name:{charactorInstance.GetMyParameter().name}");
         image.sprite = charactor?.GetSprite();
         slider.maxValue = charactor.GetParameter().hp;
         slider.value = slider.maxValue;
