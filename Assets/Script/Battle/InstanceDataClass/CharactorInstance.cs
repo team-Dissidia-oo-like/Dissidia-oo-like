@@ -4,15 +4,19 @@ using UnityEngine;
 public class CharactorInstance : MonoBehaviour
 {
     [SerializeField] Charactor myCharactor;
-    public Charactor GetCharactor() => myCharactor;
+    public Charactor GetMyCharactor() => myCharactor;
     private Charactor.Parameter myParameter;
+    public Charactor.Parameter GetMyParameter() => myParameter;
+    private GameObject myHPObject;
+    public GameObject GetMyHPObject() => myHPObject;
+    public GameObject SetMyHPObject(GameObject obj) => myHPObject = obj;
     private int id;
     public int GetId() => id;
     int i = 0;
     List<(int, DamageResist)> damages = new List<(int, DamageResist)>();
     GameObject target;
     Animator animator;
-    void Start()
+    void Awake()
     {
         animator = GetComponent<Animator>();
         myParameter = new Charactor.Parameter(myCharactor.GetParameter());
@@ -21,7 +25,8 @@ public class CharactorInstance : MonoBehaviour
     void BeAttacked(int damage)
     {
         myParameter.hp -= damage;
-        Debug.Log($"{myCharactor.name}HP : {myParameter.hp}");
+        if(myCharactor.GetEnemy()) return;
+        myHPObject.GetComponent<HPInstance>().UpdateHP(myParameter.hp);
     }
     public void StartAnimation(AbilityStatus abilityStatus)
     {

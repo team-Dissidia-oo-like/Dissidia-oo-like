@@ -19,6 +19,7 @@ public class Members : MonoBehaviour
     [SerializeField] List<GameObject> i_members = new List<GameObject>();
     public List<GameObject> GetMembers() => i_members;
     [SerializeField] GameObject test_charactor1;//test用
+    [SerializeField] List<GameObject> HPObjects = new List<GameObject>();//{1, 2, 3}
     void Start()
     {
         try
@@ -33,13 +34,21 @@ public class Members : MonoBehaviour
         {
             i_members.Add(Instantiate(test_charactor1));
         }
-        
+        AddIndex(i_members);
+        for (int i=i_members.Count;i<HPObjects.Count;i++)
+        {
+            Destroy(HPObjects[i]);
+        }
+        HPObjects.RemoveRange(i_members.Count, HPObjects.Count - i_members.Count);//HPobjects の i_members.Count 番目以降の要素を全て削除
     }
     void AddIndex(List<GameObject> values)
     {
         for(int i = 0; i < values.Count; i++)
         {
-            values[i].GetComponent<CharactorInstance>().SetId(i+1);
+            var charactorInstance = values[i].GetComponent<CharactorInstance>();
+            charactorInstance.SetId(i);
+            HPObjects[i].GetComponent<HPInstance>().SetContext(charactorInstance);
+            charactorInstance.SetMyHPObject(HPObjects[i]);
         }
     }
 }

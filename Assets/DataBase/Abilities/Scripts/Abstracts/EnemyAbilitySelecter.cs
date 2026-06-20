@@ -14,10 +14,10 @@ public abstract class EnemyAbilitySelecter : MonoBehaviour
         members = Members.Instance.GetMembers();
         foreach(var memberOnj in members)
         {
-            var charactor = memberOnj.GetComponent<CharactorInstance>().GetCharactor();
+            var charactor = memberOnj.GetComponent<CharactorInstance>().GetMyCharactor();
             charactors.Add(charactor);
         }
-        foreach (var abilityObj in gameObject.GetComponent<CharactorInstance>().GetCharactor().GetAbilities())
+        foreach (var abilityObj in gameObject.GetComponent<CharactorInstance>().GetMyCharactor().GetAbilities())
         {
             myAbilityStatuses.Add(abilityObj.GetComponent<AbilityInstance>().GetAbilityStatus());
         }
