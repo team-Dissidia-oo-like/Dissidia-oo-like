@@ -18,8 +18,8 @@ public class TurnController : MonoBehaviour
     List<(GameObject,int)> enemies = new List<(GameObject,int)>();
     List<(Charactor,int)> TurnJudge()
     {
-        members = AddIndex(Members.Instance.GetMembers());
-        enemies = AddIndex(Members.Instance.GetEnemies());
+        members = AddTuple(Members.Instance.GetMembers());
+        enemies = AddTuple(Members.Instance.GetEnemies());
 
         List<(GameObject,int)> allMember = new List<(GameObject,int)>();
         allMember.AddRange(members);
@@ -29,7 +29,7 @@ public class TurnController : MonoBehaviour
         
         for(int i=0;i<allMember.Count;i++)
         {
-            Charactor c = allMember[i].Item1.GetComponent<CharactorInstance>().GetCharactor();
+            Charactor c = allMember[i].Item1.GetComponent<CharactorInstance>().GetMyCharactor();
             float randNum = Random.Range(-1.5f , 1.5f);
             charafloat.Add(((c,allMember[i].Item2),randNum));
         }
@@ -44,15 +44,15 @@ public class TurnController : MonoBehaviour
         }
 
         return ans;
-        List<(T,int)> AddIndex<T>(List<T> values)
+        List<(GameObject, int)> AddTuple(List<GameObject> values)
+        {
+            List<(GameObject, int)> ans = new List<(GameObject, int)>();
+            foreach(GameObject obj in values)
             {
-                List<(T,int)> ans = new List<(T, int)>();
-                for(int i = 0; i < values.Count; i++)
-                {
-                    ans.Add((values[i],i));
-                }
-                return ans;
+                ans.Add( (obj, obj.GetComponent<CharactorInstance>().GetId() ) );
             }
+            return ans;
+        }
         
     }
 

@@ -9,6 +9,8 @@ public class Charactor : ScriptableObject
 {
     [SerializeField] bool isEnemy = false;
     public bool GetEnemy() => isEnemy;
+    [SerializeField] Sprite sprite;
+    public Sprite GetSprite() => sprite;
 
     [System.Serializable]
     public class Parameter
