@@ -32,10 +32,10 @@ public class AbilityView : MonoBehaviour
 
     const float distance = 500f , goalX = 300f; 
     float[] yPos = {200 , 130 , 45 , -45 , -130 , -200};
-    int debugItem = 0;
     public void PutAbilityLists(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists )
     {
         const float time = 0.12f;
+        ResetCanvasPos();
         CreatePanels(abilityLists);//アビリティパネルのインスタンスを生成
 
         foreach(RectTransform abilityRect in i_abilityPanels[AbilityController.listPos.Body])
@@ -58,8 +58,7 @@ public class AbilityView : MonoBehaviour
                 float myYpos = i_panelUI.anchoredPosition.y;
                 i_panelUI.anchoredPosition = new Vector2(goalX,myYpos);
             }
-        }    
-        debugItem++;
+        }
     }
     void CreatePanels(Dictionary<AbilityController.listPos , List<GameObject>> abilityLists)
     {
@@ -229,6 +228,12 @@ public class AbilityView : MonoBehaviour
 
         comfirmUI.SetParent(parentCanvas, false);
         comfirmUI.anchoredPosition = new Vector2(550f, comfirmUI.anchoredPosition.y);
+    }
+    void ResetCanvasPos()
+    {
+        i_headCanvas.anchoredPosition = new Vector2(0, 500);
+        i_bodyCanvas.anchoredPosition = Vector2.zero;
+        i_tailCanvas.anchoredPosition = new Vector2(0, -500);
     }
     enum RequiredArrow
     {
