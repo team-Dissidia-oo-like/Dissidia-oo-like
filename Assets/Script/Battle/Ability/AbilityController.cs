@@ -109,13 +109,13 @@ public class AbilityController : MonoBehaviour
         Dictionary<listPos,List<GameObject>> ans = new Dictionary<listPos, List<GameObject>>();
         ans[listPos.Body] = new List<GameObject>(SetAbility(0));
 
-        if(abilityCount >= f)
+        if(abilityCount > f)
         {
             ans[listPos.Tail] = new List<GameObject>(SetAbility(f));
             InsertArrow(listPos.Body,true);
             InsertArrow(listPos.Tail,false);
         }
-        if(abilityCount >= f*2)
+        if(abilityCount > f*2)
         {
             ans[listPos.Head] = new List<GameObject>(SetAbility(f*2));
             InsertArrow(listPos.Body,false);

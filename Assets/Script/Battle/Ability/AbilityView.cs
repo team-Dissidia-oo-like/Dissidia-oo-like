@@ -229,8 +229,6 @@ public class AbilityView : MonoBehaviour
 
         comfirmUI.SetParent(parentCanvas, false);
         comfirmUI.anchoredPosition = new Vector2(550f, comfirmUI.anchoredPosition.y);
-
-        
     }
     enum RequiredArrow
     {
