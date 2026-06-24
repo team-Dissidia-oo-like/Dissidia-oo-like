@@ -23,7 +23,10 @@ public class AbilityController : MonoBehaviour
     {
         List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
         abilityList = SetAbilityList(abilities);
-        activeMenu = new List<GameObject>(abilityList[activePos]);
+
+        activeMenu = abilityList[listPos.Body];
+        activePos = listPos.Body;
+
         cursorIndex = 1;
 
         int oldCursor = cursorIndex ,//if(cursorIndex != oldCursor)を最初のWhileで確実に実行させるために-1を代入する
@@ -109,13 +112,13 @@ public class AbilityController : MonoBehaviour
         Dictionary<listPos,List<GameObject>> ans = new Dictionary<listPos, List<GameObject>>();
         ans[listPos.Body] = new List<GameObject>(SetAbility(0));
 
-        if(abilityCount >= f)
+        if(abilityCount > f)
         {
             ans[listPos.Tail] = new List<GameObject>(SetAbility(f));
             InsertArrow(listPos.Body,true);
             InsertArrow(listPos.Tail,false);
         }
-        if(abilityCount >= f*2)
+        if(abilityCount > f*2)
         {
             ans[listPos.Head] = new List<GameObject>(SetAbility(f*2));
             InsertArrow(listPos.Body,false);
