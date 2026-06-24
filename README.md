@@ -1,7 +1,3 @@
-# Notion URL
-https://app.notion.com/p/Dissidia-2d15414bc8b78063927ae6a3d4bff857?source=copy_link
-
-`visbio.tamauniv@gmail.com` (ゼミ室共用アカウント) にアクセス権限は付与していますが、個人アカウントでも見たい場合は遠慮なくリクエストしてください！
 # Dissidia-oo-likeとは
 [DFFOOとは](https://github.com/team-Dissidia-oo-like/Dissidia-oo-like/edit/ticket/26/README.md#%E3%83%87%E3%82%A3%E3%82%B7%E3%83%87%E3%82%A3%E3%82%A2%E3%83%95%E3%82%A1%E3%82%A4%E3%83%8A%E3%83%AB%E3%83%95%E3%82%A1%E3%83%B3%E3%82%BF%E3%82%B8%E3%83%BC%E3%82%AA%E3%83%9A%E3%83%A9%E3%82%AA%E3%83%A0%E3%83%8B%E3%82%A2%E3%81%A8%E3%81%AF) に詳しく記載されているようなゲームをイメージ(というか模倣)して開発しているプロジェクトの名前である。
 likeとつけることで、DFFOO風な何かとしての立ち位置を確立してるつもり
