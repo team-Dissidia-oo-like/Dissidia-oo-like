@@ -100,9 +100,10 @@ public class AbilityController : MonoBehaviour
     public float GetTarget() => target;
     void OnTarget(InputValue value)
     {
+        int enemyCount = Members.Instance.GetEnemies().Count;
         target += value.Get<float>();
-        if(target < 0)target = 1; 
-        if(target >= Members.Instance.GetEnemies().Count)target = 0;
+        if(target < 0)target = 0; 
+        if(target >= enemyCount)target = enemyCount-1;
     }
     void OnFire() => AbilityView.Instance.GetAbilityPanels()[activePos][cursorIndex].GetComponent<Menu>().Select((int)target);
     
