@@ -160,6 +160,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6012765325671043250}
   - component: {fileID: 350208260001414168}
+  - component: {fileID: 7054590721919795630}
   m_Layer: 5
   m_Name: TargetIcon
   m_TagString: Untagged
@@ -196,3 +197,15 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6694134200901312517}
   m_CullTransparentMesh: 1
+--- !u!114 &7054590721919795630
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6694134200901312517}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 77737a012edfcd148a94823350d1221d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RotateTargetIcon
