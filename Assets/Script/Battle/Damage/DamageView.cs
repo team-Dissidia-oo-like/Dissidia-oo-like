@@ -34,7 +34,8 @@ public class DamageView : ViewModel
     }
     public IEnumerator SingleDamage(GameObject targetObj, (int, DamageResist) damage)
     {
-        Vector2 myUiPos = SetUiLocalPos(targetObj, canvas);
+        float ranX = Random.Range(-20f,20f) , ranY = Random.Range(-20f,20f);
+        Vector2 myUiPos = SetUiLocalPos(targetObj, canvas) + new Vector2(ranX, ranY);
         GameObject damageObj = Instantiate(damagePanel,canvas);
         RectTransform damageRect = damageObj.GetComponent<RectTransform>();
         damageRect.anchoredPosition = myUiPos;
@@ -49,7 +50,8 @@ public class DamageView : ViewModel
 
     public IEnumerator TotalDamage(GameObject targetObj, List<int> damages)
     {
-        Vector2 myUiPos = SetUiLocalPos(targetObj, canvas);
+        float ranX = Random.Range(-20f,20f) , ranY = Random.Range(-20f,20f);
+        Vector2 myUiPos = SetUiLocalPos(targetObj, canvas) + new Vector2(ranX, ranY);
         GameObject damageObj = Instantiate(damagePanel,canvas);
         RectTransform damageRect = damageObj.GetComponent<RectTransform>();
         damageRect.anchoredPosition = myUiPos;

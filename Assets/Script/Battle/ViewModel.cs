@@ -21,7 +21,7 @@ public class ViewModel : MonoBehaviour
             out var uiLocalPos
         );
         
-        float ranX = Random.Range(-20f,20f) , ranY = Random.Range(-20f,20f);
-        return uiLocalPos + new Vector2(ranX,ranY);
+        
+        return uiLocalPos;
     }
 }
