@@ -8,7 +8,7 @@ using UnityEngine.Tilemaps;
 using System;
 using System.Linq;
 
-public class AbilityView : MonoBehaviour
+public class AbilityView : ViewModel
 {
     public static AbilityView Instance {get; private set;}
     private void Awake()//singleton処理
@@ -243,4 +243,8 @@ public class AbilityView : MonoBehaviour
         up_and_down
     }
 
+    [SerializeField] RectTransform targetCanvas;
+    [SerializeField] GameObject targetIcon;
+    public void ChangeTarget(int target) => targetIcon.GetComponent<RectTransform>().anchoredPosition = SetUiLocalPos(enemiesObj[target], targetCanvas);
+    public void SetTarget(bool isActive) => targetIcon.SetActive(isActive);
 }

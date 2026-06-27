@@ -1,7 +1,14 @@
+using System.Collections.Generic;
+using Unity.VisualScripting;
 using UnityEngine;
 
 public class ViewModel : MonoBehaviour
 {
+    protected List<GameObject> enemiesObj {get;private set;}
+    void Start()
+    {
+        enemiesObj = new List<GameObject>(Members.Instance.GetEnemies());
+    }
     protected Vector2 SetUiLocalPos(GameObject targetObj, RectTransform canvas)
     {
         // オブジェクトのワールド座標

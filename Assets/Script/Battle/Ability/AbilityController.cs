@@ -37,6 +37,7 @@ public class AbilityController : MonoBehaviour
         AbilityView.Instance.PutAbilityLists(abilityList);
         await Awaitable.NextFrameAsync();
         AbilityView.Instance.UpdateImage(cursorIndex,activePos);
+        AbilityView.Instance.SetTarget(true);
 
         while (isSelect)
         {
@@ -60,7 +61,11 @@ public class AbilityController : MonoBehaviour
                 oldCursor = cursorIndex;
                 cursorMax = activeMenu.Count -1;
                 AbilityView.Instance.UpdateImage(cursorIndex , activePos);
-                Debug.Log($"activePos : {activePos}, index : {cursorIndex}");
+            }
+            if(target != oldTarget)
+            {
+                oldTarget = target;
+                AbilityView.Instance.ChangeTarget((int)target);
             }
 
             await Awaitable.NextFrameAsync();
@@ -91,7 +96,7 @@ public class AbilityController : MonoBehaviour
             isDown = false;
         }
     }
-    private float target = 0;
+    private float target = 0, oldTarget = -1;
     public float GetTarget() => target;
     void OnTarget(InputValue value)
     {

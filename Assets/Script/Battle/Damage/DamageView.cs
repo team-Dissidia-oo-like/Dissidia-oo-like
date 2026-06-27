@@ -28,6 +28,8 @@ public class DamageView : ViewModel
         tmp.text = abilityStatus.GetName();
         rectTransform.anchoredPosition = new Vector2(0, 140);
 
+        AbilityView.Instance.SetTarget(false);
+
         yield return new WaitForSeconds(2);
 
         rectTransform.anchoredPosition = new Vector2(0, 280);        
