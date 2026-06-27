@@ -41,6 +41,8 @@ public class Members : MonoBehaviour
             Destroy(HPObjects[i]);
         }
         HPObjects.RemoveRange(i_members.Count, HPObjects.Count - i_members.Count);//HPobjects の i_members.Count 番目以降の要素を全て削除
+
+        AddIndex(i_enemies);
     }
     void AddIndex(List<GameObject> values)
     {
