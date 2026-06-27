@@ -14,8 +14,8 @@ public class Members : MonoBehaviour
         }
         Instance = this;
     }
-    [SerializeField] GameObject[] i_enemies;//editerで入力する
-    public List<GameObject> GetEnemies() => i_enemies.ToList();
+    [SerializeField] List<GameObject> i_enemies;//editerで入力する
+    public List<GameObject> GetEnemies() => i_enemies;
     [SerializeField] List<GameObject> i_members = new List<GameObject>();
     public List<GameObject> GetMembers() => i_members;
     [SerializeField] GameObject[] test_charactors;//test用
@@ -41,6 +41,8 @@ public class Members : MonoBehaviour
             Destroy(HPObjects[i]);
         }
         HPObjects.RemoveRange(i_members.Count, HPObjects.Count - i_members.Count);//HPobjects の i_members.Count 番目以降の要素を全て削除
+
+        AddIndex(i_enemies);
     }
     void AddIndex(List<GameObject> values)
     {

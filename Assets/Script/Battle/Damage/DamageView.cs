@@ -5,7 +5,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 
-public class DamageView : MonoBehaviour
+public class DamageView : ViewModel
 {
     public static DamageView Instance {get; private set;}
     private void Awake()//singleton処理
@@ -28,13 +28,16 @@ public class DamageView : MonoBehaviour
         tmp.text = abilityStatus.GetName();
         rectTransform.anchoredPosition = new Vector2(0, 140);
 
+        AbilityView.Instance.SetTarget(false);
+
         yield return new WaitForSeconds(2);
 
         rectTransform.anchoredPosition = new Vector2(0, 280);        
     }
     public IEnumerator SingleDamage(GameObject targetObj, (int, DamageResist) damage)
     {
-        Vector2 myUiPos = SetUiLocalPos(targetObj);
+        float ranX = Random.Range(-20f,20f) , ranY = Random.Range(-20f,20f);
+        Vector2 myUiPos = SetUiLocalPos(targetObj, canvas) + new Vector2(ranX, ranY);
         GameObject damageObj = Instantiate(damagePanel,canvas);
         RectTransform damageRect = damageObj.GetComponent<RectTransform>();
         damageRect.anchoredPosition = myUiPos;
@@ -46,32 +49,11 @@ public class DamageView : MonoBehaviour
         yield return new WaitForSeconds(0.75f);
         Destroy(damageObj);
     }
-    Vector2 SetUiLocalPos(GameObject targetObj)
-    {
-        // オブジェクトのワールド座標
-        Vector3 targetWorldPos = targetObj.transform.position;
-        Camera targetCamera = Camera.main;
-
-        // ワールド座標をスクリーン座標に変換する
-        var targetScreenPos = targetCamera.WorldToScreenPoint(targetWorldPos);
-        //canvas = GameObject.Find("Canvas9").GetComponent<RectTransform>();
-
-        
-        // スクリーン座標→UIローカル座標変換
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            canvas,
-            targetScreenPos,
-            null, // オーバーレイモードの場合はnull
-            out var uiLocalPos
-        );
-        
-        float ranX = Random.Range(-20f,20f) , ranY = Random.Range(-20f,20f);
-        return uiLocalPos + new Vector2(ranX,ranY);
-    }
 
     public IEnumerator TotalDamage(GameObject targetObj, List<int> damages)
     {
-        Vector2 myUiPos = SetUiLocalPos(targetObj);
+        float ranX = Random.Range(-20f,20f) , ranY = Random.Range(-20f,20f);
+        Vector2 myUiPos = SetUiLocalPos(targetObj, canvas) + new Vector2(ranX, ranY);
         GameObject damageObj = Instantiate(damagePanel,canvas);
         RectTransform damageRect = damageObj.GetComponent<RectTransform>();
         damageRect.anchoredPosition = myUiPos;
