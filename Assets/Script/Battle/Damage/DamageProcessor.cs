@@ -20,6 +20,8 @@ public class DamageProcessor : DamageModel
 
     GameObject casterObj, targetObj;
     public GameObject GetTarget() => targetObj;
+    List<GameObject> targetObjects = new List<GameObject>();
+    public List<GameObject> GetTargets() => targetObjects;
     Charactor casterCharactor, targetCharactor;
     
     public void DoMemberAbility(AbilityStatus abilityStatus, int memberId, int target)
@@ -34,12 +36,15 @@ public class DamageProcessor : DamageModel
         switch (abilityStatus.GetRange())
         {
             case AbilityStatus.Range.Single:
+                damages.Add(new List<(int, DamageResist)>());            
                 for(int i = 0; i < abilityStatus.GetAttackNum(); i++) { damages[0].Add(Damage(abilityStatus)); }
             break;
 
             case AbilityStatus.Range.Whole:
+                targetObjects = Members.Instance.GetEnemies();
                 for(int i = 0; i < Members.Instance.GetEnemies().Count; i++)
                 {
+                    damages.Add(new List<(int, DamageResist)>());
                     for(int j = 0; j < abilityStatus.GetAttackNum(); j++) { damages[i].Add(Damage(abilityStatus)); }
                 }
             break;
@@ -47,7 +52,7 @@ public class DamageProcessor : DamageModel
             case AbilityStatus.Range.Auxil:
             break;
         }
-
+        
         StartCoroutine(DamageView.Instance.ShowAbilityName(abilityStatus));
         casterInstance.StartAnimation(abilityStatus);
     }
@@ -63,15 +68,19 @@ public class DamageProcessor : DamageModel
         targetObj = members[target];
 
         damages = new List<List<(int, DamageResist)>>();
+        
         switch (abilityStatus.GetRange())
         {
             case AbilityStatus.Range.Single:
+                damages.Add(new List<(int, DamageResist)>());    
                 for(int i = 0; i < abilityStatus.GetAttackNum(); i++) { damages[0].Add(Damage(abilityStatus)); }
             break;
 
             case AbilityStatus.Range.Whole:
+                targetObjects = Members.Instance.GetMembers();
                 for(int i = 0; i < Members.Instance.GetMembers().Count; i++)
                 {
+                    damages.Add(new List<(int, DamageResist)>());
                     for(int j = 0; j < abilityStatus.GetAttackNum(); j++) { damages[i].Add(Damage(abilityStatus)); }
                 }
             break;
@@ -79,7 +88,6 @@ public class DamageProcessor : DamageModel
             case AbilityStatus.Range.Auxil:
             break;
         }
-        
         StartCoroutine(DamageView.Instance.ShowAbilityName(abilityStatus));
         casterInstance.StartAnimation(abilityStatus);
     }
