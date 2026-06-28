@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class CharactorInstance : MonoBehaviour
@@ -13,7 +14,7 @@ public class CharactorInstance : MonoBehaviour
     private int id;
     public int GetId() => id;
     int i = 0;
-    List<(int, DamageResist)> damages = new List<(int, DamageResist)>();
+    List<List<(int, DamageResist)>> damages = new List<List<(int, DamageResist)>>();
     GameObject target;
     Animator animator;
     void Awake()
@@ -38,18 +39,42 @@ public class CharactorInstance : MonoBehaviour
     }
     public void RenderDamage()
     {
-        
-        StartCoroutine(DamageView.Instance.SingleDamage(target, damages[i]));
-        target.GetComponent<CharactorInstance>().BeAttacked(damages[i].Item1);
+        if(damages.Count == 1)
+        { 
+            StartCoroutine(DamageView.Instance.SingleDamage(target, damages[0][i]));
+            target.GetComponent<CharactorInstance>().BeAttacked(damages[0][i].Item1);
+        }
+        else
+        {
+            var ans = new List<(int, DamageResist)>();
+            foreach(var damage in damages){ans.Add(damage[i]);}
+
+            StartCoroutine(DamageView.Instance.WholeDamage(DamageProcessor.Instance.GetTargets(), ans));
+            for(int j = 0; j<DamageProcessor.Instance.GetTargets().Count; j++) target.GetComponent<CharactorInstance>().BeAttacked(damages[j][i].Item1);
+        }
         i++;
     }
     public void RenderTotalDamage()
     {
-        List<int> _ = new List<int>();
-        foreach(var damage in damages)
+        if(damages.Count == 1)
         {
-            _.Add(damage.Item1);
+            List<int> ans = new List<int>();
+            foreach(var damage in damages[0])
+            {
+                ans.Add(damage.Item1);
+            }
+            StartCoroutine(DamageView.Instance.SingleTotalDamage(target, ans.Sum()));
         }
-        StartCoroutine(DamageView.Instance.TotalDamage(target, _));
+        else
+        {
+            List<int> ans = new List<int>();
+            foreach(var targetsDamage in damages)
+            {
+                List<int> ans2 = new List<int>();
+                foreach(var damageResist in targetsDamage) ans2.Add(damageResist.Item1);
+                ans.Add(ans2.Sum());
+            }
+            StartCoroutine(DamageView.Instance.WholeTotalDamage(DamageProcessor.Instance.GetTargets(), ans));
+        }
     }
 }
