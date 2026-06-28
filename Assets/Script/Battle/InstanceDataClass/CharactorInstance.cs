@@ -50,7 +50,7 @@ public class CharactorInstance : MonoBehaviour
             foreach(var damage in damages){ans.Add(damage[i]);}
 
             StartCoroutine(DamageView.Instance.WholeDamage(DamageProcessor.Instance.GetTargets(), ans));
-            for(int j = 0; j<DamageProcessor.Instance.GetTargets().Count; j++) target.GetComponent<CharactorInstance>().BeAttacked(damages[j][i].Item1);
+            for(int j = 0; j<DamageProcessor.Instance.GetTargets().Count; j++) DamageProcessor.Instance.GetTargets()[j].GetComponent<CharactorInstance>().BeAttacked(ans[j].Item1);
         }
         i++;
     }
