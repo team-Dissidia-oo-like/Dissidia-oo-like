@@ -149,6 +149,7 @@ GameObject:
   - component: {fileID: 9044498267215502455}
   - component: {fileID: 57100617415470345}
   - component: {fileID: 6396845346698584120}
+  - component: {fileID: 5017607533549922198}
   m_Layer: 5
   m_Name: 1_HP_Bar
   m_TagString: Untagged
@@ -230,6 +231,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Mask
   m_ShowMaskGraphic: 1
+--- !u!114 &5017607533549922198
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2956734701679384686}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c06fd2e5a84bd7244b3d0928705bac67, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HPInstance
 --- !u!1 &4318167383052954954
 GameObject:
   m_ObjectHideFlags: 0
