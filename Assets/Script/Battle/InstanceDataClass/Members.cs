@@ -50,8 +50,11 @@ public class Members : MonoBehaviour
         {
             var charactorInstance = values[i].GetComponent<CharactorInstance>();
             charactorInstance.SetId(i);
-            HPObjects[i].GetComponent<HPInstance>().SetContext(charactorInstance);
-            charactorInstance.SetMyHPObject(HPObjects[i]);
+            if (!charactorInstance.GetMyCharactor().GetEnemy())
+            {
+                HPObjects[i].GetComponent<HPInstance>().SetContext(charactorInstance);
+                charactorInstance.SetMyHPObject(HPObjects[i]);
+            }
         }
     }
 }
