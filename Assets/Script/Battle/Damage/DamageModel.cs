@@ -123,4 +123,8 @@ public class DamageModel : MonoBehaviour
         }
         return ans;
     }
+    protected DamageResist GetAttackTypeResist(AttackType attackType, Charactor charactor)
+    {
+        return DamageResist.Immune;//後で描く
+    }
 }

@@ -92,21 +92,21 @@ public class DamageProcessor : DamageModel
         casterInstance.StartAnimation(abilityStatus);
     }
     (int, DamageResist) Damage(AbilityStatus abilityStatus)
-        {
-            targetCharactor = targetObj.GetComponent<CharactorInstance>().GetMyCharactor();
-            float c_attack = casterCharactor.GetParameter().attack, t_defense = targetCharactor.GetParameter().defense;
-            const float min = 27f , max = 37f;
+    {
+        targetCharactor = targetObj.GetComponent<CharactorInstance>().GetMyCharactor();
+        float c_attack = casterCharactor.GetParameter().attack, t_defense = targetCharactor.GetParameter().defense;
+        const float min = 27f , max = 37f;
 
-            float elementMagnification = GetElementMagnification(abilityStatus.GetElement(), targetCharactor);
-            
-            DamageResist ans2 = Translation_Mag_to_DamageResist(elementMagnification);
+        float elementMagnification = GetElementMagnification(abilityStatus.GetElement(), targetCharactor);
+        
+        DamageResist ans2 = Translation_Mag_to_DamageResist(elementMagnification);
 
-            float random_A_Num = Random.Range(min,max) , random_D_Num = Random.Range(min*8,max*8);
-            float baseN = (c_attack*c_attack*c_attack) / random_A_Num + random_A_Num;
-            float damage = ((baseN * abilityStatus.GetMag()) * ((random_D_Num-t_defense)/random_D_Num)) * elementMagnification;
+        float random_A_Num = Random.Range(min,max) , random_D_Num = Random.Range(min*8,max*8);
+        float baseN = (c_attack*c_attack*c_attack) / random_A_Num + random_A_Num;
+        float damage = ((baseN * abilityStatus.GetMag()) * ((random_D_Num-t_defense)/random_D_Num)) * elementMagnification;
 
-            int ans1 = Mathf.FloorToInt(damage + 0.5f);
+        int ans1 = Mathf.FloorToInt(damage + 0.5f);
 
-            return (ans1, ans2);
-        }
+        return (ans1, ans2);
+    }
 }
