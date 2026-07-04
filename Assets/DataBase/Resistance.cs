@@ -6,6 +6,7 @@ public enum DamageResist
     Normal,
     Weak,
     Resist,
+    Invincible,
     Immune
 }
 
