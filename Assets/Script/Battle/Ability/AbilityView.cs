@@ -1,12 +1,6 @@
 using System.Collections.Generic;
-using System.Collections;
-using Unity.Mathematics;
 using UnityEngine;
 using DG.Tweening;
-using Mono.Cecil.Cil;
-using UnityEngine.Tilemaps;
-using System;
-using System.Linq;
 
 public class AbilityView : ViewModel
 {

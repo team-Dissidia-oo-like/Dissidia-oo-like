@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.InputSystem.Composites;
 using UnityEngine.UI;
 
 public class C_Icon : MenuAbstract

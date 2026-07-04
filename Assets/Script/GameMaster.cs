@@ -1,8 +1,4 @@
-using System;
-using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
-using UnityEngine.TextCore.Text;
 
 public class GameMaster : MonoBehaviour
 {
@@ -10,6 +6,12 @@ public class GameMaster : MonoBehaviour
     public static GameMaster Instance {get; private set;}
     private void Awake()//singleton処理
     {
+        // 1. 垂直同期（V-Sync）をオフにする
+        QualitySettings.vSyncCount = 0;
+
+        // 2. 目的のターゲットフレームレートを設定する（例: 60 FPS）
+        Application.targetFrameRate = 60;
+
         if (Instance != null && Instance != this)
         {
             Destroy(gameObject);
