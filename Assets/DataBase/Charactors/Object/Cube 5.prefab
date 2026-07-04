@@ -125,4 +125,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09bcbb9a9c636f9488515d9f80cf2407, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CharactorViewer
-  myCharactor: {fileID: 11400000, guid: 77969c91bed3eb0438fb7b46ffbc3d40, type: 2}
+  myCharacter: {fileID: 11400000, guid: 77969c91bed3eb0438fb7b46ffbc3d40, type: 2}

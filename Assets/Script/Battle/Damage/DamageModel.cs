@@ -61,7 +61,7 @@ public class DamageModel : MonoBehaviour
         }
         return ans;
     }
-    protected DamageResist Get_Element_Resist(List<Element> elements, Charactor targetCharactor)
+    protected DamageResist Get_Element_Resist(List<Element> elements, Character targetCharacter)
     {
         DamageResist ans = DamageResist.Normal;
         if(elements.Count > 1)//複合属性の場合
@@ -69,7 +69,7 @@ public class DamageModel : MonoBehaviour
             float n = 0;
             foreach (Element element in elements)
             {
-                switch (targetCharactor.GetParameter().elementResists[Translation_Element_to_Int(element)].resist)
+                switch (targetCharacter.GetParameter().elementResists[Translation_Element_to_Int(element)].resist)
                 {
                     case DamageResist.Normal:
                     n += 0;
@@ -99,11 +99,11 @@ public class DamageModel : MonoBehaviour
                 break;
             }
         }
-        else ans = targetCharactor.GetParameter().elementResists[Translation_Element_to_Int(elements[0])].resist;
+        else ans = targetCharacter.GetParameter().elementResists[Translation_Element_to_Int(elements[0])].resist;
 
         return ans;
     }
-    protected DamageResist Get_AttackType_Resist(List<AttackType> attackType, Charactor targetCharactor)
+    protected DamageResist Get_AttackType_Resist(List<AttackType> attackType, Character targetCharacter)
     {
         DamageResist ans = DamageResist.Normal;
 
@@ -112,7 +112,7 @@ public class DamageModel : MonoBehaviour
             float n = 0;
             foreach (AttackType at in attackType)
             {
-                switch (targetCharactor.GetParameter().typeResist[Translation_AttackeType_to_Int(at)].resist)
+                switch (targetCharacter.GetParameter().typeResist[Translation_AttackeType_to_Int(at)].resist)
                 {
                     case DamageResist.Normal:
                     n += 0;
@@ -142,7 +142,7 @@ public class DamageModel : MonoBehaviour
                 break;
             }
         }
-        else foreach(TypeResist typeResist in targetCharactor.GetParameter().typeResist) if(typeResist.attackType == attackType[0]) ans = typeResist.resist; 
+        else foreach(TypeResist typeResist in targetCharacter.GetParameter().typeResist) if(typeResist.attackType == attackType[0]) ans = typeResist.resist; 
         return ans;
     }
     protected DamageResist Translation_M11n_to_Resist(float m11n)

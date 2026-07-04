@@ -54,7 +54,7 @@ public class TurnView : MonoBehaviour
         await Awaitable.WaitForSecondsAsync(1.7f);
     }
     const float distance = 46;
-    public async Awaitable LineupIcon(List<(Charactor,int)> judgedTurn)
+    public async Awaitable LineupIcon(List<(Character,int)> judgedTurn)
     {
         const float startX = 500, goalX = -65, yPos = -100f, time = 0.25f;
         int i = 0;

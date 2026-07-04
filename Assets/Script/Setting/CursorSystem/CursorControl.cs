@@ -102,7 +102,7 @@ public class CursorControl : MonoBehaviour
                 }
             break;
 
-            case "charactor":
+            case "character":
                 if (isLeft)
                 {
                     if (cursorIndex != changeRow * row + 1 || cursorIndex == 1)cursorIndex--;

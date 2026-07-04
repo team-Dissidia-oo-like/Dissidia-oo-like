@@ -262,7 +262,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09bcbb9a9c636f9488515d9f80cf2407, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RenderingDamage
-  myCharactor: {fileID: 11400000, guid: a4240096aea96cf48908df00a9e6410e, type: 2}
+  myCharacter: {fileID: 11400000, guid: a4240096aea96cf48908df00a9e6410e, type: 2}
 --- !u!65 &55831398
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1241,7 +1241,7 @@ MonoBehaviour:
   - {fileID: 55831396}
   - {fileID: 904386564}
   i_members: []
-  test_charactors:
+  test_characters:
   - {fileID: 1522170998627638602, guid: ba8f08a51a3af8347af24c8184e070ba, type: 3}
   - {fileID: 1522170998627638602, guid: 39125c028a31333488f37267d0af0875, type: 3}
   - {fileID: 1522170998627638602, guid: c538245a243f7364ca92153e5f2dd5fb, type: 3}
@@ -1481,7 +1481,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 09bcbb9a9c636f9488515d9f80cf2407, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RenderingDamage
-  myCharactor: {fileID: 11400000, guid: a4240096aea96cf48908df00a9e6410e, type: 2}
+  myCharacter: {fileID: 11400000, guid: a4240096aea96cf48908df00a9e6410e, type: 2}
 --- !u!65 &904386568
 BoxCollider:
   m_ObjectHideFlags: 0

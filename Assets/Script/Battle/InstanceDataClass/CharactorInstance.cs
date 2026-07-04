@@ -2,12 +2,12 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-public class CharactorInstance : MonoBehaviour
+public class CharacterInstance : MonoBehaviour
 {
-    [SerializeField] Charactor myCharactor;
-    public Charactor GetMyCharactor() => myCharactor;
-    private Charactor.Parameter myParameter;
-    public Charactor.Parameter GetMyParameter() => myParameter;
+    [SerializeField] Character myCharacter;
+    public Character GetMyCharacter() => myCharacter;
+    private Character.Parameter myParameter;
+    public Character.Parameter GetMyParameter() => myParameter;
     private GameObject myHPObject;
     public GameObject GetMyHPObject() => myHPObject;
     public GameObject SetMyHPObject(GameObject obj) => myHPObject = obj;
@@ -20,13 +20,13 @@ public class CharactorInstance : MonoBehaviour
     void Awake()
     {
         animator = GetComponent<Animator>();
-        myParameter = new Charactor.Parameter(myCharactor.GetParameter());
+        myParameter = new Character.Parameter(myCharacter.GetParameter());
     }
     public void SetId(int i) => id = i;
     void BeAttacked(int damage)
     {
         myParameter.hp -= damage;
-        if(myCharactor.GetEnemy()) return;
+        if(myCharacter.GetEnemy()) return;
         myHPObject.GetComponent<HPInstance>().UpdateHP(myParameter.hp);
     }
     public void StartAnimation(AbilityStatus abilityStatus)
@@ -42,7 +42,7 @@ public class CharactorInstance : MonoBehaviour
         if(damages.Count == 1)
         { 
             StartCoroutine(DamageView.Instance.SingleDamage(target, damages[0][i]));
-            target.GetComponent<CharactorInstance>().BeAttacked(damages[0][i].Item1);
+            target.GetComponent<CharacterInstance>().BeAttacked(damages[0][i].Item1);
         }
         else
         {
@@ -50,7 +50,7 @@ public class CharactorInstance : MonoBehaviour
             foreach(var damage in damages){ans.Add(damage[i]);}
 
             StartCoroutine(DamageView.Instance.WholeDamage(DamageProcessor.Instance.GetTargets(), ans));
-            for(int j = 0; j<DamageProcessor.Instance.GetTargets().Count; j++) DamageProcessor.Instance.GetTargets()[j].GetComponent<CharactorInstance>().BeAttacked(ans[j].Item1);
+            for(int j = 0; j<DamageProcessor.Instance.GetTargets().Count; j++) DamageProcessor.Instance.GetTargets()[j].GetComponent<CharacterInstance>().BeAttacked(ans[j].Item1);
         }
         i++;
     }

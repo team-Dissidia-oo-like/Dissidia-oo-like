@@ -25,7 +25,7 @@ public class MenuManager : MonoBehaviour
     public List<MenuRow> gridMenus;
 
     /* 【gridMenusのindexに対応するKey一覧】
-        [ home , charactor , enemyInfo_2 , enemyInfo_3 , enemyInfo_4 ]
+        [ home , character , enemyInfo_2 , enemyInfo_3 , enemyInfo_4 ]
 
         ※ enemyInfo_i の番号は、配列から取得する際のIndex番号と合わせている
     */
@@ -33,7 +33,7 @@ public class MenuManager : MonoBehaviour
     [SerializeField] private List<GameObject> cursorObjects = new List<GameObject>();
 
     /* 【cursorObjects のIndex対応表】
-        [ home , charactor , enemyInfo ]
+        [ home , character , enemyInfo ]
     */
     private int restartIndex = 0;//各Menuに変更後のCursorの初期値をここで設定
     private int saveIndex;
@@ -44,7 +44,7 @@ public class MenuManager : MonoBehaviour
 
     public void SaveIndex(int index) => saveIndex = index;// "homeの" MenuAbstractから呼ばれる
     public void LoadIndex() => restartIndex = saveIndex;// somethingKey からhomeに戻るときに CM_Key から呼ばれる
-    public void setCharactor(GameObject charactor) => GameMaster.Instance.SetMember(restartIndex , charactor);//C_Iconから呼ばれる
+    public void setCharacter(GameObject character) => GameMaster.Instance.SetMember(restartIndex , character);//C_Iconから呼ばれる
     public void setEnemyID(int newId) => enemyId = newId;//E_Iconから呼ばれる
 
 
@@ -80,7 +80,7 @@ public class MenuManager : MonoBehaviour
                     menu.Add(element.GetComponent<MenuAbstract>());
                 }
             break;
-            case "charactor":
+            case "character":
                 cursorObjects[1].SetActive(true);
                 CursorControl.Instance.setCUrosorObj(cursorObjects[1]);
 

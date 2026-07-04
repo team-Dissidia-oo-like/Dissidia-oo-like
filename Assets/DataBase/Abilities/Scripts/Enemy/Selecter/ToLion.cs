@@ -9,7 +9,7 @@ public class ToLion : EnemyAbilitySelecter
         AbilityStatus chosedAbility = RandomChoice_Ability(myAbilityStatuses);
 
         DamageProcessor.Instance.DoEnemyAbility(chosedAbility, myId);
-        gameObject.GetComponent<CharactorInstance>().StartAnimation(chosedAbility);
+        gameObject.GetComponent<CharacterInstance>().StartAnimation(chosedAbility);
     }
 
 }

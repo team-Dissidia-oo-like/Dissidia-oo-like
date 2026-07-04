@@ -6,7 +6,7 @@ public class Icon : MenuAbstract
     public override void Select()
     {
         MenuManager.Instance.SaveIndex(myIndex);//再びhomeに戻った際に、このindexから始まる
-        CM_Key.Instance.changeKey("charactor");//Keyを変更
+        CM_Key.Instance.changeKey("character");//Keyを変更
 
         bool first = true;
         foreach( GameObject r in MenuManager.Instance.gridMenus[1].row)
