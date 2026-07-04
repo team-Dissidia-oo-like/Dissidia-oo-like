@@ -97,13 +97,13 @@ public class DamageProcessor : DamageModel
         float c_attack = casterCharactor.GetParameter().attack, t_defense = targetCharactor.GetParameter().defense;
         const float min = 27f , max = 37f;
 
-        float elementMagnification = GetElementMagnification(abilityStatus.GetElement(), targetCharactor);
+        float elementM11n = Merge_Element_and_AttackType_to_M11n(Get_Element_Resist(abilityStatus.GetElement(), targetCharactor), Get_AttackType_Resist(abilityStatus.GetAttackType(), targetCharactor));
         
-        DamageResist ans2 = Translation_Mag_to_DamageResist(elementMagnification);
+        DamageResist ans2 = Translation_M11n_to_Resist(elementM11n);
 
         float random_A_Num = Random.Range(min,max) , random_D_Num = Random.Range(min*8,max*8);
         float baseN = (c_attack*c_attack*c_attack) / random_A_Num + random_A_Num;
-        float damage = ((baseN * abilityStatus.GetMag()) * ((random_D_Num-t_defense)/random_D_Num)) * elementMagnification;
+        float damage = ((baseN * abilityStatus.GetMag()) * ((random_D_Num-t_defense)/random_D_Num)) * elementM11n;
 
         int ans1 = Mathf.FloorToInt(damage + 0.5f);
 
