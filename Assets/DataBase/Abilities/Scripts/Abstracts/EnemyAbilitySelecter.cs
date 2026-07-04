@@ -4,7 +4,7 @@ using UnityEngine;
 public abstract class EnemyAbilitySelecter : MonoBehaviour
 {
     protected List<GameObject> members = new List<GameObject>();
-    protected List<Charactor> charactors = new List<Charactor>();
+    protected List<Character> characters = new List<Character>();
     protected List<AbilityStatus> myAbilityStatuses = new List<AbilityStatus>();
     [SerializeField] GameObject abilityNamePanel;
     protected async Awaitable GetContext()
@@ -12,10 +12,10 @@ public abstract class EnemyAbilitySelecter : MonoBehaviour
         members = Members.Instance.GetMembers();
         foreach(var memberOnj in members)
         {
-            var charactor = memberOnj.GetComponent<CharactorInstance>().GetMyCharactor();
-            charactors.Add(charactor);
+            var character = memberOnj.GetComponent<CharacterInstance>().GetMyCharacter();
+            characters.Add(character);
         }
-        foreach (var abilityObj in gameObject.GetComponent<CharactorInstance>().GetMyCharactor().GetAbilities())
+        foreach (var abilityObj in gameObject.GetComponent<CharacterInstance>().GetMyCharacter().GetAbilities())
         {
             myAbilityStatuses.Add(abilityObj.GetComponent<AbilityInstance>().GetAbilityStatus());
         }

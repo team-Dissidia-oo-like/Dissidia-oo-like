@@ -18,7 +18,7 @@ public class Members : MonoBehaviour
     public List<GameObject> GetEnemies() => i_enemies;
     [SerializeField] List<GameObject> i_members = new List<GameObject>();
     public List<GameObject> GetMembers() => i_members;
-    [SerializeField] GameObject[] test_charactors;//test用
+    [SerializeField] GameObject[] test_characters;//test用
     [SerializeField] List<GameObject> HPObjects = new List<GameObject>();//{1, 2, 3}
     void Start()
     {
@@ -32,7 +32,7 @@ public class Members : MonoBehaviour
         }
         catch
         {
-            foreach(var test_obj in test_charactors)
+            foreach(var test_obj in test_characters)
             i_members.Add(Instantiate(test_obj));
         }
         AddIndex(i_members);
@@ -48,12 +48,12 @@ public class Members : MonoBehaviour
     {
         for(int i = 0; i < values.Count; i++)
         {
-            var charactorInstance = values[i].GetComponent<CharactorInstance>();
-            charactorInstance.SetId(i);
-            if (!charactorInstance.GetMyCharactor().GetEnemy())
+            var characterInstance = values[i].GetComponent<CharacterInstance>();
+            characterInstance.SetId(i);
+            if (!characterInstance.GetMyCharacter().GetEnemy())
             {
-                HPObjects[i].GetComponent<HPInstance>().SetContext(charactorInstance);
-                charactorInstance.SetMyHPObject(HPObjects[i]);
+                HPObjects[i].GetComponent<HPInstance>().SetContext(characterInstance);
+                characterInstance.SetMyHPObject(HPObjects[i]);
             }
         }
     }

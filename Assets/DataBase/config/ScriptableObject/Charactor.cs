@@ -1,8 +1,8 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "NewCharactor", menuName = "GameData/Charactor")]
-public class Charactor : ScriptableObject
+[CreateAssetMenu(fileName = "NewCharacter", menuName = "GameData/Character")]
+public class Character : ScriptableObject
 {
     [SerializeField] bool isEnemy = false;
     public bool GetEnemy() => isEnemy;

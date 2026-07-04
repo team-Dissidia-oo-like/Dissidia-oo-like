@@ -21,13 +21,13 @@ public class DamageProcessor : DamageModel
     public GameObject GetTarget() => targetObj;
     List<GameObject> targetObjects = new List<GameObject>();
     public List<GameObject> GetTargets() => targetObjects;
-    Charactor casterCharactor, targetCharactor;
+    Character casterCharacter, targetCharacter;
     
     public void DoMemberAbility(AbilityStatus abilityStatus, int memberId, int target)
     {
         casterObj = Members.Instance.GetMembers()[memberId];
-        CharactorInstance casterInstance = casterObj.GetComponent<CharactorInstance>();
-        casterCharactor = casterInstance.GetMyCharactor();
+        CharacterInstance casterInstance = casterObj.GetComponent<CharacterInstance>();
+        casterCharacter = casterInstance.GetMyCharacter();
 
         targetObj = Members.Instance.GetEnemies()[target];
         damages = new List<List<(int, DamageResist)>>();
@@ -58,8 +58,8 @@ public class DamageProcessor : DamageModel
     public void DoEnemyAbility(AbilityStatus abilityStatus, int memberId)
     {
         casterObj = Members.Instance.GetEnemies()[memberId];
-        CharactorInstance casterInstance = casterObj.GetComponent<CharactorInstance>();
-        casterCharactor = casterInstance.GetMyCharactor();
+        CharacterInstance casterInstance = casterObj.GetComponent<CharacterInstance>();
+        casterCharacter = casterInstance.GetMyCharacter();
 
         List<GameObject> members = Members.Instance.GetMembers();
         int target = Random.Range(0,members.Count);//とりあえず、ターゲットをランダムに決めてみる
@@ -92,11 +92,11 @@ public class DamageProcessor : DamageModel
     }
     (int, DamageResist) Damage(AbilityStatus abilityStatus)
     {
-        targetCharactor = targetObj.GetComponent<CharactorInstance>().GetMyCharactor();
-        float c_attack = casterCharactor.GetParameter().attack, t_defense = targetCharactor.GetParameter().defense;
+        targetCharacter = targetObj.GetComponent<CharacterInstance>().GetMyCharacter();
+        float c_attack = casterCharacter.GetParameter().attack, t_defense = targetCharacter.GetParameter().defense;
         const float min = 27f , max = 37f;
 
-        float elementM11n = Merge_Element_and_AttackType_to_M11n(Get_Element_Resist(abilityStatus.GetElement(), targetCharactor), Get_AttackType_Resist(abilityStatus.GetAttackType(), targetCharactor));
+        float elementM11n = Merge_Element_and_AttackType_to_M11n(Get_Element_Resist(abilityStatus.GetElement(), targetCharacter), Get_AttackType_Resist(abilityStatus.GetAttackType(), targetCharacter));
         
         DamageResist ans2 = Translation_M11n_to_Resist(elementM11n);
 

@@ -19,7 +19,7 @@ public class AbilityController : MonoBehaviour
     List<GameObject> activeMenu;
     public void SetActiveMenu(listPos listPos) => activeMenu = abilityList[listPos];
     listPos activePos = listPos.Body;
-    public async Awaitable ChooseAbility(Charactor c)
+    public async Awaitable ChooseAbility(Character c)
     {
         List<GameObject> abilities = new List<GameObject>(c.GetAbilities());
         abilityList = SetAbilityList(abilities);
