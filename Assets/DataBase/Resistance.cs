@@ -1,11 +1,9 @@
-using UnityEngine;
-using System.Collections.Generic;
-
 public enum DamageResist
 {
     Normal,
     Weak,
     Resist,
+    Invincible,
     Immune
 }
 

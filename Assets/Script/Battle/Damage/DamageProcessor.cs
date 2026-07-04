@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Unity.VisualScripting;
 using UnityEngine;
 
 public class DamageProcessor : DamageModel
@@ -92,21 +91,21 @@ public class DamageProcessor : DamageModel
         casterInstance.StartAnimation(abilityStatus);
     }
     (int, DamageResist) Damage(AbilityStatus abilityStatus)
-        {
-            targetCharactor = targetObj.GetComponent<CharactorInstance>().GetMyCharactor();
-            float c_attack = casterCharactor.GetParameter().attack, t_defense = targetCharactor.GetParameter().defense;
-            const float min = 27f , max = 37f;
+    {
+        targetCharactor = targetObj.GetComponent<CharactorInstance>().GetMyCharactor();
+        float c_attack = casterCharactor.GetParameter().attack, t_defense = targetCharactor.GetParameter().defense;
+        const float min = 27f , max = 37f;
 
-            float elementMagnification = GetElementMagnification(abilityStatus.GetElement(), targetCharactor);
-            
-            DamageResist ans2 = Translation_Mag_to_DamageResist(elementMagnification);
+        float elementM11n = Merge_Element_and_AttackType_to_M11n(Get_Element_Resist(abilityStatus.GetElement(), targetCharactor), Get_AttackType_Resist(abilityStatus.GetAttackType(), targetCharactor));
+        
+        DamageResist ans2 = Translation_M11n_to_Resist(elementM11n);
 
-            float random_A_Num = Random.Range(min,max) , random_D_Num = Random.Range(min*8,max*8);
-            float baseN = (c_attack*c_attack*c_attack) / random_A_Num + random_A_Num;
-            float damage = ((baseN * abilityStatus.GetMag()) * ((random_D_Num-t_defense)/random_D_Num)) * elementMagnification;
+        float random_A_Num = Random.Range(min,max) , random_D_Num = Random.Range(min*8,max*8);
+        float baseN = (c_attack*c_attack*c_attack) / random_A_Num + random_A_Num;
+        float damage = ((baseN * abilityStatus.GetMag()) * ((random_D_Num-t_defense)/random_D_Num)) * elementM11n;
 
-            int ans1 = Mathf.FloorToInt(damage + 0.5f);
+        int ans1 = Mathf.FloorToInt(damage + 0.5f);
 
-            return (ans1, ans2);
-        }
+        return (ans1, ans2);
+    }
 }
