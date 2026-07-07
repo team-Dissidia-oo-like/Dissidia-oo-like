@@ -24,25 +24,25 @@ public class TurnView : MonoBehaviour
     {
         
     }
-    public async Awaitable DeleteTurnIcon(int index = 0)
+    public async Awaitable TurnEnd()
     {
         const float duration = 0.5f;
         Sequence mySequence = DOTween.Sequence();
 
-        CanvasGroup canvasGroup = i_TurnIcons[index].GetComponent<CanvasGroup>();
-        RectTransform rectTransform = i_TurnIcons[index].GetComponent<RectTransform>();
+        CanvasGroup canvasGroup = i_TurnIcons[0].GetComponent<CanvasGroup>();
+        RectTransform rectTransform = i_TurnIcons[0].GetComponent<RectTransform>();
 
         mySequence.Join(canvasGroup.DOFade(0f, duration));
 
-        //サイズを 1 から 1.5倍 へ（拡大）
-        //イージング（Ease.OutCubic）をつけると、後半にかけて滑らかに減速して綺麗になります
+        // 3. サイズを 1 から 1.5倍 へ（拡大）
+        // イージング（Ease.OutCubic）をつけると、後半にかけて滑らかに減速して綺麗になります
         mySequence.Join(rectTransform.DOScale(1.5f, duration).SetEase(Ease.OutCubic));
 
-        //演出が完全に終わった後の処理（オブジェクトを非アクティブにするなど）
+        // 4. 演出が完全に終わった後の処理（オブジェクトを非アクティブにするなど）
         mySequence.OnComplete(() =>
         {
-            GameObject icon = i_TurnIcons[index];
-            i_TurnIcons.RemoveAt(index);
+            GameObject icon = i_TurnIcons[0];
+            i_TurnIcons.RemoveAt(0);
             Destroy(icon);
         });
         await Awaitable.WaitForSecondsAsync(1.5f);
@@ -50,6 +50,43 @@ public class TurnView : MonoBehaviour
         {
             RectTransform iconRect = iconObj.GetComponent<RectTransform>();
             iconRect.DOAnchorPos(new Vector2(iconRect.anchoredPosition.x - distance, iconRect.anchoredPosition.y), 0.7f);
+        }
+        await Awaitable.WaitForSecondsAsync(1.7f);
+    }
+    public async Awaitable DeleteTurnIcon(int turnListIndex)
+    {
+        Debug.Log($"i_turnIcon[turnListIndex] : {i_TurnIcons[turnListIndex].GetComponent<Image>().sprite.name}");
+        var debugList = new List<string>();
+        foreach(var a in i_TurnIcons){debugList.Add($"{a.GetComponent<Image>().sprite.name}");}
+        Debug.Log("i_turnIcon { " + $"{string.Join(" | ", debugList)}" + " }");
+
+        const float duration = 0.5f;
+        Sequence mySequence = DOTween.Sequence();
+
+        CanvasGroup canvasGroup = i_TurnIcons[turnListIndex].GetComponent<CanvasGroup>();
+        RectTransform rectTransform = i_TurnIcons[turnListIndex].GetComponent<RectTransform>();
+
+        mySequence.Join(canvasGroup.DOFade(0f, duration));
+
+        // 3. サイズを 1 から 1.5倍 へ（拡大）
+        // イージング（Ease.OutCubic）をつけると、後半にかけて滑らかに減速して綺麗になります
+        mySequence.Join(rectTransform.DOScale(1.5f, duration).SetEase(Ease.OutCubic));
+
+        // 4. 演出が完全に終わった後の処理（オブジェクトを非アクティブにするなど）
+        mySequence.OnComplete(() =>
+        {
+            GameObject icon = i_TurnIcons[turnListIndex];
+            i_TurnIcons.RemoveAt(turnListIndex);
+            Destroy(icon);
+        });
+        await Awaitable.WaitForSecondsAsync(1.5f);
+        for(int i=0;i<i_TurnIcons.Count;i++)
+        {
+            if(i >= turnListIndex)
+            {
+                RectTransform iconRect = i_TurnIcons[i].GetComponent<RectTransform>();
+                iconRect.DOAnchorPos(new Vector2(iconRect.anchoredPosition.x - distance, iconRect.anchoredPosition.y), 0.7f);
+            }
         }
         await Awaitable.WaitForSecondsAsync(1.7f);
     }
