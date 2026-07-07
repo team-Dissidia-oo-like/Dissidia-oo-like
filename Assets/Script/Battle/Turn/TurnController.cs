@@ -31,7 +31,7 @@ public class TurnController : MonoBehaviour
         for(int i=0;i<allMember.Count;i++)
         {
             Character c = allMember[i].Item1.GetComponent<CharacterInstance>().GetMyCharacter();
-            float randNum = Random.Range(-1.5f , 1.5f);
+            float randNum = Random.Range(0.75f , 1.5f);
             charafloat.Add(((c,allMember[i].Item2),randNum));
         }
 
@@ -50,7 +50,7 @@ public class TurnController : MonoBehaviour
             List<(GameObject, int)> ans = new List<(GameObject, int)>();
             foreach(GameObject obj in values)
             {
-                ans.Add( (obj, obj.GetComponent<CharacterInstance>().GetId() ) );
+                if(obj.GetComponent<CharacterInstance>().GetMyStatus() != Status.Death) ans.Add( (obj, obj.GetComponent<CharacterInstance>().GetId() ) );
             }
             return ans;
         }
@@ -59,16 +59,16 @@ public class TurnController : MonoBehaviour
 
     //int turn = 1; //後で使う
     List<(Character,int)> turnList = new List<(Character, int)>();
+    int currentTurnListIndex = 0;
     public async Awaitable Facilitator()
     {
         //ターン開始アニメーションを追加
         turnList = TurnJudge();
         await TurnView.Instance.LineupIcon(turnList);//ターンアイコンのアニメーションを追加
 
-        for(int i=0;i<turnList.Count;i++)
+        for(currentTurnListIndex = 0; currentTurnListIndex < turnList.Count; currentTurnListIndex++)
         {
-            var characterInt = turnList[i];
-            Debug.Log($"TurnController#Facilitator : ({characterInt.Item1.GetParameter().name}, {characterInt.Item2}), Index : {i}");
+            var characterInt = turnList[currentTurnListIndex];
             currentId = characterInt.Item2;
             if (characterInt.Item1.GetEnemy())
             {
@@ -80,17 +80,24 @@ public class TurnController : MonoBehaviour
             {
                 await Awaitable.NextFrameAsync();
             }
-            await TurnView.Instance.DeleteTurnIcon();
+            //turnList.RemoveAt(0);//自分をTurnListから削除(DeleteCharacterToTurnList のFindIndexを正確に動作させるため)
+            await TurnView.Instance.TurnEnd();
         }
     }
-    public void DeleteCharacter((Character, int) deleteCharacter)
+    public void DeleteCharacterToTurnList((Character, int) deleteCharacter)
 	{
-		int index = turnList.FindIndex(n => n.Item2 == deleteCharacter.Item2 && n.Item1.GetEnemy() == deleteCharacter.Item1.GetEnemy());
-		turnList.RemoveAt(index);
-        _ = TurnView.Instance.DeleteTurnIcon(index);//fire and forget
+        Debug.Log($"DeleteCharacterToTurnList実行確認 引数 : {deleteCharacter.Item1.GetParameter().name}, {deleteCharacter.Item2}");
+        var debugList = new List<string>();
+        foreach(var a in turnList){debugList.Add($"Character : {a.Item1.GetParameter().name}, Int : {a.Item2}");}
+        Debug.Log("turnLists { " + $"{string.Join(" | ", debugList)}" + " }");
 
-        if(deleteCharacter.Item1.GetEnemy()) Members.Instance.RemoveEnemies(deleteCharacter.Item2);
-        else Members.Instance.RemoveMembers(deleteCharacter.Item2);
+		int turnListIndex = turnList.FindIndex(n => n.Item2 == deleteCharacter.Item2 && n.Item1.GetEnemy() == deleteCharacter.Item1.GetEnemy());
+        Debug.Log($"turnListIndex : {turnListIndex}, currentTurnListIndex : {currentTurnListIndex}, indexCharacter : {turnList[turnListIndex].Item1.GetParameter().name}, next if : {turnListIndex >= currentTurnListIndex}");
+        if(turnListIndex >= currentTurnListIndex)
+        {
+            turnList.RemoveAt(turnListIndex);
+            _ = TurnView.Instance.DeleteTurnIcon(turnListIndex);//fire and forget
+        }
 	}
     bool isTurnEnd = true;
     public void TurnEnd() => isTurnEnd = false;
