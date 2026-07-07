@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class DamageProcessor : DamageModel
@@ -61,7 +62,7 @@ public class DamageProcessor : DamageModel
         CharacterInstance casterInstance = casterObj.GetComponent<CharacterInstance>();
         casterCharacter = casterInstance.GetMyCharacter();
 
-        List<GameObject> members = Members.Instance.GetMembers();
+        List<GameObject> members = Members.Instance.GetMembers().Where(n => n.GetComponent<CharacterInstance>().GetMyStatus() == Status.Normal).ToList();
         int target = Random.Range(0,members.Count);//とりあえず、ターゲットをランダムに決めてみる
         //targetの選択アルゴリズムを追加するなら、ここに書く
         targetObj = members[target];
