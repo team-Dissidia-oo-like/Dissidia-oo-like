@@ -40,8 +40,7 @@ public class CharacterInstance : MonoBehaviour
         if(myParameter.hp <= 0) 
         {
             SetStatus(Status.Death);
-            TurnController.Instance.DeleteCharacter((myCharacter, id));
-            Debug.Log($"Do DeleteCharacter ({myParameter.name}, {id})");
+            TurnController.Instance.DeleteCharacterToTurnList((myCharacter, id));
             gameObject.transform.localScale = new Vector3(0.1f, 0.1f, 0.1f);
         }
     }
