@@ -16,10 +16,10 @@ public class Members : MonoBehaviour
     }
     [SerializeField] List<GameObject> i_enemies;//editerで入力する
     public List<GameObject> GetEnemies() => i_enemies;
-    public void RemoveEnemies(int i) => i_enemies.RemoveAt(i);
+    //public void RemoveEnemies(int i) => i_enemies.RemoveAt(i);
     [SerializeField] List<GameObject> i_members = new List<GameObject>();
     public List<GameObject> GetMembers() => i_members;
-    public void RemoveMembers(int i) => i_members.RemoveAt(i);
+    //public void RemoveMembers(int i) => i_members.RemoveAt(i);
     [SerializeField] GameObject[] test_characters;//test用
     [SerializeField] List<GameObject> HPObjects = new List<GameObject>();//{1, 2, 3}
     void Start()
