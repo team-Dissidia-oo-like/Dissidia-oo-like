@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
+
 public class TurnController : MonoBehaviour
 {
     public static TurnController Instance {get; private set;}
@@ -56,15 +57,18 @@ public class TurnController : MonoBehaviour
         
     }
 
-    int turn = 1;
+    //int turn = 1; //後で使う
+    List<(Character,int)> turnList = new List<(Character, int)>();
     public async Awaitable Facilitator()
     {
         //ターン開始アニメーションを追加
-        List<(Character,int)> turnList = TurnJudge();
+        turnList = TurnJudge();
         await TurnView.Instance.LineupIcon(turnList);//ターンアイコンのアニメーションを追加
 
-        foreach(var characterInt in turnList)
+        for(int i=0;i<turnList.Count;i++)
         {
+            var characterInt = turnList[i];
+            Debug.Log($"TurnController#Facilitator : ({characterInt.Item1.GetParameter().name}, {characterInt.Item2}), Index : {i}");
             currentId = characterInt.Item2;
             if (characterInt.Item1.GetEnemy())
             {
@@ -76,9 +80,18 @@ public class TurnController : MonoBehaviour
             {
                 await Awaitable.NextFrameAsync();
             }
-            await TurnView.Instance.TurnEnd();
+            await TurnView.Instance.DeleteTurnIcon();
         }
     }
+    public void DeleteCharacter((Character, int) deleteCharacter)
+	{
+		int index = turnList.FindIndex(n => n.Item2 == deleteCharacter.Item2 && n.Item1.GetEnemy() == deleteCharacter.Item1.GetEnemy());
+		turnList.RemoveAt(index);
+        _ = TurnView.Instance.DeleteTurnIcon(index);//fire and forget
+
+        if(deleteCharacter.Item1.GetEnemy()) Members.Instance.RemoveEnemies(deleteCharacter.Item2);
+        else Members.Instance.RemoveMembers(deleteCharacter.Item2);
+	}
     bool isTurnEnd = true;
     public void TurnEnd() => isTurnEnd = false;
     public int currentId {get; private set;}

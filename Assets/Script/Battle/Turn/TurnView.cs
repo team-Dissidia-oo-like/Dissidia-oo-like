@@ -24,25 +24,25 @@ public class TurnView : MonoBehaviour
     {
         
     }
-    public async Awaitable TurnEnd()
+    public async Awaitable DeleteTurnIcon(int index = 0)
     {
         const float duration = 0.5f;
         Sequence mySequence = DOTween.Sequence();
 
-        CanvasGroup canvasGroup = i_TurnIcons[0].GetComponent<CanvasGroup>();
-        RectTransform rectTransform = i_TurnIcons[0].GetComponent<RectTransform>();
+        CanvasGroup canvasGroup = i_TurnIcons[index].GetComponent<CanvasGroup>();
+        RectTransform rectTransform = i_TurnIcons[index].GetComponent<RectTransform>();
 
         mySequence.Join(canvasGroup.DOFade(0f, duration));
 
-        // 3. サイズを 1 から 1.5倍 へ（拡大）
-        // イージング（Ease.OutCubic）をつけると、後半にかけて滑らかに減速して綺麗になります
+        //サイズを 1 から 1.5倍 へ（拡大）
+        //イージング（Ease.OutCubic）をつけると、後半にかけて滑らかに減速して綺麗になります
         mySequence.Join(rectTransform.DOScale(1.5f, duration).SetEase(Ease.OutCubic));
 
-        // 4. 演出が完全に終わった後の処理（オブジェクトを非アクティブにするなど）
+        //演出が完全に終わった後の処理（オブジェクトを非アクティブにするなど）
         mySequence.OnComplete(() =>
         {
-            GameObject icon = i_TurnIcons[0];
-            i_TurnIcons.RemoveAt(0);
+            GameObject icon = i_TurnIcons[index];
+            i_TurnIcons.RemoveAt(index);
             Destroy(icon);
         });
         await Awaitable.WaitForSecondsAsync(1.5f);
