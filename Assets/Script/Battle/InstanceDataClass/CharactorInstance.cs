@@ -6,17 +6,21 @@ public class CharacterInstance : MonoBehaviour
 {
     [SerializeField] Character myCharacter;
     public Character GetMyCharacter() => myCharacter;
-    private Character.Parameter myParameter;
+    Character.Parameter myParameter;
     public Character.Parameter GetMyParameter() => myParameter;
-    private GameObject myHPObject;
+    Status myStatus = Status.Normal;
+    public Status GetMyStatus() => myStatus;
+    public void SetStatus(Status status) => myStatus = status;
+    GameObject myHPObject;
     public GameObject GetMyHPObject() => myHPObject;
     public GameObject SetMyHPObject(GameObject obj) => myHPObject = obj;
-    private int id;
+    int id;
     public int GetId() => id;
     int i = 0;
     List<List<(int, DamageResist)>> damages = new List<List<(int, DamageResist)>>();
     GameObject target;
     Animator animator;
+
     void Awake()
     {
         animator = GetComponent<Animator>();
@@ -28,6 +32,18 @@ public class CharacterInstance : MonoBehaviour
         myParameter.hp -= damage;
         if(myCharacter.GetEnemy()) return;
         myHPObject.GetComponent<HPInstance>().UpdateHP(myParameter.hp);
+        CheckDie();
+    }
+    public void CheckDie()
+    {
+        Debug.Log($"{myParameter.name} HP : {myParameter.hp}");
+        if(myParameter.hp <= 0) 
+        {
+            SetStatus(Status.Death);
+            TurnController.Instance.DeleteCharacter((myCharacter, id));
+            Debug.Log($"Do DeleteCharacter ({myParameter.name}, {id})");
+            gameObject.transform.localScale = new Vector3(0.1f, 0.1f, 0.1f);
+        }
     }
     public void StartAnimation(AbilityStatus abilityStatus)
     {
@@ -77,4 +93,9 @@ public class CharacterInstance : MonoBehaviour
             StartCoroutine(DamageView.Instance.WholeTotalDamage(DamageProcessor.Instance.GetTargets(), ans));
         }
     }
+}
+public enum Status
+{
+    Normal,
+    Death
 }

@@ -8,6 +8,12 @@ public class Character : ScriptableObject
     public bool GetEnemy() => isEnemy;
     [SerializeField] Sprite sprite;
     public Sprite GetSprite() => sprite;
+    [SerializeField] Parameter parameter;
+    public Parameter GetParameter() => parameter;
+    [SerializeField] List<GameObject> abilities = new List<GameObject>();
+    public List<GameObject> GetAbilities() => abilities;
+    [SerializeField] Effect[] status = new Effect[10]; 
+    public Effect[] GetStatus() => status;
 
     [System.Serializable]
     public class Parameter
@@ -34,14 +40,10 @@ public class Character : ScriptableObject
             this.typeResist = new List<TypeResist>(source.typeResist);
         }
     }     
+    public enum CharacterStatus
+    {
+        Normal,
+        Death
+    }
     
-    [SerializeField] Parameter parameter;
-    public Parameter GetParameter() => parameter;
-    
-    [SerializeField] List<GameObject> abilities = new List<GameObject>();
-    public List<GameObject> GetAbilities() => abilities;
-    
-
-    [SerializeField] Effect[] status = new Effect[10]; 
-    public Effect[] GetStatus() => status;
 }
