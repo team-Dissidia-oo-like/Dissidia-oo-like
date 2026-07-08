@@ -75,12 +75,12 @@ public class TurnController : MonoBehaviour
                 await Members.Instance.GetEnemies()[characterInt.Item2].GetComponent<EnemyAbilitySelecter>().Select(characterInt.Item2);
             }
             else await AbilityController.Instance.ChooseAbility(characterInt.Item1);
+            
             isTurnEnd = true;
             while (isTurnEnd)
             {
                 await Awaitable.NextFrameAsync();
             }
-            //turnList.RemoveAt(0);//自分をTurnListから削除(DeleteCharacterToTurnList のFindIndexを正確に動作させるため)
             await TurnView.Instance.TurnEnd();
         }
     }
@@ -90,14 +90,18 @@ public class TurnController : MonoBehaviour
         var debugList = new List<string>();
         foreach(var a in turnList){debugList.Add($"Character : {a.Item1.GetParameter().name}, Int : {a.Item2}");}
         Debug.Log("turnLists { " + $"{string.Join(" | ", debugList)}" + " }");
+        TurnView.Instance.ShowList();
 
 		int turnListIndex = turnList.FindIndex(n => n.Item2 == deleteCharacter.Item2 && n.Item1.GetEnemy() == deleteCharacter.Item1.GetEnemy());
         Debug.Log($"turnListIndex : {turnListIndex}, currentTurnListIndex : {currentTurnListIndex}, indexCharacter : {turnList[turnListIndex].Item1.GetParameter().name}, next if : {turnListIndex >= currentTurnListIndex}");
         if(turnListIndex >= currentTurnListIndex)
         {
-            turnList.RemoveAt(turnListIndex);
+            Debug.Log("before DeleteTurnIcon");
             _ = TurnView.Instance.DeleteTurnIcon(turnListIndex);//fire and forget
+            Debug.Log("after DeleteTurnIcon");
+            turnList.RemoveAt(turnListIndex);
         }
+        else Debug.Log("else log");
 	}
     bool isTurnEnd = true;
     public void TurnEnd() => isTurnEnd = false;
