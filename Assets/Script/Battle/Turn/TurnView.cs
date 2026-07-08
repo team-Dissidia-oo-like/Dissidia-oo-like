@@ -26,11 +26,12 @@ public class TurnView : MonoBehaviour
     }
     public async Awaitable TurnEnd()
     {
+        var currentId = TurnController.Instance.currentId;
         const float duration = 0.5f;
         Sequence mySequence = DOTween.Sequence();
 
-        CanvasGroup canvasGroup = i_TurnIcons[0].GetComponent<CanvasGroup>();
-        RectTransform rectTransform = i_TurnIcons[0].GetComponent<RectTransform>();
+        CanvasGroup canvasGroup = i_TurnIcons[currentId].GetComponent<CanvasGroup>();
+        RectTransform rectTransform = i_TurnIcons[currentId].GetComponent<RectTransform>();
 
         mySequence.Join(canvasGroup.DOFade(0f, duration));
 
@@ -41,7 +42,7 @@ public class TurnView : MonoBehaviour
         // 4. 演出が完全に終わった後の処理（オブジェクトを非アクティブにするなど）
         mySequence.OnComplete(() =>
         {
-            GameObject icon = i_TurnIcons[0];
+            GameObject icon = i_TurnIcons[currentId];
             //i_TurnIcons.RemoveAt(0);
             icon.SetActive(false);
         });
