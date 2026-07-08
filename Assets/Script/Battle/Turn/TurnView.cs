@@ -42,8 +42,8 @@ public class TurnView : MonoBehaviour
         mySequence.OnComplete(() =>
         {
             GameObject icon = i_TurnIcons[0];
-            i_TurnIcons.RemoveAt(0);
-            Destroy(icon);
+            //i_TurnIcons.RemoveAt(0);
+            icon.SetActive(false);
         });
         await Awaitable.WaitForSecondsAsync(1.5f);
         foreach(var iconObj in i_TurnIcons)
@@ -53,12 +53,15 @@ public class TurnView : MonoBehaviour
         }
         await Awaitable.WaitForSecondsAsync(1.7f);
     }
-    public async Awaitable DeleteTurnIcon(int turnListIndex)
+    public void ShowList()
     {
-        Debug.Log($"i_turnIcon[turnListIndex] : {i_TurnIcons[turnListIndex].GetComponent<Image>().sprite.name}");
         var debugList = new List<string>();
         foreach(var a in i_TurnIcons){debugList.Add($"{a.GetComponent<Image>().sprite.name}");}
         Debug.Log("i_turnIcon { " + $"{string.Join(" | ", debugList)}" + " }");
+    }
+    public async Awaitable DeleteTurnIcon(int turnListIndex)
+    {
+        Debug.Log($"i_turnIcon[turnListIndex] : {i_TurnIcons[turnListIndex].GetComponent<Image>().sprite.name}");
 
         const float duration = 0.5f;
         Sequence mySequence = DOTween.Sequence();
@@ -77,7 +80,7 @@ public class TurnView : MonoBehaviour
         {
             GameObject icon = i_TurnIcons[turnListIndex];
             i_TurnIcons.RemoveAt(turnListIndex);
-            Destroy(icon);
+            icon.SetActive(false);
         });
         await Awaitable.WaitForSecondsAsync(1.5f);
         for(int i=0;i<i_TurnIcons.Count;i++)
