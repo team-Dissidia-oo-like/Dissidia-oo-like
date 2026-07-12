@@ -3,7 +3,8 @@
   <Project Path="NuGetForUnity.csproj" />
   <Project Path="Assembly-CSharp-firstpass.csproj" />
   <Project Path="R3.Unity.Editor.csproj" />
+  <Project Path="Tests.csproj" />
   <Project Path="R3.Unity.TextMeshPro.csproj" />
-  <Project Path="Assembly-CSharp.csproj" />
+  <Project Path="ScriptsAssembly.csproj" />
   <Project Path="R3.Unity.XRInteractionToolkit.csproj" />
 </Solution>
