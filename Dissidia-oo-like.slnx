@@ -1,4 +1,6 @@
 ﻿<Solution>
+  <Project Path="VContainer.csproj" />
+  <Project Path="VContainer.Editor.csproj" />
   <Project Path="R3.Unity.csproj" />
   <Project Path="NuGetForUnity.csproj" />
   <Project Path="Assembly-CSharp-firstpass.csproj" />
