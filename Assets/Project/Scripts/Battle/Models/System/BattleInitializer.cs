@@ -1,3 +1,4 @@
+using System.Threading.Tasks;
 using UnityEngine;
 
 public class BattleInitializer
@@ -19,13 +20,9 @@ public class BattleInitializer
         _turnViewModel = turnViewModel;
     }
 
-    public void Initialize()
+    public async Task Initialize()
     {
         // ここにバトル開始前の初期化処理を書く
-        // 例：
-        // _characterDatabase.LoadData();
-        // _memberManager.SetupParty();
-        // _turnManager.Initialize();
-        // _turnViewModel.Bind();
+        await _characterDatabase.InitializeAsync("Enemy");
     }
 }
