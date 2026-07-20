@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using Cysharp.Threading.Tasks;
 using R3;
 using UnityEngine.AddressableAssets;
@@ -12,14 +13,14 @@ public class CharacterDatabase
     public Observable<List<PlayerDataAsset>> PlayerDataAsset => _playerDataAssets;
     public Observable<List<EnemyDataAsset>> EnemyDataAsset => _enemyDataAssets;
 
-    async UniTask<IList<PlayerDataAsset>> LoadPlayerDataAssets()
+    async UniTask LoadPlayerDataAssets()
     {
         IList<PlayerDataAsset> players = await Addressables.LoadAssetsAsync<PlayerDataAsset>("Player", callback: null).Task.AsUniTask();
-        return players;
+        _playerDataAssets.OnNext(players.ToList());
     }
-    async UniTask<IList<EnemyDataAsset>> LoadEnemyDataAssets(string label)
+    async UniTask LoadEnemyDataAssets(string label)
     {
         IList<EnemyDataAsset> enemys = await Addressables.LoadAssetsAsync<EnemyDataAsset>(label, callback: null).Task.AsUniTask();
-        return enemys;
+        _enemyDataAssets.OnNext(enemys.ToList());
     }
 }
