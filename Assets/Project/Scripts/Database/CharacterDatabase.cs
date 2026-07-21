@@ -18,16 +18,16 @@ public class CharacterDatabase
         IList<PlayerDataAsset> players = await Addressables.LoadAssetsAsync<PlayerDataAsset>("Player", callback: null).Task.AsUniTask();
         _playerDataAssets.OnNext(players.ToList());
     }
-    public async UniTask LoadEnemyDataAssetsAsync(string label)
+    public async UniTask LoadEnemyDataAssetsAsync()
     {
-        IList<EnemyDataAsset> enemys = await Addressables.LoadAssetsAsync<EnemyDataAsset>(label, callback: null).Task.AsUniTask();
+        IList<EnemyDataAsset> enemys = await Addressables.LoadAssetsAsync<EnemyDataAsset>("Enemy", callback: null).Task.AsUniTask();
         _enemyDataAssets.OnNext(enemys.ToList());
     }
-    public async UniTask InitializeAsync(string label)
+    public async UniTask InitializeAsync()
     {
         await UniTask.WhenAll(
             LoadPlayerDataAssetsAsync(),
-            LoadEnemyDataAssetsAsync(label)
+            LoadEnemyDataAssetsAsync()
         );
     }
 }

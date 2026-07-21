@@ -17,7 +17,7 @@ public class EditInitializer
     public async Task Initialize()
     {
         // ここにバトル開始前の初期化処理を書く
-        await _characterDatabase.InitializeAsync("Enemy");
+        await _characterDatabase.InitializeAsync();
         await _editMemberManager.EditInitialize(_characterDatabase);
     }
 }
