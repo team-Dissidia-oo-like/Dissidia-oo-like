@@ -6,7 +6,7 @@ using UnityEngine;
 
 public class CharacterDataAsset : ScriptableObject
 {
-    [SerializeField, ReadOnly] string id;
+    [ReadOnly] string id;
     public string Id => id;
     public string Name; 
     public int HP;
@@ -15,6 +15,8 @@ public class CharacterDataAsset : ScriptableObject
     public float Speed;
     public Dictionary<AttributeType, float> AttributeResistance = new Dictionary<AttributeType, float>();
     public Dictionary<AttackType, float> AttackTypeResistance = new Dictionary<AttackType, float>();
+
+    public Sprite Icon;
     private void OnValidate()
     {
         if (string.IsNullOrEmpty(id))

@@ -14,6 +14,7 @@
   <Project Path="Tests.csproj" />
   <Project Path="UniTask.Editor.csproj" />
   <Project Path="R3.Unity.XRInteractionToolkit.csproj" />
+  <Project Path="Assembly-CSharp.csproj" />
   <Project Path="UniTask.Addressables.csproj" />
   <Project Path="UniTask.DOTween.csproj" />
 </Solution>
