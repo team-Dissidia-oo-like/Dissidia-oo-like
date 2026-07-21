@@ -16,9 +16,4 @@ public class BattleInitializer
         _turnManager = turnManager;
         _turnViewModel = turnViewModel;
     }
-
-    public async Task Initialize()
-    {
-        
-    }
 }
