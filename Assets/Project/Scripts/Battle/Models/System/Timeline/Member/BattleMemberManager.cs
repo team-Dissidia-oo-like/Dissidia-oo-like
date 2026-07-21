@@ -5,7 +5,7 @@ using R3;
 using UnityEngine;
 using VContainer;
 
-public class MemberManager
+public class BattleMemberManager
 {
     List<PlayerDataAsset> _players = new List<PlayerDataAsset>();
     List<PlayerDataAsset> _playerDatabase = new List<PlayerDataAsset>();
