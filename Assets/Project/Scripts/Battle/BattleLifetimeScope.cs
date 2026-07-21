@@ -6,7 +6,6 @@ public class BattleLifetimeScope : LifetimeScope
     protected override void Configure(IContainerBuilder builder)
     {
         // --- 1. Models ---
-        builder.Register<CharacterDatabase>(Lifetime.Singleton);
         builder.Register<BattleMemberManager>(Lifetime.Singleton);
         builder.Register<TurnManager>(Lifetime.Singleton);
 
