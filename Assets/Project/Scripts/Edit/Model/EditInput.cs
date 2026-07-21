@@ -1,13 +1,18 @@
 using UnityEngine.InputSystem;
 using UnityEngine;
-using System;
 using R3;
 using System.Collections.Generic;
 
 public class EditInput
 {
     PlayerInputActions _inputActions;
-    readonly ReactiveProperty<Dictionary<Vector, bool>> _moveValue = new();
+    readonly ReactiveProperty<Dictionary<Vector, bool>> _moveValue = new(new Dictionary<Vector, bool>
+    {
+        {Vector.Up, false},
+        {Vector.Down, false},
+        {Vector.Left, false},
+        {Vector.Right, false}
+    });
     public ReadOnlyReactiveProperty<Dictionary<Vector, bool>> MoveValue => _moveValue;
     private readonly Subject<Unit> _onFire = new();
     public Observable<Unit> OnFireEvent => _onFire;
@@ -35,23 +40,16 @@ public class EditInput
 
     private void OnMove(InputAction.CallbackContext context)
     {
-        // 入力されたVector2の値を保持する
         var axis = context.ReadValue<Vector2>();
-        if(axis.x > 0) _moveValue.Value[Vector.Right] = true;
-        else if(axis.x < 0) _moveValue.Value[Vector.Left] = true;
-        else if(axis.x == 0)
-        {
-            _moveValue.Value[Vector.Right] = false;
-            _moveValue.Value[Vector.Left] = false;
-        }
-        
-        if(axis.y > 0) _moveValue.Value[Vector.Up] = true;
-        else if(axis.y < 0) _moveValue.Value[Vector.Down] = true;
-        else if(axis.y == 0)
-        {
-            _moveValue.Value[Vector.Up] = false;
-            _moveValue.Value[Vector.Down] = false;
-        }
+        var dict = _moveValue.Value;
+
+        dict[Vector.Right] = axis.x > 0;
+        dict[Vector.Left]  = axis.x < 0;
+        dict[Vector.Up]    = axis.y > 0;
+        dict[Vector.Down]  = axis.y < 0;
+
+        // 辞書の中身を書き換えたことを R3 に通知する
+        _moveValue.ForceNotify();
     }
 
     private void OnFire(InputAction.CallbackContext context)
@@ -62,16 +60,30 @@ public class EditInput
 
     // Modelが破棄される際のクリーンアップ処理
     public void Dispose()
+{
+    if (_inputActions != null)
     {
-        if (_inputActions != null)
+        _inputActions.Disable();
+        _inputActions.Edit.Move.performed -= OnMove;
+        _inputActions.Edit.Move.canceled -= OnMove;
+        _inputActions.Edit.Fire.performed -= OnFire;
+
+        // Edit Mode テスト等で Destroy が呼ばれるのを防ぐため、
+        // Application.isPlaying の状態で破棄方法を変えるか、Disposeの呼び出しを安全にする
+        if (Application.isPlaying)
         {
-            _inputActions.Disable();
-            _inputActions.Edit.Move.performed -= OnMove;
-            _inputActions.Edit.Move.canceled -= OnMove;
-            _inputActions.Edit.Fire.performed -= OnFire;
             _inputActions.Dispose();
         }
+        else
+        {
+            // Edit Mode 時は UnityEditor の安全な破棄ルールに任せるか、
+            // 参照を切るだけで十分な場合が多いです
+            _inputActions = null;
+        }
     }
+
+    _disposables.Dispose();
+}
 }
 public enum Vector
 {
