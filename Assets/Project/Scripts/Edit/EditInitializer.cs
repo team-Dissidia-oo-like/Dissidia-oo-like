@@ -18,5 +18,6 @@ public class EditInitializer
     {
         // ここにバトル開始前の初期化処理を書く
         await _characterDatabase.InitializeAsync("Enemy");
+        await _editMemberManager.EditInitialize(_characterDatabase);
     }
 }
