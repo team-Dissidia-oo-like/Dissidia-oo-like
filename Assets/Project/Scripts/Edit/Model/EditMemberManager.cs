@@ -18,7 +18,6 @@ public class EditMemberManager
 
     readonly ReactiveProperty<List<EnemyDataAsset>> _enemyDatabase = new();
     public ReadOnlyReactiveProperty<List<EnemyDataAsset>> EnemyDatabase => _enemyDatabase;
-    readonly CompositeDisposable _disposables = new();
 
     [Inject]
     public async UniTask EditInitialize(CharacterDatabase characterDatabase)
