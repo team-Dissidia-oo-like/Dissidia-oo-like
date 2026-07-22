@@ -3,9 +3,9 @@ using R3;
 using UnityEngine;
 using System;
 
-public class CursorSystem
+public class EditCursorSystem
 {
-    public CursorSystem(EditInput editInput, EditMenuManager editMenuManager)
+    public EditCursorSystem(EditInput editInput, EditMenuManager editMenuManager)
     {
         editInput.MoveValue.Subscribe(moveVector => OnCursorMoved(moveVector));
 
