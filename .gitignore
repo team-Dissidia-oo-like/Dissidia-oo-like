@@ -103,4 +103,4 @@ InitTestScene*.unity*
 
 Assets/SoukouMincho-Font/SoukouMincho SDF.asset
 /Packages/nuget-packages/InstalledPackages*
-Assets\Packages*
+Assets/Packages*
