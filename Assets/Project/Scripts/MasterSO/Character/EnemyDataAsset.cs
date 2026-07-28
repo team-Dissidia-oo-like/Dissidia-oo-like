@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[CreateAssetMenu(fileName = "EnemyDataAsset", menuName = "Scriptable Objects/EnemyDataAsset")]
+[CreateAssetMenu(fileName = "EnemyData", menuName = "Scriptable Objects/EnemyDataAsset")]
 public class EnemyDataAsset : CharacterDataAsset
 {
     
