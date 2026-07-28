@@ -7,7 +7,9 @@ public class EditLifetimeScope : LifetimeScope
     {
         // --- Model ---
         builder.Register<CharacterDatabase>(Lifetime.Singleton);
+        builder.Register<MissionDatabase>(Lifetime.Singleton);
         builder.Register<EditMemberManager>(Lifetime.Singleton);
+        builder.Register<MissionManager>(Lifetime.Singleton);
 
         // --- ViewModel ---
 

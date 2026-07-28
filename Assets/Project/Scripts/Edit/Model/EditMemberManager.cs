@@ -18,9 +18,13 @@ public class EditMemberManager
     public ReadOnlyReactiveProperty<List<EnemyDataAsset>> EnemyDatabase => _enemyDatabase;
 
     [Inject]
-    public async UniTask EditInitialize(CharacterDatabase characterDatabase)
+    public async UniTask EditMemberInitialize(CharacterDatabase characterDatabase)
     {
         _playerDatabase.Value = await characterDatabase.PlayerDataAsset.FirstAsync();
-        _enemyDatabase.Value = await characterDatabase.EnemyDataAsset.FirstAsync();
+    }
+
+    public async UniTask SetEnemiesAsync(CharacterDatabase characterDatabase, string key)
+    {
+        _enemyDatabase.Value = await characterDatabase.LoadMissionEnemyDataAssetsAsync(key);
     }
 }
