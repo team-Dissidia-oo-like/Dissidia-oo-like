@@ -2,10 +2,14 @@ using UnityEngine;
 using R3;
 using System.Collections.Generic;
 using UnityEditor;
+using System;
 
 public class EditMenuManager
 {
-    public EditMenuManager(EditCursorSystem editCursorSystem, MissionManager missionManager, EditMemberManager editMemberManager)
+    public EditMenuManager(
+        EditCursorSystem editCursorSystem,
+        MissionManager missionManager,
+        EditMemberManager editMemberManager)
     {
         editCursorSystem.CursorIndex.Subscribe(index => _currentCursorIndex = index);
         editCursorSystem.CurrentCursorType.Subscribe(type => _cursorType = type);
@@ -13,6 +17,8 @@ public class EditMenuManager
         editMemberManager.PlayerDatabase.Subscribe(playerDataAssets => SetCharacterSelectElements(playerDataAssets));
 
         missionManager.Missions.Subscribe(missions => SetMissionSelectElements(missions));
+
+        InitializeDifficulty();
     }
     int _currentCursorIndex;
     CursorType _cursorType;
@@ -32,6 +38,20 @@ public class EditMenuManager
             menuElements.Value.missionSelectElements.Add(new MissionSelectElement(missionDataAsset));
         }
         _menuElements.Value = menuElements.Value;
+    }
+    void InitializeDifficulty()
+    {
+        var menuElements = _menuElements;
+        menuElements.Value.difficultySelectElements = new List<DifficultySelectElement>();
+        foreach(Difficulty difficulty in (Difficulty[])Enum.GetValues(typeof(Difficulty)))
+        {
+            menuElements.Value.difficultySelectElements.Add(new DifficultySelectElement(difficulty));
+        }
+        _menuElements.Value = menuElements.Value;
+    }
+    void SetHomeElements()
+    {
+        
     }
     void SetCharacterSelectElements(List<PlayerDataAsset> playerDataAssets)
     {
