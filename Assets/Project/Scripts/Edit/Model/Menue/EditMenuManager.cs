@@ -42,7 +42,7 @@ public class EditMenuManager
 
         foreach(MissionDataAsset missionDataAsset in missionDataAssets)
         {
-            menuElements.Value.missionSelectElements.Add(new MissionSelectElement(missionDataAsset));
+            menuElements.Value.missionSelectElements.Add(new MissionSelectElement(missionDataAsset, EditMenuElementType.MissionFrame));
         }
         _menuElements.Value = menuElements.Value;
     }
