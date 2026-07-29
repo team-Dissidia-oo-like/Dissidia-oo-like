@@ -11,7 +11,7 @@ public enum EditMenuElementType
     MissionFrame,
     MissionDifficulty,
     CharacterFream,
-    CharacterIcon,
+    Character,
     EnemyFream,
     EnemyInformation,
     Submit,
