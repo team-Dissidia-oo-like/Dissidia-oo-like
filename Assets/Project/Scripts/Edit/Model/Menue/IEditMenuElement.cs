@@ -1,8 +1,10 @@
+using R3;
 using UnityEngine;
 
 public interface IEditMenuElement
 {
-    public void Confirmed();
+    EditMenuElementType editMenuElementType {get;}
+    void Confirmed();
 }
 public enum EditMenuElementType
 {
