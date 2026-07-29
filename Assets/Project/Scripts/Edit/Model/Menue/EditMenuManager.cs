@@ -27,31 +27,34 @@ public class EditMenuManager
 
         //--- 以下は各要素でConfirmedされたときの処理 ---
 
-        missionSelectElement.OnConfirmedFromMissionSelect.Subscribe(missionData => 
+        missionSelectElement.OnConfirmedFromMissionSelect.Subscribe(missionSelect => 
         {
-            _currentMission = missionData;
-            ChangeMenuType(MenuType.DifficultySelect, 1, _menuElements.CurrentValue.difficultySelectElements.Count);
+            _currentMission = missionSelect._missionData;
+            ChangeMenuType(MenuType.DifficultySelect);
         });
 
         difficultySelectElement.OnConfirmedFromDifficulty.Subscribe(comfirmedDifficulty => 
         {
-            InitializeHome(_currentMission.DifficultyEnemyPairs, comfirmedDifficulty);
-            // Backを押した場合の分岐をここに書く
-            // そのために、各ElementのSubjectの型を見直す
-            ChangeMenuType(MenuType.Home, 1, _menuElements.CurrentValue.homeElements.Count);
+            InitializeHome(_currentMission.DifficultyEnemyPairs, comfirmedDifficulty._difficulty);
+
+            if(comfirmedDifficulty._editMenuElementType == EditMenuElementType.Back) ChangeMenuType(MenuType.MissionSelect);
+            else ChangeMenuType(MenuType.Home); 
         });
 
         homeElement.OnConfirmedFromHome.Subscribe(confirmedHomeElement =>
         {
-            switch (confirmedHomeElement.Item1)
+            switch (confirmedHomeElement._editMenuElementType)
             {
                 case EditMenuElementType.Back:
+                    ChangeMenuType(MenuType.MissionSelect);
                 break;
 
                 case EditMenuElementType.CharacterFream:
+                    ChangeMenuType(MenuType.CharacterSelect);
                 break;
 
                 case EditMenuElementType.EnemyFream:
+                    ChangeMenuType(MenuType.EnemyInformation);
                 break;
 
                 case EditMenuElementType.Submit:
@@ -69,7 +72,39 @@ public class EditMenuManager
     MissionDataAsset _currentMission;
     readonly ReactiveProperty<CursorSetupData> _setupData = new();
     public ReadOnlyReactiveProperty<CursorSetupData> SetupData => _setupData;
-    void ChangeMenuType(MenuType menuType, int initialIndex, int maxIndex) => _setupData.Value = new CursorSetupData(menuType, initialIndex, maxIndex);
+    void ChangeMenuType(MenuType menuType)
+    {
+        int initialIndex = 1, maxIndex = -1;
+        switch (menuType)
+        {
+            case MenuType.MissionSelect:
+                initialIndex = 0;
+                maxIndex = _menuElements.CurrentValue.missionSelectElements.Count;
+            break;
+
+            case MenuType.DifficultySelect:
+                maxIndex = _menuElements.CurrentValue.difficultySelectElements.Count;
+            break;
+
+            case MenuType.Home:
+                maxIndex = _menuElements.CurrentValue.homeElements.Count;
+            break;
+
+            case MenuType.CharacterSelect:
+                maxIndex = _menuElements.CurrentValue.characterSelectElements.Count;
+            break;
+
+            case MenuType.EnemyInformation:
+                maxIndex = _menuElements.CurrentValue.enemyInformationElements.Count;
+            break;
+
+            default:
+                if(maxIndex < 0) Debug.LogError($"maxIndex が {maxIndex} です");
+                else Debug.LogError("存在しないMenuTypeを引きました");
+            break;
+        }
+        _setupData.Value = new CursorSetupData(menuType, initialIndex, maxIndex);
+    }
 
     readonly ReactiveProperty<MenuElements> _menuElements = new ();
     public ReadOnlyReactiveProperty<MenuElements> MenuElements => _menuElements;
@@ -87,7 +122,7 @@ public class EditMenuManager
 
         //MissionSelectの要素が確定したら、その要素に合わせたコンテキストをCursorSystemに渡す。
         //メソッドではChangeと言っているが、ここで呼んでいる時だけはイニシャライズに近いことをやっている。
-        ChangeMenuType(MenuType.MissionSelect, 0, _menuElements.CurrentValue.missionSelectElements.Count);
+        ChangeMenuType(MenuType.MissionSelect);
     }
     void InitializeDifficulty()
     {
