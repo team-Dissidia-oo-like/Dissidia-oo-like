@@ -21,8 +21,8 @@ public class EditCursorSystem
 
         });
     }
-    readonly ReactiveProperty<CursorType> _currentCursorType = new();
-    public ReadOnlyReactiveProperty<CursorType> CurrentCursorType => _currentCursorType;
+    readonly ReactiveProperty<MenuType> _currentCursorType = new();
+    public ReadOnlyReactiveProperty<MenuType> CurrentCursorType => _currentCursorType;
 
     readonly ReactiveProperty<int> _cursorIndex = new(0);
     public ReadOnlyReactiveProperty<int> CursorIndex => _cursorIndex;
@@ -34,14 +34,14 @@ public class EditCursorSystem
         int i = 0;
         switch (_currentCursorType.Value)
         {
-            case CursorType.MissionSelect:
+            case MenuType.MissionSelect:
                 if(moveVector[Vector.Right]) i++;
                 else if(moveVector[Vector.Left]) i--;
 
                 _cursorIndex.Value = Math.Clamp(_cursorIndex.Value + i, 0, _maxIndex);
             break;
 
-            case CursorType.Home:
+            case MenuType.Home:
                 if(moveVector[Vector.Up] || moveVector[Vector.Left]) i--;
                 else if(moveVector[Vector.Down] || moveVector[Vector.Right]) i++;
 
@@ -61,21 +61,13 @@ public class EditCursorSystem
         SetMaxIndex(cursorSetupData.MaxIndex);    
     }
 }
-public enum CursorType
-{
-    MissionSelect,
-    DifficultySelect,
-    Home,
-    CharacterSelect,
-    EnemyInformation
-}
 public readonly struct CursorSetupData
 {
-    public CursorType MenuType { get; }
+    public MenuType MenuType { get; }
     public int InitialIndex { get; }
     public int MaxIndex { get; }
 
-    public CursorSetupData(CursorType menuType, int initialIndex, int maxIndex)
+    public CursorSetupData(MenuType menuType, int initialIndex, int maxIndex)
     {
         MenuType = menuType;
         InitialIndex = initialIndex;

@@ -31,11 +31,11 @@ public class EditMenuManager
         InitializeDifficulty();
     }
     int _currentCursorIndex;
-    CursorType _cursorType;
+    MenuType _cursorType;
     MissionDataAsset _currentMission;
     readonly ReactiveProperty<CursorSetupData> _setupData = new();
     public ReadOnlyReactiveProperty<CursorSetupData> SetupData => _setupData;
-    void ChangeCursorpuData(CursorType menuType, int initialIndex, int maxIndex) => _setupData.Value = new CursorSetupData(menuType, initialIndex, maxIndex);
+    void ChangeMenuType(MenuType menuType, int initialIndex, int maxIndex) => _setupData.Value = new CursorSetupData(menuType, initialIndex, maxIndex);
 
     readonly ReactiveProperty<MenuElements> _menuElements = new ();
     public ReadOnlyReactiveProperty<MenuElements> MenuElements => _menuElements;
@@ -53,7 +53,7 @@ public class EditMenuManager
 
         //MissionSelectの要素が確定したら、その要素に合わせたコンテキストをCursorSystemに渡す。
         //メソッドではChangeと言っているが、ここで呼んでいる時だけはイニシャライズに近いことをやっている。
-        ChangeCursorpuData(CursorType.MissionSelect, 0, _menuElements.CurrentValue.missionSelectElements.Count);
+        ChangeMenuType(MenuType.MissionSelect, 0, _menuElements.CurrentValue.missionSelectElements.Count);
     }
     void InitializeDifficulty()
     {
@@ -99,4 +99,12 @@ public class MenuElements
     public List<HomeElement> homeElements;
     public List<CharacterSelectElement> characterSelectElements;
     public List<EnemyInformationElement> enemyInformationElements;
+}
+public enum MenuType
+{
+    MissionSelect,
+    DifficultySelect,
+    Home,
+    CharacterSelect,
+    EnemyInformation
 }
