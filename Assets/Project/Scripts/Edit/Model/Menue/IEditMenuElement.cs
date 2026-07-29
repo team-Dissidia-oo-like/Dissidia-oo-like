@@ -3,7 +3,7 @@ using UnityEngine;
 
 public interface IEditMenuElement
 {
-    EditMenuElementType editMenuElementType {get;}
+    EditMenuElementType _editMenuElementType {get;}
     void Confirmed();
 }
 public enum EditMenuElementType
