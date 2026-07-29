@@ -3,6 +3,7 @@ using R3;
 using System.Collections.Generic;
 using UnityEditor;
 using System;
+using System.Linq;
 
 public class EditMenuManager
 {
@@ -64,9 +65,27 @@ public class EditMenuManager
         }
         _menuElements.Value = menuElements.Value;
     }
-    void InitializeHome(List<DifficultyEnemyPair> difficultyEnemyPair, Difficulty difficulty)
+    void InitializeHome(List<DifficultyEnemyPair> difficultyEnemyPairs, Difficulty difficulty)
     {
-        
+        var menuElements = _menuElements;
+        var difficultyEnemyPair = difficultyEnemyPairs.FirstOrDefault(dep => dep.difficulty == difficulty);
+
+        menuElements.Value.homeElements = new List<HomeElement>
+        {
+            new HomeElement(EditMenuElementType.Back),
+
+            new HomeElement(EditMenuElementType.CharacterFream),
+            new HomeElement(EditMenuElementType.CharacterFream),
+            new HomeElement(EditMenuElementType.CharacterFream)
+        };
+
+        foreach(EnemyDataAsset enemyDataAsset in difficultyEnemyPair.enemies)
+        {
+            menuElements.Value.homeElements.Add(new HomeElement(EditMenuElementType.EnemyFream, enemyDataAsset));
+        }
+        menuElements.Value.homeElements.Add(new HomeElement(EditMenuElementType.Submit));
+
+        _menuElements.Value = menuElements.Value;
     }
     void InitializeCharacterSelect(List<PlayerDataAsset> playerDataAssets)
     {
