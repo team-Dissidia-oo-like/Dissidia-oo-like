@@ -13,7 +13,8 @@ public class EditMenuManager
         EditMemberManager editMemberManager,
         
         MissionSelectElement missionSelectElement,
-        DifficultySelectElement difficultySelectElement)
+        DifficultySelectElement difficultySelectElement,
+        HomeElement homeElement)
     {
         editCursorSystem.CursorIndex.Subscribe(index => _currentCursorIndex = index);
         editCursorSystem.CurrentCursorType.Subscribe(type => _cursorType = type);
@@ -22,13 +23,46 @@ public class EditMenuManager
 
         missionManager.Missions.Subscribe(missions => InitializeMissionSelect(missions));
 
-
-
-        missionSelectElement.OnConfirmedFromMissionSelect.Subscribe(missionData => _currentMission = missionData);
-
-        difficultySelectElement.OnConfirmedFromDifficulty.Subscribe(comfirmedDifficulty => InitializeHome(_currentMission.DifficultyEnemyPairs, comfirmedDifficulty));
-
         InitializeDifficulty();
+
+        //--- 以下は各要素でConfirmedされたときの処理 ---
+
+        missionSelectElement.OnConfirmedFromMissionSelect.Subscribe(missionData => 
+        {
+            _currentMission = missionData;
+            ChangeMenuType(MenuType.DifficultySelect, 1, _menuElements.CurrentValue.difficultySelectElements.Count);
+        });
+
+        difficultySelectElement.OnConfirmedFromDifficulty.Subscribe(comfirmedDifficulty => 
+        {
+            InitializeHome(_currentMission.DifficultyEnemyPairs, comfirmedDifficulty);
+            // Backを押した場合の分岐をここに書く
+            // そのために、各ElementのSubjectの型を見直す
+            ChangeMenuType(MenuType.Home, 1, _menuElements.CurrentValue.homeElements.Count);
+        });
+
+        homeElement.OnConfirmedFromHome.Subscribe(confirmedHomeElement =>
+        {
+            switch (confirmedHomeElement.Item1)
+            {
+                case EditMenuElementType.Back:
+                break;
+
+                case EditMenuElementType.CharacterFream:
+                break;
+
+                case EditMenuElementType.EnemyFream:
+                break;
+
+                case EditMenuElementType.Submit:
+                break;
+
+                default:
+                    Debug.LogError("存在しないEnumを引きました");
+                break;
+            }
+        });
+
     }
     int _currentCursorIndex;
     MenuType _cursorType;
