@@ -4,7 +4,7 @@ using UnityEngine;
 public class MissionSelectElement : IEditMenuElement
 {
     readonly Subject<MissionDataAsset> _onConfirmed = new();
-    public Observable<MissionDataAsset> OnConfirmedAsObservable() => _onConfirmed;
+    public Observable<MissionDataAsset> OnConfirmedFromMissionSelect => _onConfirmed;
     public MissionSelectElement(MissionDataAsset missionDataAsset, EditMenuElementType editMenuElementType)
     {
         _myMissionData = missionDataAsset;

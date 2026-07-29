@@ -11,7 +11,8 @@ public class EditMenuManager
         MissionManager missionManager,
         EditMemberManager editMemberManager,
         
-        MissionSelectElement missionSelectElement)
+        MissionSelectElement missionSelectElement,
+        DifficultySelectElement difficultySelectElement)
     {
         editCursorSystem.CursorIndex.Subscribe(index => _currentCursorIndex = index);
         editCursorSystem.CurrentCursorType.Subscribe(type => _cursorType = type);
@@ -22,7 +23,9 @@ public class EditMenuManager
 
 
 
-        missionSelectElement.OnConfirmedAsObservable().Subscribe(missionData => _currentMission = missionData);
+        missionSelectElement.OnConfirmedFromMissionSelect.Subscribe(missionData => _currentMission = missionData);
+
+        difficultySelectElement.OnConfirmedFromDifficulty.Subscribe(comfirmedDifficulty => InitializeHome(_currentMission.DifficultyEnemyPairs, comfirmedDifficulty));
 
         InitializeDifficulty();
     }
@@ -31,6 +34,7 @@ public class EditMenuManager
     MissionDataAsset _currentMission;
     readonly ReactiveProperty<CursorSetupData> _setupData = new();
     public ReadOnlyReactiveProperty<CursorSetupData> SetupData => _setupData;
+    void ChangeCursorpuData(CursorType menuType, int initialIndex, int maxIndex) => _setupData.Value = new CursorSetupData(menuType, initialIndex, maxIndex);
 
     readonly ReactiveProperty<MenuElements> _menuElements = new ();
     public ReadOnlyReactiveProperty<MenuElements> MenuElements => _menuElements;
@@ -45,18 +49,22 @@ public class EditMenuManager
             menuElements.Value.missionSelectElements.Add(new MissionSelectElement(missionDataAsset, EditMenuElementType.MissionFrame));
         }
         _menuElements.Value = menuElements.Value;
+
+        //MissionSelectの要素が確定したら、その要素に合わせたコンテキストをCursorSystemに渡す。
+        //メソッドではChangeと言っているが、ここで呼んでいる時だけはイニシャライズに近いことをやっている。
+        ChangeCursorpuData(CursorType.MissionSelect, 0, _menuElements.CurrentValue.missionSelectElements.Count);
     }
     void InitializeDifficulty()
     {
         var menuElements = _menuElements;
-        menuElements.Value.difficultySelectElements = new List<DifficultySelectElement>();
+        menuElements.Value.difficultySelectElements = new List<DifficultySelectElement> { new DifficultySelectElement(Difficulty.None, EditMenuElementType.Back) };
         foreach(Difficulty difficulty in (Difficulty[])Enum.GetValues(typeof(Difficulty)))
         {
-            menuElements.Value.difficultySelectElements.Add(new DifficultySelectElement(difficulty));
+            menuElements.Value.difficultySelectElements.Add(new DifficultySelectElement(difficulty, EditMenuElementType.MissionDifficulty));
         }
         _menuElements.Value = menuElements.Value;
     }
-    void InitializeHome()
+    void InitializeHome(List<DifficultyEnemyPair> difficultyEnemyPair, Difficulty difficulty)
     {
         
     }
