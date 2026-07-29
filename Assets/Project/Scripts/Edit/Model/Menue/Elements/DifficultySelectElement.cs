@@ -3,14 +3,14 @@ using UnityEngine;
 
 public class DifficultySelectElement : IEditMenuElement
 {
-    readonly Subject<Difficulty> _onConfirmed = new();
-    public Observable<Difficulty> OnConfirmedFromDifficulty => _onConfirmed;
+    readonly Subject<DifficultySelectElement> _onConfirmed = new();
+    public Observable<DifficultySelectElement> OnConfirmedFromDifficulty => _onConfirmed;
     public DifficultySelectElement(Difficulty difficulty, EditMenuElementType editMenuElementType)
     {
         _difficulty = difficulty;
         _editMenuElementType = editMenuElementType;
     }
-    Difficulty _difficulty;
+    public Difficulty _difficulty {get;}
     public EditMenuElementType _editMenuElementType {get;}
-    public void Confirmed() => _onConfirmed.OnNext(_difficulty);
+    public void Confirmed() => _onConfirmed.OnNext(this);
 }

@@ -4,8 +4,8 @@ using UnityEngine;
 
 public class HomeElement : IEditMenuElement
 {
-    readonly Subject<(EditMenuElementType, EnemyDataAsset)> _onConfirmed = new();
-    public Observable<(EditMenuElementType, EnemyDataAsset)> OnConfirmedFromHome => _onConfirmed;
+    readonly Subject<HomeElement> _onConfirmed = new();
+    public Observable<HomeElement> OnConfirmedFromHome => _onConfirmed;
     public HomeElement(EditMenuElementType editMenuElementType, EnemyDataAsset enemyDataAssets = null)
     {
         _editMenuElementType = editMenuElementType;
@@ -18,6 +18,6 @@ public class HomeElement : IEditMenuElement
     public EnemyDataAsset _enemyDataAssets = null;
     public void Confirmed()
     {
-        _onConfirmed.OnNext((_editMenuElementType, _enemyDataAssets));
+        _onConfirmed.OnNext(this);
     }
 }

@@ -3,19 +3,18 @@ using UnityEngine;
 
 public class MissionSelectElement : IEditMenuElement
 {
-    readonly Subject<MissionDataAsset> _onConfirmed = new();
-    public Observable<MissionDataAsset> OnConfirmedFromMissionSelect => _onConfirmed;
+    readonly Subject<MissionSelectElement> _onConfirmed = new();
+    public Observable<MissionSelectElement> OnConfirmedFromMissionSelect => _onConfirmed;
     public MissionSelectElement(MissionDataAsset missionDataAsset, EditMenuElementType editMenuElementType)
     {
-        _myMissionData = missionDataAsset;
+        _missionData = missionDataAsset;
         _editMenuElementType = editMenuElementType;
     }
-    MissionDataAsset _myMissionData;
-
+    public MissionDataAsset _missionData {get;}
     public EditMenuElementType _editMenuElementType {get;}
     public void Confirmed()
     {
-        _onConfirmed.OnNext(_myMissionData);
+        _onConfirmed.OnNext(this);
     }
 
     
