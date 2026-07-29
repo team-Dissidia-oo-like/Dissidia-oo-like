@@ -20,6 +20,7 @@ public class MissionDataAsset : ScriptableObject
 }
 public enum Difficulty
 {
+    None,
     Normal,
     Hard
 }
