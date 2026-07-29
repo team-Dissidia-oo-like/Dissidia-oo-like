@@ -24,30 +24,25 @@ public class EditMenuManager
 
     void SetMissionSelectElements(List<MissionDataAsset> missionDataAssets)
     {
-        //ここは後で描き変える
-        //そもそもStructで定義したのが間違いだったため
-        var currentElements = _menuElements.Value;
+        var menuElements = _menuElements;
+        menuElements.Value.missionSelectElements = new List<MissionSelectElement>();
 
-        var newMissionElements = new List<MissionSelectElement>();
-        foreach (var missionDataAsset in missionDataAssets)
+        foreach(MissionDataAsset missionDataAsset in missionDataAssets)
         {
-            newMissionElements.Add(new MissionSelectElement(missionDataAsset));
+            menuElements.Value.missionSelectElements.Add(new MissionSelectElement(missionDataAsset));
         }
-        
-        currentElements._missionSelectElements = newMissionElements;
-
-        _menuElements.Value = currentElements;
+        _menuElements.Value = menuElements.Value;
     }
     void SetCharacterSelectElements(List<PlayerDataAsset> playerDataAssets)
     {
         
     }
 }
-public struct MenuElements
+public class MenuElements
 {
-    public List<MissionSelectElement> _missionSelectElements;
-    public List<DifficultySelectElement> _difficultySelectElements;
-    public List<HomeElement> _homeElements;
-    public List<CharacterSelectElement> _characterSelectElements;
-    public List<EnemyInformationElement> _enemyInformationElements;
+    public List<MissionSelectElement> missionSelectElements;
+    public List<DifficultySelectElement> difficultySelectElements;
+    public List<HomeElement> homeElements;
+    public List<CharacterSelectElement> characterSelectElements;
+    public List<EnemyInformationElement> enemyInformationElements;
 }
