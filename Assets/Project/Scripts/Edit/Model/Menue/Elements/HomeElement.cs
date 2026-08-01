@@ -6,9 +6,11 @@ public class HomeElement : IEditMenuElement
 {
     readonly Subject<HomeElement> _onConfirmed = new();
     public Observable<HomeElement> OnConfirmedFromHome => _onConfirmed;
-    public HomeElement(EditMenuElementType editMenuElementType, EnemyDataAsset enemyDataAssets = null)
+    public HomeElement(EditMenuElementType editMenuElementType, int index, EnemyDataAsset enemyDataAssets = null)
     {
         _editMenuElementType = editMenuElementType;
+        _instanceIndex = index;
+        _menuType = MenuType.Home;
         if(enemyDataAssets != null)
         {
             _enemyDataAssets = enemyDataAssets;
@@ -16,6 +18,8 @@ public class HomeElement : IEditMenuElement
     }
     public EditMenuElementType _editMenuElementType {get;}
     public EnemyDataAsset _enemyDataAssets = null;
+    public MenuType _menuType {get;}
+    public int _instanceIndex {get;}
     public void Confirmed()
     {
         _onConfirmed.OnNext(this);
