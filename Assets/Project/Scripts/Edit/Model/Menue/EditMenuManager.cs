@@ -175,9 +175,9 @@ public class EditMenuManager
         {
             new HomeElement(editMenuElementType: EditMenuElementType.Back, index: 0),
 
-            new HomeElement(EditMenuElementType.CharacterFream, index: 1),
-            new HomeElement(EditMenuElementType.CharacterFream, index: 2),
-            new HomeElement(EditMenuElementType.CharacterFream, index: 3)
+            new HomeElement(editMenuElementType: EditMenuElementType.CharacterFream, index: 1),
+            new HomeElement(editMenuElementType: EditMenuElementType.CharacterFream, index: 2),
+            new HomeElement(editMenuElementType: EditMenuElementType.CharacterFream, index: 3)
         };
 
         int i = 4;
@@ -198,7 +198,7 @@ public class EditMenuManager
         
     }
 }
-public class MenuElements
+public class MenuElements//後でやる：Editをクラス名の最初に付ける
 {
     public List<MissionSelectElement> missionSelectElements;
     public List<DifficultySelectElement> difficultySelectElements;
