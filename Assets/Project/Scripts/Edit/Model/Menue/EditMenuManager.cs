@@ -71,6 +71,7 @@ public class EditMenuManager
                 break;
 
                 case EditMenuElementType.Submit:
+                    _submited.OnNext(editMemberManager.Players.CurrentValue);
                 break;
 
                 default:
@@ -117,6 +118,8 @@ public class EditMenuManager
     public ReadOnlyReactiveProperty<List<PlayerDataAsset>> SelectedPlayers => _selectedPlayers;
     readonly ReactiveProperty<bool> _isSelectedInformation = new(false);
     public ReadOnlyReactiveProperty<bool> IsSelectedInformation => _isSelectedInformation;
+    readonly Subject<List<PlayerDataPositionPair>> _submited = new();
+    public Observable<List<PlayerDataPositionPair>> Submited => _submited;
     void ChangeMenuType(EditMenuType menuType, int initialIndex = 1)
     {
         int maxIndex;
