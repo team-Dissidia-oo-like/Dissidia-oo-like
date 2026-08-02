@@ -199,7 +199,19 @@ public class EditMenuManager
     }
     void InitializeCharacterSelect(List<PlayerDataAsset> playerDataAssets)
     {
+        int i = 0;
+        _menuElements.Value.characterSelectElements = new List<CharacterSelectElement>
+        {new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, editMenuType: EditMenuType.CharacterSelect, index: i)};
+
+        foreach(PlayerDataAsset playerDataAsset in playerDataAssets)
+        {
+            i++;
+            _menuElements.Value.characterSelectElements.Add(
+                new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, editMenuType: EditMenuType.CharacterSelect, index: i, playerDataAsset: playerDataAsset)
+            );
+        }
         
+        _menuElements.ForceNotify();
     }
     void SetPlayer(PlayerDataAsset playerDataAsset, int index)
     {
