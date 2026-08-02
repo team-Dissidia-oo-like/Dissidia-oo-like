@@ -197,13 +197,13 @@ public class EditMenuManager
         
     }
 }
-public class EditMenuElements//後でやる：Editをクラス名の最初に付ける
+public class EditMenuElements
 {
-    public List<MissionSelectElement> missionSelectElements;
-    public List<DifficultySelectElement> difficultySelectElements;
-    public List<HomeElement> homeElements;
-    public List<CharacterSelectElement> characterSelectElements;
-    public List<EnemyInformationElement> enemyInformationElements;
+    public List<MissionSelectElement> missionSelectElements = new();
+    public List<DifficultySelectElement> difficultySelectElements = new();
+    public List<HomeElement> homeElements = new();
+    public List<CharacterSelectElement> characterSelectElements = new();
+    public List<EnemyInformationElement> enemyInformationElements = new();
 }
 public enum EditMenuType
 {
