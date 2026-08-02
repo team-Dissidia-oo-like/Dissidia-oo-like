@@ -4,10 +4,10 @@ public class CharacterSelectElement : IEditMenuElement
 {
     readonly Subject<CharacterSelectElement> _onConfirmed = new();
     public Observable<CharacterSelectElement> OnConfirmedFromCharacterSelect => _onConfirmed;
-    public CharacterSelectElement(EditMenuElementType editMenuElementType, EditMenuType editMenuType, int index, PlayerDataAsset playerDataAsset = null)
+    public CharacterSelectElement(EditMenuElementType editMenuElementType, int index, PlayerDataAsset playerDataAsset = null)
     {
         _editMenuElementType = editMenuElementType;
-        _menuType = editMenuType;
+        _menuType = EditMenuType.CharacterSelect;
         _instanceIndex = index;
         if(playerDataAsset != null) _playerData = playerDataAsset;
     }
