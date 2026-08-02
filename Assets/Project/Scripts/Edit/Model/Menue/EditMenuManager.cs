@@ -150,19 +150,20 @@ public class EditMenuManager
     }
     void InitializeDifficulty()
     {
+        
+        int i = 0;
         _menuElements.Value.difficultySelectElements = new List<DifficultySelectElement> { new DifficultySelectElement(
             difficulty: Difficulty.None,
-            index: 0,
+            index: i,
             editMenuElementType: EditMenuElementType.Back) };
-    
-        int i = 0;
+            
         foreach(Difficulty difficulty in (Difficulty[])Enum.GetValues(typeof(Difficulty)))
         {
+            i++;
             _menuElements.Value.difficultySelectElements.Add(new DifficultySelectElement(
                 difficulty: difficulty,
                 index:i,
                 editMenuElementType: EditMenuElementType.MissionDifficulty));
-            i++;
         }
         _menuElements.ForceNotify();
     }
