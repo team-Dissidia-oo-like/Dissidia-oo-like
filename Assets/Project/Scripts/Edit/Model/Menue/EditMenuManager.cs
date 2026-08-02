@@ -185,7 +185,7 @@ public class EditMenuManager
             _menuElements.Value.homeElements.Add(new HomeElement(
                 editMenuElementType: EditMenuElementType.EnemyFream,
                 index: i,
-                enemyDataAssets: enemyDataAsset));
+                enemyDataAsset: enemyDataAsset));
             i++;
         }
         _menuElements.Value.homeElements.Add(new HomeElement(editMenuElementType: EditMenuElementType.Submit, index: i));
