@@ -81,7 +81,7 @@ public class EditMenuManager
     Stack<CursorSetupData> _cache = new Stack<CursorSetupData>();
     readonly ReactiveProperty<CursorSetupData> _setupData = new();
     public ReadOnlyReactiveProperty<CursorSetupData> SetupData => _setupData;
-    readonly ReactiveProperty<EditMenuElements> _menuElements = new ();
+    readonly ReactiveProperty<EditMenuElements> _menuElements = new(new EditMenuElements());
     public ReadOnlyReactiveProperty<EditMenuElements> MenuElements => _menuElements;
     void ChangeMenuType(EditMenuType menuType, int initialIndex = 1)
     {
@@ -196,6 +196,12 @@ public class EditMenuManager
     {
         
     }
+    void SetPlayer()
+    {
+        
+    }
+
+
 }
 public class EditMenuElements
 {
