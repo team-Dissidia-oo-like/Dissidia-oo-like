@@ -78,8 +78,8 @@ public class EditMenuManager
     Stack<CursorSetupData> _cache = new Stack<CursorSetupData>();
     readonly ReactiveProperty<CursorSetupData> _setupData = new();
     public ReadOnlyReactiveProperty<CursorSetupData> SetupData => _setupData;
-    readonly ReactiveProperty<MenuElements> _menuElements = new ();
-    public ReadOnlyReactiveProperty<MenuElements> MenuElements => _menuElements;
+    readonly ReactiveProperty<EditMenuElements> _menuElements = new ();
+    public ReadOnlyReactiveProperty<EditMenuElements> MenuElements => _menuElements;
     void ChangeMenuType(MenuType menuType, int initialIndex = 1)
     {
         int maxIndex;
@@ -198,7 +198,7 @@ public class EditMenuManager
         
     }
 }
-public class MenuElements//後でやる：Editをクラス名の最初に付ける
+public class EditMenuElements//後でやる：Editをクラス名の最初に付ける
 {
     public List<MissionSelectElement> missionSelectElements;
     public List<DifficultySelectElement> difficultySelectElements;
