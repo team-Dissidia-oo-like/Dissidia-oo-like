@@ -229,16 +229,9 @@ public class EditMenuManager
     }
     void SetPlayer(PlayerDataAsset playerDataAsset, int index)
     {
-        foreach(var homeElement in _menuElements.Value.homeElements)
-        {
-            if(homeElement._instanceIndex == index)
-            {
-                homeElement._playerDataAsset = playerDataAsset;
-                _menuElements.ForceNotify();
-                return;
-            }
-        }
-        Debug.LogError($"_menuElements.Value.homeElements のなかに {index} が存在しませんでした");
+        HomeElement selectedPlayer = _menuElements.Value.homeElements.FirstOrDefault(element => element._instanceIndex == index);
+        selectedPlayer._playerDataAsset = playerDataAsset;
+        _menuElements.ForceNotify();
     }
 
 
