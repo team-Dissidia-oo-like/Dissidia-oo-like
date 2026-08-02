@@ -58,10 +58,12 @@ public class EditMenuManager
             switch (confirmedHomeElement._editMenuElementType)
             {
                 case EditMenuElementType.CharacterFream:
+                    _selectedIndex = confirmedHomeElement._instanceIndex;
                     ChangeMenuType(EditMenuType.CharacterSelect);
                 break;
 
                 case EditMenuElementType.EnemyFream:
+                    _selectedIndex = confirmedHomeElement._instanceIndex;
                     ChangeMenuType(EditMenuType.EnemyInformation);
                 break;
 
@@ -78,6 +80,7 @@ public class EditMenuManager
     int _currentCursorIndex;
     EditMenuType _cursorType;
     MissionDataAsset _currentMission;
+    int _selectedIndex;
     Stack<CursorSetupData> _cache = new Stack<CursorSetupData>();
     readonly ReactiveProperty<CursorSetupData> _setupData = new();
     public ReadOnlyReactiveProperty<CursorSetupData> SetupData => _setupData;
@@ -198,9 +201,17 @@ public class EditMenuManager
     {
         
     }
-    void SetPlayer()
+    void SetPlayer(PlayerDataAsset playerDataAsset, int index)
     {
-        
+        foreach(var homeElement in _menuElements.Value.homeElements)
+        {
+            if(homeElement._instanceIndex == index)
+            {
+                homeElement._playerDataAsset = playerDataAsset;
+                _menuElements.ForceNotify();
+                return;
+            }
+        }
     }
 
 
