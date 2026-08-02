@@ -116,8 +116,7 @@ public class EditMenuManager
             break;
 
             default:
-                if(maxIndex < 0) Debug.LogError($"maxIndex が {maxIndex} です");
-                else Debug.LogError("存在しないMenuTypeを引きました");
+                Debug.LogError("存在しないMenuTypeを引きました");
             break;
         }
         return maxIndex;        
