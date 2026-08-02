@@ -14,7 +14,8 @@ public class EditMenuManager
         
         MissionSelectElement missionSelectElement,
         DifficultySelectElement difficultySelectElement,
-        HomeElement homeElement)
+        HomeElement homeElement,
+        CharacterSelectElement characterSelectElement)
     {
         editCursorSystem.CursorIndex.Subscribe(index => _currentCursorIndex = index);
         editCursorSystem.CurrentCursorType.Subscribe(type => _cursorType = type);
@@ -74,6 +75,19 @@ public class EditMenuManager
                     Debug.LogError("存在しないEnumを引きました");
                 return;
             }
+        });
+
+        characterSelectElement.OnConfirmedFromCharacterSelect.Subscribe(confirmedCharacterSelect =>
+        {
+            if(confirmedCharacterSelect._editMenuElementType == EditMenuElementType.Back)
+            {
+                OnBack();
+                return;
+            }
+
+            Backup(confirmedCharacterSelect._menuType, confirmedCharacterSelect._instanceIndex, MaxIndex(confirmedCharacterSelect._menuType));
+
+            SetPlayer(playerDataAsset: confirmedCharacterSelect._playerData, index: _selectedIndex);
         });
 
     }
@@ -201,16 +215,16 @@ public class EditMenuManager
     {
         int i = 0;
         _menuElements.Value.characterSelectElements = new List<CharacterSelectElement>
-        {new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, editMenuType: EditMenuType.CharacterSelect, index: i)};
+        {new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, index: i)};
 
         foreach(PlayerDataAsset playerDataAsset in playerDataAssets)
         {
             i++;
             _menuElements.Value.characterSelectElements.Add(
-                new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, editMenuType: EditMenuType.CharacterSelect, index: i, playerDataAsset: playerDataAsset)
+                new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, index: i, playerDataAsset: playerDataAsset)
             );
         }
-        
+
         _menuElements.ForceNotify();
     }
     void SetPlayer(PlayerDataAsset playerDataAsset, int index)
@@ -224,6 +238,7 @@ public class EditMenuManager
                 return;
             }
         }
+        Debug.LogError($"_menuElements.Value.homeElements のなかに {index} が存在しませんでした");
     }
 
 
