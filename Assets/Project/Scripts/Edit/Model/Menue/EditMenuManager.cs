@@ -124,8 +124,7 @@ public class EditMenuManager
     }
     void OnBack()
     {
-        if(_cache.Count < 0)return;
-        _setupData.Value = _cache.Pop();
+        if(_cache.TryPop(out var result)) _setupData.Value = result;
     }
     void Backup(EditMenuType menuType, int instanceIndex, int maxIndex) => _cache.Push(new(menuType, instanceIndex, maxIndex));
     
