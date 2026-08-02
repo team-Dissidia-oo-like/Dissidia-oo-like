@@ -31,7 +31,7 @@ public class EditMenuManager
         {
             _currentMission = missionSelect._missionData;
             Backup(missionSelect._menuType, missionSelect._instanceIndex, MaxIndex(missionSelect._menuType));
-            ChangeMenuType(MenuType.DifficultySelect);
+            ChangeMenuType(EditMenuType.DifficultySelect);
         });
 
         difficultySelectElement.OnConfirmedFromDifficulty.Subscribe(comfirmedDifficulty => 
@@ -41,7 +41,7 @@ public class EditMenuManager
             {
                 SetHome(_currentMission.DifficultyEnemyPairs, comfirmedDifficulty._difficulty);
                 Backup(comfirmedDifficulty._menuType, comfirmedDifficulty._instanceIndex, MaxIndex(comfirmedDifficulty._menuType));
-                ChangeMenuType(MenuType.Home); 
+                ChangeMenuType(EditMenuType.Home); 
             }
         });
 
@@ -54,11 +54,11 @@ public class EditMenuManager
                 return;
 
                 case EditMenuElementType.CharacterFream:
-                    ChangeMenuType(MenuType.CharacterSelect);
+                    ChangeMenuType(EditMenuType.CharacterSelect);
                 break;
 
                 case EditMenuElementType.EnemyFream:
-                    ChangeMenuType(MenuType.EnemyInformation);
+                    ChangeMenuType(EditMenuType.EnemyInformation);
                 break;
 
                 case EditMenuElementType.Submit:
@@ -73,42 +73,42 @@ public class EditMenuManager
 
     }
     int _currentCursorIndex;
-    MenuType _cursorType;
+    EditMenuType _cursorType;
     MissionDataAsset _currentMission;
     Stack<CursorSetupData> _cache = new Stack<CursorSetupData>();
     readonly ReactiveProperty<CursorSetupData> _setupData = new();
     public ReadOnlyReactiveProperty<CursorSetupData> SetupData => _setupData;
     readonly ReactiveProperty<EditMenuElements> _menuElements = new ();
     public ReadOnlyReactiveProperty<EditMenuElements> MenuElements => _menuElements;
-    void ChangeMenuType(MenuType menuType, int initialIndex = 1)
+    void ChangeMenuType(EditMenuType menuType, int initialIndex = 1)
     {
         int maxIndex;
         maxIndex = MaxIndex(menuType);
 
         _setupData.Value = new CursorSetupData(menuType, initialIndex, maxIndex);
     }
-    int MaxIndex(MenuType menuType)
+    int MaxIndex(EditMenuType menuType)
     {
         int maxIndex = -1;
         switch (menuType)
         {
-            case MenuType.MissionSelect:
+            case EditMenuType.MissionSelect:
                 maxIndex = _menuElements.CurrentValue.missionSelectElements.Count;
             break;
 
-            case MenuType.DifficultySelect:
+            case EditMenuType.DifficultySelect:
                 maxIndex = _menuElements.CurrentValue.difficultySelectElements.Count;
             break;
 
-            case MenuType.Home:
+            case EditMenuType.Home:
                 maxIndex = _menuElements.CurrentValue.homeElements.Count;
             break;
 
-            case MenuType.CharacterSelect:
+            case EditMenuType.CharacterSelect:
                 maxIndex = _menuElements.CurrentValue.characterSelectElements.Count;
             break;
 
-            case MenuType.EnemyInformation:
+            case EditMenuType.EnemyInformation:
                 maxIndex = _menuElements.CurrentValue.enemyInformationElements.Count;
             break;
 
@@ -124,7 +124,7 @@ public class EditMenuManager
         if(_cache.Count < 0)return;
         _setupData.Value = _cache.Pop();
     }
-    void Backup(MenuType menuType, int instanceIndex, int maxIndex) => _cache.Push(new(menuType, instanceIndex, maxIndex));
+    void Backup(EditMenuType menuType, int instanceIndex, int maxIndex) => _cache.Push(new(menuType, instanceIndex, maxIndex));
     
 
     void InitializeMissionSelect(List<MissionDataAsset> missionDataAssets)
@@ -145,7 +145,7 @@ public class EditMenuManager
 
         //MissionSelectの要素が確定したら、その要素に合わせたコンテキストをCursorSystemに渡す。
         //メソッドではChangeと言っているが、ここで呼んでいる時だけはイニシャライズに近いことをやっている。
-        ChangeMenuType(MenuType.MissionSelect, 0);//初回だけInitialIndexを0から開始する
+        ChangeMenuType(EditMenuType.MissionSelect, 0);//初回だけInitialIndexを0から開始する
     }
     void InitializeDifficulty()
     {
@@ -206,7 +206,7 @@ public class EditMenuElements//後でやる：Editをクラス名の最初に付
     public List<CharacterSelectElement> characterSelectElements;
     public List<EnemyInformationElement> enemyInformationElements;
 }
-public enum MenuType
+public enum EditMenuType
 {
     MissionSelect,
     DifficultySelect,

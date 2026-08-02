@@ -10,11 +10,11 @@ public class MissionSelectElement : IEditMenuElement
         _missionData = missionDataAsset;
         _editMenuElementType = editMenuElementType;
         _instanceIndex = index;
-        _menuType = MenuType.MissionSelect;
+        _menuType = EditMenuType.MissionSelect;
     }
     public MissionDataAsset _missionData {get;}
     public EditMenuElementType _editMenuElementType {get;}
-    public MenuType _menuType {get;}
+    public EditMenuType _menuType {get;}
     public int _instanceIndex {get;}
     public void Confirmed()
     {

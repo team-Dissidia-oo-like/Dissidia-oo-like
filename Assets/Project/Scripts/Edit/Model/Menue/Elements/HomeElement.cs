@@ -10,7 +10,7 @@ public class HomeElement : IEditMenuElement
     {
         _editMenuElementType = editMenuElementType;
         _instanceIndex = index;
-        _menuType = MenuType.Home;
+        _menuType = EditMenuType.Home;
         if(enemyDataAssets != null)
         {
             _enemyDataAssets = enemyDataAssets;
@@ -18,7 +18,7 @@ public class HomeElement : IEditMenuElement
     }
     public EditMenuElementType _editMenuElementType {get;}
     public EnemyDataAsset _enemyDataAssets = null;
-    public MenuType _menuType {get;}
+    public EditMenuType _menuType {get;}
     public int _instanceIndex {get;}
     public void Confirmed()
     {

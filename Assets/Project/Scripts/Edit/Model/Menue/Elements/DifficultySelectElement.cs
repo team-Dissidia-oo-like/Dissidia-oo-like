@@ -10,11 +10,11 @@ public class DifficultySelectElement : IEditMenuElement
         _difficulty = difficulty;
         _editMenuElementType = editMenuElementType;
         _instanceIndex = index;
-        _menuType = MenuType.DifficultySelect;
+        _menuType = EditMenuType.DifficultySelect;
     }
     public Difficulty _difficulty {get;}
     public EditMenuElementType _editMenuElementType {get;}
-    public MenuType _menuType {get;}
+    public EditMenuType _menuType {get;}
     public int _instanceIndex {get;}
     public void Confirmed() => _onConfirmed.OnNext(this);
 }

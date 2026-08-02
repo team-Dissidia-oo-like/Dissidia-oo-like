@@ -4,7 +4,7 @@ using UnityEngine;
 public interface IEditMenuElement
 {
     EditMenuElementType _editMenuElementType {get;}
-    MenuType _menuType {get;}
+    EditMenuType _menuType {get;}
     int _instanceIndex {get;}
     void Confirmed();
 }

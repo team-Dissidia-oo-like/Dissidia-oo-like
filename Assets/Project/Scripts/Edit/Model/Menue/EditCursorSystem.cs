@@ -21,8 +21,8 @@ public class EditCursorSystem
 
         });
     }
-    readonly ReactiveProperty<MenuType> _currentCursorType = new();
-    public ReadOnlyReactiveProperty<MenuType> CurrentCursorType => _currentCursorType;
+    readonly ReactiveProperty<EditMenuType> _currentCursorType = new();
+    public ReadOnlyReactiveProperty<EditMenuType> CurrentCursorType => _currentCursorType;
 
     readonly ReactiveProperty<int> _cursorIndex = new(0);
     public ReadOnlyReactiveProperty<int> CursorIndex => _cursorIndex;
@@ -34,14 +34,14 @@ public class EditCursorSystem
         int i = 0;
         switch (_currentCursorType.Value)
         {
-            case MenuType.MissionSelect:
+            case EditMenuType.MissionSelect:
                 if(moveVector[Vector.Right]) i++;
                 else if(moveVector[Vector.Left]) i--;
 
                 _cursorIndex.Value = Math.Clamp(_cursorIndex.Value + i, 0, _maxIndex);
             break;
 
-            case MenuType.Home:
+            case EditMenuType.Home:
                 if(moveVector[Vector.Up] || moveVector[Vector.Left]) i--;
                 else if(moveVector[Vector.Down] || moveVector[Vector.Right]) i++;
 
@@ -63,11 +63,11 @@ public class EditCursorSystem
 }
 public readonly struct CursorSetupData
 {
-    public MenuType MenuType { get; }
+    public EditMenuType MenuType { get; }
     public int InitialIndex { get; }
     public int MaxIndex { get; }
 
-    public CursorSetupData(MenuType menuType, int initialIndex, int maxIndex)
+    public CursorSetupData(EditMenuType menuType, int initialIndex, int maxIndex)
     {
         MenuType = menuType;
         InitialIndex = initialIndex;
