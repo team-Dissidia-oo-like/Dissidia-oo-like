@@ -15,7 +15,8 @@ public class EditMenuManager
         MissionSelectElement missionSelectElement,
         DifficultySelectElement difficultySelectElement,
         HomeElement homeElement,
-        CharacterSelectElement characterSelectElement)
+        CharacterSelectElement characterSelectElement,
+        EnemyInformationElement enemyInformationElement)
     {
         editCursorSystem.CursorIndex.Subscribe(index => _currentCursorIndex = index);
         editCursorSystem.CurrentCursorType.Subscribe(type => _cursorType = type);
@@ -65,6 +66,7 @@ public class EditMenuManager
 
                 case EditMenuElementType.EnemyFream:
                     _selectedIndex = confirmedHomeElement._instanceIndex;
+                    InitializeEnemyInformation(confirmedHomeElement._enemyDataAsset);
                     ChangeMenuType(EditMenuType.EnemyInformation);
                 break;
 
@@ -85,9 +87,20 @@ public class EditMenuManager
                 return;
             }
 
-            Backup(confirmedCharacterSelect._menuType, confirmedCharacterSelect._instanceIndex, MaxIndex(confirmedCharacterSelect._menuType));
-
             SetPlayer(playerDataAsset: confirmedCharacterSelect._playerData, index: _selectedIndex);
+
+            OnBack();//一番深い階層なので、これ以上先に進むことはできない
+        });
+
+        enemyInformationElement.OnConfirmedFromEnemyInformation.Subscribe(confirmedEnemyInformation =>
+        {
+            if(confirmedEnemyInformation._editMenuElementType == EditMenuElementType.Back)
+            {
+                OnBack();
+                return;
+            }
+
+            _isSelectedInformation.Value = true;//EnemyInformationのCursorSystemの操作をTrueとFalseの2パターン用意する
         });
 
     }
@@ -102,6 +115,8 @@ public class EditMenuManager
     public ReadOnlyReactiveProperty<EditMenuElements> MenuElements => _menuElements;
     readonly ReactiveProperty<List<PlayerDataAsset>> _selectedPlayers = new(new List<PlayerDataAsset>(3));
     public ReadOnlyReactiveProperty<List<PlayerDataAsset>> SelectedPlayers => _selectedPlayers;
+    readonly ReactiveProperty<bool> _isSelectedInformation = new(false);
+    public ReadOnlyReactiveProperty<bool> IsSelectedInformation => _isSelectedInformation;
     void ChangeMenuType(EditMenuType menuType, int initialIndex = 1)
     {
         int maxIndex;
@@ -227,6 +242,16 @@ public class EditMenuManager
 
         _menuElements.ForceNotify();
     }
+    void InitializeEnemyInformation(EnemyDataAsset enemyDataAsset)
+    {
+        _menuElements.Value.enemyInformationElements = new List<EnemyInformationElement>
+        {
+            new EnemyInformationElement(editMenuElementType: EditMenuElementType.Back, index: 0),
+            new EnemyInformationElement(editMenuElementType: EditMenuElementType.EnemyInformation, index: 1, enemyDataAsset: enemyDataAsset)
+        };
+        _menuElements.ForceNotify();
+    }
+
     void SetPlayer(PlayerDataAsset playerDataAsset, int index)
     {
         HomeElement selectedPlayer = _menuElements.Value.homeElements.FirstOrDefault(element => element._instanceIndex == index);
