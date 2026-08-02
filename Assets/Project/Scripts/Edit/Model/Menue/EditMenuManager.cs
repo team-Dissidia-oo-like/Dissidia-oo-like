@@ -83,6 +83,8 @@ public class EditMenuManager
     public ReadOnlyReactiveProperty<CursorSetupData> SetupData => _setupData;
     readonly ReactiveProperty<EditMenuElements> _menuElements = new(new EditMenuElements());
     public ReadOnlyReactiveProperty<EditMenuElements> MenuElements => _menuElements;
+    readonly ReactiveProperty<List<PlayerDataAsset>> _selectedPlayers = new(new List<PlayerDataAsset>(3));
+    public ReadOnlyReactiveProperty<List<PlayerDataAsset>> SelectedPlayers => _selectedPlayers;
     void ChangeMenuType(EditMenuType menuType, int initialIndex = 1)
     {
         int maxIndex;
