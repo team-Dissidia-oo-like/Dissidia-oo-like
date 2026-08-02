@@ -39,7 +39,7 @@ public class EditMenuManager
             if(comfirmedDifficulty._editMenuElementType == EditMenuElementType.Back) OnBack();
             else
             {
-                SetHome(_currentMission.DifficultyEnemyPairs, comfirmedDifficulty._difficulty);
+                InitializeHome(_currentMission.DifficultyEnemyPairs, comfirmedDifficulty._difficulty);
                 Backup(comfirmedDifficulty._menuType, comfirmedDifficulty._instanceIndex, MaxIndex(comfirmedDifficulty._menuType));
                 ChangeMenuType(EditMenuType.Home); 
             }
@@ -166,7 +166,7 @@ public class EditMenuManager
         }
         _menuElements.ForceNotify();
     }
-    void SetHome(List<DifficultyEnemyPair> difficultyEnemyPairs, Difficulty difficulty)
+    void InitializeHome(List<DifficultyEnemyPair> difficultyEnemyPairs, Difficulty difficulty)
     {
         var difficultyEnemyPair = difficultyEnemyPairs.FirstOrDefault(dep => dep.difficulty == difficulty);
 
