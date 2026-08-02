@@ -47,12 +47,16 @@ public class EditMenuManager
 
         homeElement.OnConfirmedFromHome.Subscribe(confirmedHomeElement =>
         {
+            if(confirmedHomeElement._editMenuElementType == EditMenuElementType.Back)
+            {
+                OnBack();
+                return;
+            }
+
+            Backup(confirmedHomeElement._menuType, confirmedHomeElement._instanceIndex, MaxIndex(confirmedHomeElement._menuType));
+
             switch (confirmedHomeElement._editMenuElementType)
             {
-                case EditMenuElementType.Back:
-                    OnBack();
-                return;
-
                 case EditMenuElementType.CharacterFream:
                     ChangeMenuType(EditMenuType.CharacterSelect);
                 break;
@@ -68,7 +72,6 @@ public class EditMenuManager
                     Debug.LogError("存在しないEnumを引きました");
                 return;
             }
-            Backup(confirmedHomeElement._menuType, confirmedHomeElement._instanceIndex, MaxIndex(confirmedHomeElement._menuType));
         });
 
     }
