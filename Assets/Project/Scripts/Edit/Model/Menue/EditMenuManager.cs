@@ -110,16 +110,30 @@ public class EditMenuManager
     MissionDataAsset _currentMission;
     int _selectedIndex;
     Stack<CursorSetupData> _cache = new Stack<CursorSetupData>();
+
     readonly ReactiveProperty<CursorSetupData> _setupData = new();
     public ReadOnlyReactiveProperty<CursorSetupData> SetupData => _setupData;
-    readonly ReactiveProperty<EditMenuElements> _menuElements = new(new EditMenuElements());
-    public ReadOnlyReactiveProperty<EditMenuElements> MenuElements => _menuElements;
+
+    readonly ReactiveProperty<List<MissionSelectElement>> _missionSelectElements = new();
+    public ReadOnlyReactiveProperty<List<MissionSelectElement>> MissionSelectElements => _missionSelectElements;
+    readonly ReactiveProperty<List<DifficultySelectElement>> _difficultySelectElements = new();
+    public ReadOnlyReactiveProperty<List<DifficultySelectElement>> DifficultySelectElements => _difficultySelectElements;
+    readonly ReactiveProperty<List<HomeElement>> _homeElements = new();
+    public ReadOnlyReactiveProperty<List<HomeElement>> HomeElements => _homeElements;
+    readonly ReactiveProperty<List<CharacterSelectElement>> _characterSelectElements = new();
+    public ReadOnlyReactiveProperty<List<CharacterSelectElement>> CharacterSelectElements => _characterSelectElements;
+    readonly ReactiveProperty<List<EnemyInformationElement>> _enemyInformationElements = new();
+    public ReadOnlyReactiveProperty<List<EnemyInformationElement>> EnemyInformationElements => _enemyInformationElements;
+
     readonly ReactiveProperty<List<PlayerDataAsset>> _selectedPlayers = new(new List<PlayerDataAsset>(3));
     public ReadOnlyReactiveProperty<List<PlayerDataAsset>> SelectedPlayers => _selectedPlayers;
+
     readonly ReactiveProperty<bool> _isSelectedInformation = new(false);
     public ReadOnlyReactiveProperty<bool> IsSelectedInformation => _isSelectedInformation;
+
     readonly Subject<List<PlayerDataPositionPair>> _submited = new();
     public Observable<List<PlayerDataPositionPair>> Submited => _submited;
+
     void ChangeMenuType(EditMenuType menuType, int initialIndex = 1)
     {
         int maxIndex;
@@ -264,14 +278,14 @@ public class EditMenuManager
 
 
 }
-public class EditMenuElements
-{
-    public List<MissionSelectElement> missionSelectElements = new();
-    public List<DifficultySelectElement> difficultySelectElements = new();
-    public List<HomeElement> homeElements = new();
-    public List<CharacterSelectElement> characterSelectElements = new();
-    public List<EnemyInformationElement> enemyInformationElements = new();
-}
+// public class EditMenuElements
+// {
+//     public List<MissionSelectElement> missionSelectElements = new();
+//     public List<DifficultySelectElement> difficultySelectElements = new();
+//     public List<HomeElement> homeElements = new();
+//     public List<CharacterSelectElement> characterSelectElements = new();
+//     public List<EnemyInformationElement> enemyInformationElements = new();
+// }
 public enum EditMenuType
 {
     MissionSelect,
