@@ -38,7 +38,7 @@ public class EditMemberManager
 
     void SetPlayers(List<HomeElement> homeElements)
     {
-        List<HomeElement> filteredHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.CharacterFream);
+        List<HomeElement> filteredHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.CharacterFrame);
         List<PlayerDataPositionPair> playerDataPositionPairs = new List<PlayerDataPositionPair>();
         foreach(HomeElement filteredHomeElement in filteredHomeElements)
         {
@@ -48,7 +48,7 @@ public class EditMemberManager
     }
     void SetEnemies(List<HomeElement> homeElements)
     {
-        List<HomeElement> filterdHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.EnemyFream);
+        List<HomeElement> filterdHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.EnemyFrame);
         List<EnemyDataPositionPair> enemyDataPositionPairs = new List<EnemyDataPositionPair>();
         foreach(HomeElement filterdHomeElement in filterdHomeElements)
         {
