@@ -1,0 +1,32 @@
+using System;
+using System.Collections.Generic;
+using Unity.Collections;
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "MissionData", menuName = "Scriptable Objects/MissionDataAsset")]
+public class MissionDataAsset : ScriptableObject
+{
+    [ReadOnly] string id;
+    public string Id => id;
+    public string Name;
+    public List<DifficultyEnemyPair> DifficultyEnemyPairs = new();
+    private void OnValidate()
+    {
+        if (string.IsNullOrEmpty(id))
+        {
+            id = Guid.NewGuid().ToString();
+        }
+    }
+}
+public enum Difficulty
+{
+    None,
+    Normal,
+    Hard
+}
+[Serializable]
+public struct DifficultyEnemyPair
+{
+    public Difficulty difficulty;
+    public List<EnemyDataAsset> enemies;
+}

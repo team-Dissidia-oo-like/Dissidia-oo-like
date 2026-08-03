@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using R3;
+using VContainer;
+
+public class EditMemberManager
+{
+    public EditMemberManager(EditMenuManager editMenuManager)
+    {
+        editMenuManager.MenuElements.Subscribe(menuElements =>
+        {
+            SetPlayers(menuElements.homeElements);
+            SetEnemies(menuElements.homeElements);
+        });
+    }
+    readonly ReactiveProperty<List<PlayerDataPositionPair>> _players = new();
+    public ReadOnlyReactiveProperty<List<PlayerDataPositionPair>> Players => _players;
+
+    readonly ReactiveProperty<List<EnemyDataPositionPair>> _enemies = new();
+    public ReadOnlyReactiveProperty<List<EnemyDataPositionPair>> Enemies => _enemies;
+
+    readonly ReactiveProperty<List<PlayerDataAsset>> _playerDatabase = new();
+    public ReadOnlyReactiveProperty<List<PlayerDataAsset>> PlayerDatabase => _playerDatabase;
+
+    readonly ReactiveProperty<List<EnemyDataAsset>> _enemyDatabase = new();
+    public ReadOnlyReactiveProperty<List<EnemyDataAsset>> EnemyDatabase => _enemyDatabase;
+
+    [Inject]
+    public async UniTask EditMemberInitialize(CharacterDatabase characterDatabase)
+    {
+        _playerDatabase.Value = await characterDatabase.PlayerDataAsset.FirstAsync();
+    }
+
+    public async UniTask SetEnemiesAsync(CharacterDatabase characterDatabase, string key)
+    {
+        _enemyDatabase.Value = await characterDatabase.LoadMissionEnemyDataAssetsAsync(key);
+    }
+
+    void SetPlayers(List<HomeElement> homeElements)
+    {
+        List<HomeElement> filteredHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.CharacterFream);
+        List<PlayerDataPositionPair> playerDataPositionPairs = new List<PlayerDataPositionPair>();
+        foreach(HomeElement filteredHomeElement in filteredHomeElements)
+        {
+            playerDataPositionPairs.Add(new PlayerDataPositionPair(filteredHomeElement._playerDataAsset, filteredHomeElement._instanceIndex));
+        }
+        _players.Value = playerDataPositionPairs;
+    }
+    void SetEnemies(List<HomeElement> homeElements)
+    {
+        List<HomeElement> filterdHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.EnemyFream);
+        List<EnemyDataPositionPair> enemyDataPositionPairs = new List<EnemyDataPositionPair>();
+        foreach(HomeElement filterdHomeElement in filterdHomeElements)
+        {
+            enemyDataPositionPairs.Add(new EnemyDataPositionPair(filterdHomeElement._enemyDataAsset, filterdHomeElement._instanceIndex));
+        }
+        _enemies.Value = enemyDataPositionPairs;
+    }
+}
+public struct PlayerDataPositionPair
+{
+    public PlayerDataPositionPair(PlayerDataAsset playerDataAsset, int position)
+    {
+        _playerData = playerDataAsset;
+        _position = position;
+    }
+    public PlayerDataAsset _playerData;
+    public int _position;
+}
+public struct EnemyDataPositionPair
+{
+    public EnemyDataPositionPair(EnemyDataAsset enemyDataAsset, int position)
+    {
+        _enemyData = enemyDataAsset;
+        _position = position;
+    }
+    public EnemyDataAsset _enemyData;
+    public int _position;
+}
