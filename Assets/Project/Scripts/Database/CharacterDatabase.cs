@@ -5,22 +5,21 @@ using Cysharp.Threading.Tasks;
 using R3;
 using UnityEngine.AddressableAssets;
 using UnityEngine;
+using VContainer.Unity;
+using System.Threading;
 
-public class CharacterDatabase
+public class CharacterDatabase : IAsyncStartable
 {
-    readonly Subject<List<PlayerDataAsset>> _playerDataAssets = new();
-    readonly Subject<List<EnemyDataAsset>> _enemyDataAssets = new();
+    public List<PlayerDataAsset> PlayerDataAssets {get; private set;}
+    public List<EnemyDataAsset> EnemyDataAssets {get; private set;}
 
-    public Observable<List<PlayerDataAsset>> PlayerDataAsset => _playerDataAssets;
-    public Observable<List<EnemyDataAsset>> EnemyDataAsset => _enemyDataAssets;
-
-    public async UniTask LoadPlayerDataAssetsAsync()
+    public async UniTask StartAsync(CancellationToken cancellation)
     {
-        IList<PlayerDataAsset> players = await Addressables.LoadAssetsAsync<PlayerDataAsset>("Player", callback: null).Task.AsUniTask();
-        _playerDataAssets.OnNext(players.ToList());
+        var players = await Addressables.LoadAssetsAsync<PlayerDataAsset>("Player", callback: null).Task.AsUniTask();
+        PlayerDataAssets = players.ToList();
     }
 
-    public async UniTask<List<EnemyDataAsset>> LoadMissionEnemyDataAssetsAsync(string key)
+    public async UniTask<List<EnemyDataAsset>> LoadMissionEnemyDataAssetsAsync(string key)//missionとdfficultyが確定した瞬間に発火する（予定）
     {
         try
         {
