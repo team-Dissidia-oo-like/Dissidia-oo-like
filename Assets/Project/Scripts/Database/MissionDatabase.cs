@@ -1,19 +1,26 @@
-using UnityEngine;
 using R3;
 using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using UnityEngine.AddressableAssets;
-using UnityEngine.UIElements;
 using System.Linq;
+using VContainer.Unity;
+using System.Threading;
+using System;
 
-public class MissionDatabase
+public class MissionDatabase : IAsyncStartable, IDisposable
 {
-    readonly Subject<List<MissionDataAsset>> _missionDataAssets = new();
-    public Observable<List<MissionDataAsset>> MissionDataAsset => _missionDataAssets;
+    readonly ReactiveProperty<bool> _isLoadedMissions = new(false);
+    public ReadOnlyReactiveProperty<bool> IsLoadedMissions => _isLoadedMissions;
+    public List<MissionDataAsset> Missions {get; private set;}
 
-    public async UniTask LoadMissionDataAssetsAsync()
+    public async UniTask StartAsync(CancellationToken cancellation)
     {
-        IList<MissionDataAsset> missions = await Addressables.LoadAssetsAsync<MissionDataAsset>("Mission", callback: null).Task.AsUniTask();
-        _missionDataAssets.OnNext(missions.ToList());
+        var missions = await Addressables.LoadAssetsAsync<MissionDataAsset>("Mission", callback: null).Task.AsUniTask().AttachExternalCancellation(cancellation);
+        Missions = missions.ToList();
+        _isLoadedMissions.Value = true;
     }
-}
+    public void Dispose()
+    {
+        _isLoadedMissions.Dispose();
+    }
+    }

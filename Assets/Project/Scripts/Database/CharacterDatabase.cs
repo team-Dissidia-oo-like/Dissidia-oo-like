@@ -1,36 +1,57 @@
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Linq;
 using Cysharp.Threading.Tasks;
 using R3;
 using UnityEngine.AddressableAssets;
-using UnityEngine;
+using VContainer.Unity;
+using System.Threading;
+using System;
 
-public class CharacterDatabase
+public class CharacterDatabase : IAsyncStartable, IDisposable
 {
-    readonly Subject<List<PlayerDataAsset>> _playerDataAssets = new();
-    readonly Subject<List<EnemyDataAsset>> _enemyDataAssets = new();
+    readonly ReactiveProperty<bool> _isLoadedPlayers = new(false);
+    public ReadOnlyReactiveProperty<bool> IsLoadedPlayers => _isLoadedPlayers;
+    public List<PlayerDataAsset> PlayerDataAssets {get; private set;}
 
-    public Observable<List<PlayerDataAsset>> PlayerDataAsset => _playerDataAssets;
-    public Observable<List<EnemyDataAsset>> EnemyDataAsset => _enemyDataAssets;
+    readonly ReactiveProperty<bool> _isLoadedEnemies = new(false);
+    public ReadOnlyReactiveProperty<bool> IsLoadedEnemies => _isLoadedEnemies;
+    public List<EnemyDataAsset> EnemyDataAssets {get; private set;}
 
-    public async UniTask LoadPlayerDataAssetsAsync()
+    string _currentEnemyKey;
+
+    public async UniTask StartAsync(CancellationToken cancellation)
     {
-        IList<PlayerDataAsset> players = await Addressables.LoadAssetsAsync<PlayerDataAsset>("Player", callback: null).Task.AsUniTask();
-        _playerDataAssets.OnNext(players.ToList());
+        var players = await Addressables.LoadAssetsAsync<PlayerDataAsset>("Player", callback: null)
+        .Task.AsUniTask().AttachExternalCancellation(cancellation);
+
+        PlayerDataAssets = players.ToList();
+        _isLoadedPlayers.Value = true;
     }
 
-    public async UniTask<List<EnemyDataAsset>> LoadMissionEnemyDataAssetsAsync(string key)
+    public async UniTask<List<EnemyDataAsset>> LoadMissionEnemyDataAssetsAsync(string key)//missionとdfficultyが確定した瞬間に発火する（予定）
     {
+        if(_currentEnemyKey == key && EnemyDataAssets != null) return EnemyDataAssets;
+
         try
         {
-            IList<EnemyDataAsset> enemys = await Addressables.LoadAssetsAsync<EnemyDataAsset>(key, callback: null).Task.AsUniTask();
-            return enemys.ToList();
+            _isLoadedEnemies.Value = false;
+
+            IList<EnemyDataAsset> enemies = await Addressables.LoadAssetsAsync<EnemyDataAsset>(key, callback: null).Task.AsUniTask();
+            EnemyDataAssets = enemies.ToList();
+            _currentEnemyKey = key;
+            _isLoadedEnemies.Value = true;
+            return EnemyDataAssets;
         }
-        catch
+        catch (Exception ex)
         {
-            UnityEngine.Debug.LogError($"{key}というタグは存在しません");
+            UnityEngine.Debug.LogError($"{key}というタグは存在しません : {ex}");
+            _isLoadedEnemies.Value = false;
             return null;
         }
+    }
+    public void Dispose()
+    {
+        _isLoadedPlayers.Dispose();
+        _isLoadedEnemies.Dispose();
     }
 }
