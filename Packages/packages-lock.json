@@ -322,6 +322,13 @@
       "dependencies": {},
       "hash": "5401e5a7ebc4980a2b82141ffc26391a6547edd7"
     },
+    "net.tnrd.nsubstitute": {
+      "version": "https://github.com/Thundernerd/Unity3D-NSubstitute.git",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "449712b25ae237eb5da2d958dd72a5432051e192"
+    },
     "nuget-packages": {
       "version": "file:nuget-packages",
       "depth": 0,
