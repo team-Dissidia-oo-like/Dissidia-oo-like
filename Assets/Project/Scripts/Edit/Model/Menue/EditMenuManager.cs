@@ -23,7 +23,7 @@ public class EditMenuManager
 
         editMemberManager.PlayerDatabase.Subscribe(playerDataAssets => InitializeCharacterSelect(playerDataAssets));
 
-        missionManager.Missions.Subscribe(missions => InitializeMissionSelect(missions));
+       missionManager.Missions.Subscribe(missions => InitializeMissionSelect(missions));
 
         InitializeDifficulty();
 
@@ -59,12 +59,12 @@ public class EditMenuManager
 
             switch (confirmedHomeElement._editMenuElementType)
             {
-                case EditMenuElementType.CharacterFream:
+                case EditMenuElementType.CharacterFrame:
                     _selectedIndex = confirmedHomeElement._instanceIndex;
                     ChangeMenuType(EditMenuType.CharacterSelect);
                 break;
 
-                case EditMenuElementType.EnemyFream:
+                case EditMenuElementType.EnemyFrame:
                     _selectedIndex = confirmedHomeElement._instanceIndex;
                     InitializeEnemyInformation(confirmedHomeElement._enemyDataAsset);
                     ChangeMenuType(EditMenuType.EnemyInformation);
@@ -114,15 +114,15 @@ public class EditMenuManager
     readonly ReactiveProperty<CursorSetupData> _setupData = new();
     public ReadOnlyReactiveProperty<CursorSetupData> SetupData => _setupData;
 
-    readonly ReactiveProperty<List<MissionSelectElement>> _missionSelectElements = new();
+    readonly ReactiveProperty<List<MissionSelectElement>> _missionSelectElements = new(new List<MissionSelectElement>());
     public ReadOnlyReactiveProperty<List<MissionSelectElement>> MissionSelectElements => _missionSelectElements;
-    readonly ReactiveProperty<List<DifficultySelectElement>> _difficultySelectElements = new();
+    readonly ReactiveProperty<List<DifficultySelectElement>> _difficultySelectElements = new(new List<DifficultySelectElement>());
     public ReadOnlyReactiveProperty<List<DifficultySelectElement>> DifficultySelectElements => _difficultySelectElements;
-    readonly ReactiveProperty<List<HomeElement>> _homeElements = new();
+    readonly ReactiveProperty<List<HomeElement>> _homeElements = new(new List<HomeElement>());
     public ReadOnlyReactiveProperty<List<HomeElement>> HomeElements => _homeElements;
-    readonly ReactiveProperty<List<CharacterSelectElement>> _characterSelectElements = new();
+    readonly ReactiveProperty<List<CharacterSelectElement>> _characterSelectElements = new(new List<CharacterSelectElement>());
     public ReadOnlyReactiveProperty<List<CharacterSelectElement>> CharacterSelectElements => _characterSelectElements;
-    readonly ReactiveProperty<List<EnemyInformationElement>> _enemyInformationElements = new();
+    readonly ReactiveProperty<List<EnemyInformationElement>> _enemyInformationElements = new(new List<EnemyInformationElement>());
     public ReadOnlyReactiveProperty<List<EnemyInformationElement>> EnemyInformationElements => _enemyInformationElements;
 
     readonly ReactiveProperty<List<PlayerDataAsset>> _selectedPlayers = new(new List<PlayerDataAsset>(3));
@@ -181,18 +181,18 @@ public class EditMenuManager
 
     void InitializeMissionSelect(List<MissionDataAsset> missionDataAssets)
     {
-        _menuElements.Value.missionSelectElements = new List<MissionSelectElement>();
+        var missionSelectElements = new List<MissionSelectElement>();
 
         int i = 0;
         foreach(MissionDataAsset missionDataAsset in missionDataAssets)
         {
-            _menuElements.Value.missionSelectElements.Add(new MissionSelectElement(
+            missionSelectElements.Add(new MissionSelectElement(
                 missionDataAsset: missionDataAsset,
                 editMenuElementType: EditMenuElementType.MissionFrame,
                 index: i));
             i++;
         }
-        _menuElements.ForceNotify();
+        _missionSelectElements.Value = missionSelectElements;
 
         //MissionSelectの要素が確定したら、その要素に合わせたコンテキストをCursorSystemに渡す。
         //メソッドではChangeと言っているが、ここで呼んでいる時だけはCursorSystemのイニシャライズに近いことをやっている。
@@ -202,7 +202,7 @@ public class EditMenuManager
     {
         
         int i = 0;
-        _menuElements.Value.difficultySelectElements = new List<DifficultySelectElement> { new DifficultySelectElement(
+        var difficultySelectElements = new List<DifficultySelectElement> { new DifficultySelectElement(
             difficulty: Difficulty.None,
             index: i,
             editMenuElementType: EditMenuElementType.Back) };
@@ -210,82 +210,88 @@ public class EditMenuManager
         foreach(Difficulty difficulty in (Difficulty[])Enum.GetValues(typeof(Difficulty)))
         {
             i++;
-            _menuElements.Value.difficultySelectElements.Add(new DifficultySelectElement(
+            difficultySelectElements.Add(new DifficultySelectElement(
                 difficulty: difficulty,
                 index:i,
                 editMenuElementType: EditMenuElementType.MissionDifficulty));
         }
-        _menuElements.ForceNotify();
+
+        _difficultySelectElements.Value = difficultySelectElements;
     }
     void InitializeHome(List<DifficultyEnemyPair> difficultyEnemyPairs, Difficulty difficulty)
     {
-        var difficultyEnemyPair = difficultyEnemyPairs.FirstOrDefault(dep => dep.difficulty == difficulty);
+        var selectedDifficulty = difficultyEnemyPairs?.FirstOrDefault(dep => dep.difficulty == difficulty);
 
-        _menuElements.Value.homeElements = new List<HomeElement>
+        var homeElements = new List<HomeElement>
         {
             new HomeElement(editMenuElementType: EditMenuElementType.Back, index: 0),
 
-            new HomeElement(editMenuElementType: EditMenuElementType.CharacterFream, index: 1),
-            new HomeElement(editMenuElementType: EditMenuElementType.CharacterFream, index: 2),
-            new HomeElement(editMenuElementType: EditMenuElementType.CharacterFream, index: 3)
+            new HomeElement(editMenuElementType: EditMenuElementType.CharacterFrame, index: 1),
+            new HomeElement(editMenuElementType: EditMenuElementType.CharacterFrame, index: 2),
+            new HomeElement(editMenuElementType: EditMenuElementType.CharacterFrame, index: 3)
         };
 
         int i = 4;
-        foreach(EnemyDataAsset enemyDataAsset in difficultyEnemyPair.enemies)
+        if(selectedDifficulty != null && selectedDifficulty?.enemies != null)
         {
-            _menuElements.Value.homeElements.Add(new HomeElement(
-                editMenuElementType: EditMenuElementType.EnemyFream,
-                index: i,
-                enemyDataAsset: enemyDataAsset));
-            i++;
+            foreach(EnemyDataAsset enemyDataAsset in selectedDifficulty?.enemies)
+            {
+                homeElements.Add(new HomeElement(
+                    editMenuElementType: EditMenuElementType.EnemyFrame,
+                    index: i,
+                    enemyDataAsset: enemyDataAsset));
+                i++;
+            }
         }
-        _menuElements.Value.homeElements.Add(new HomeElement(editMenuElementType: EditMenuElementType.Submit, index: i));
+        else Debug.LogError("selectedDifficulty もしくは selectedDifficulty?.enemies が null です");
 
-        _menuElements.ForceNotify();
+        homeElements.Add(new HomeElement(editMenuElementType: EditMenuElementType.Submit, index: i));
+
+        _homeElements.Value = homeElements;
     }
     void InitializeCharacterSelect(List<PlayerDataAsset> playerDataAssets)
     {
         int i = 0;
-        _menuElements.Value.characterSelectElements = new List<CharacterSelectElement>
+        var characterSelectElements = new List<CharacterSelectElement>
         {new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, index: i)};
 
         foreach(PlayerDataAsset playerDataAsset in playerDataAssets)
         {
             i++;
-            _menuElements.Value.characterSelectElements.Add(
+            characterSelectElements.Add(
                 new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, index: i, playerDataAsset: playerDataAsset)
             );
         }
 
-        _menuElements.ForceNotify();
+        _characterSelectElements.Value = characterSelectElements;
     }
     void InitializeEnemyInformation(EnemyDataAsset enemyDataAsset)
     {
-        _menuElements.Value.enemyInformationElements = new List<EnemyInformationElement>
+        var enemyInformationElements = new List<EnemyInformationElement>
         {
             new EnemyInformationElement(editMenuElementType: EditMenuElementType.Back, index: 0),
             new EnemyInformationElement(editMenuElementType: EditMenuElementType.EnemyInformation, index: 1, enemyDataAsset: enemyDataAsset)
         };
-        _menuElements.ForceNotify();
+        _enemyInformationElements.Value = enemyInformationElements;
     }
 
     void SetPlayer(PlayerDataAsset playerDataAsset, int index)
     {
-        HomeElement selectedPlayer = _menuElements.Value.homeElements.FirstOrDefault(element => element._instanceIndex == index);
-        selectedPlayer._playerDataAsset = playerDataAsset;
-        _menuElements.ForceNotify();
+        HomeElement selectedPlayer = _homeElements.Value?.FirstOrDefault(element => element._instanceIndex == index);
+        if(selectedPlayer != null)
+        {
+            selectedPlayer._playerDataAsset = playerDataAsset;
+            _homeElements.ForceNotify();
+        }
+        else
+        {
+            Debug.LogWarning($"index: {index} の HomeElement が見つかりませんでした。");
+        }
+
     }
 
 
 }
-// public class EditMenuElements
-// {
-//     public List<MissionSelectElement> missionSelectElements = new();
-//     public List<DifficultySelectElement> difficultySelectElements = new();
-//     public List<HomeElement> homeElements = new();
-//     public List<CharacterSelectElement> characterSelectElements = new();
-//     public List<EnemyInformationElement> enemyInformationElements = new();
-// }
 public enum EditMenuType
 {
     MissionSelect,
