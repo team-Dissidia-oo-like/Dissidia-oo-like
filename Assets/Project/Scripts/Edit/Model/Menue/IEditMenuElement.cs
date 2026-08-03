@@ -12,9 +12,9 @@ public enum EditMenuElementType
 {
     MissionFrame,
     MissionDifficulty,
-    CharacterFream,
+    CharacterFrame,
     Character,
-    EnemyFream,
+    EnemyFrame,
     EnemyInformation,
     Submit,
     Back
