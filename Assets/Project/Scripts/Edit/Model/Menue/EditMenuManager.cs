@@ -8,7 +8,6 @@ using System.Linq;
 public class EditMenuManager
 {
     public EditMenuManager(
-        EditCursorSystem editCursorSystem,
         MissionDatabase missionDatabase,
         EditMemberManager editMemberManager,
         
@@ -18,9 +17,6 @@ public class EditMenuManager
         CharacterSelectElement characterSelectElement,
         EnemyInformationElement enemyInformationElement)
     {
-        editCursorSystem.CursorIndex.Subscribe(index => _currentCursorIndex = index);
-        editCursorSystem.CurrentCursorType.Subscribe(type => _cursorType = type);
-
         editMemberManager.PlayerDatabase.Subscribe(playerDataAssets => InitializeCharacterSelect(playerDataAssets));
 
         if(missionDatabase.IsLoadedMissions.CurrentValue) InitializeMissionSelect(missionDatabase.Missions);
@@ -106,8 +102,6 @@ public class EditMenuManager
         });
 
     }
-    int _currentCursorIndex;
-    EditMenuType _cursorType;
     MissionDataAsset _currentMission;
     int _selectedIndex;
     Stack<CursorSetupData> _cache = new Stack<CursorSetupData>();
