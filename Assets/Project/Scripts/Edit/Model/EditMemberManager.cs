@@ -8,15 +8,16 @@ public class EditMemberManager
 {
     public EditMemberManager(EditMenuManager editMenuManager, CharacterDatabase characterDatabase)
     {
-        editMenuManager.MenuElements.Subscribe(menuElements =>
+        editMenuManager.HomeElements.Subscribe(homeElements =>
         {
-            SetPlayers(menuElements.homeElements);
-            SetEnemies(menuElements.homeElements);
+            SetPlayerMembers(homeElements);
+            SetEnemyMembers(homeElements);
         });
+
         if(characterDatabase.IsLoadedPlayers.CurrentValue)_playerDatabase.Value = characterDatabase.PlayerDataAssets;
         else UnityEngine.Debug.LogError("playerDBのロードが完了していません");
     }
-    readonly ReactiveProperty<List<PlayerDataPositionPair>> _players = new();
+    readonly ReactiveProperty<List<PlayerDataPositionPair>> _players = new(new List<PlayerDataPositionPair>());
     public ReadOnlyReactiveProperty<List<PlayerDataPositionPair>> Players => _players;
 
     readonly ReactiveProperty<List<EnemyDataPositionPair>> _enemies = new();
@@ -33,7 +34,7 @@ public class EditMemberManager
         _enemyDatabase.Value = await characterDatabase.LoadMissionEnemyDataAssetsAsync(key);
     }
 
-    void SetPlayers(List<HomeElement> homeElements)
+    void SetPlayerMembers(List<HomeElement> homeElements)
     {
         List<HomeElement> filteredHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.CharacterFrame);
         List<PlayerDataPositionPair> playerDataPositionPairs = new List<PlayerDataPositionPair>();
@@ -43,7 +44,7 @@ public class EditMemberManager
         }
         _players.Value = playerDataPositionPairs;
     }
-    void SetEnemies(List<HomeElement> homeElements)
+    void SetEnemyMembers(List<HomeElement> homeElements)
     {
         List<HomeElement> filterdHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.EnemyFrame);
         List<EnemyDataPositionPair> enemyDataPositionPairs = new List<EnemyDataPositionPair>();
