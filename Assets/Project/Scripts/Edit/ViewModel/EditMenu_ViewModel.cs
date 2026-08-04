@@ -5,6 +5,7 @@ using UnityEngine;
 public class EditMenu_ViewModel
 {
     public EditMenu_ViewModel(
+        EditUiDatabase editUiDatabase,
         EditMenuManager editMenuManager,
         EditCursorSystem editCursorSystem
     )
