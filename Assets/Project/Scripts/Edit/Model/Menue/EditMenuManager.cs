@@ -8,8 +8,7 @@ using System.Linq;
 public class EditMenuManager
 {
     public EditMenuManager(
-        EditCursorSystem editCursorSystem,
-        MissionManager missionManager,
+        MissionDatabase missionDatabase,
         EditMemberManager editMemberManager,
         
         MissionSelectElement missionSelectElement,
@@ -18,12 +17,10 @@ public class EditMenuManager
         CharacterSelectElement characterSelectElement,
         EnemyInformationElement enemyInformationElement)
     {
-        editCursorSystem.CursorIndex.Subscribe(index => _currentCursorIndex = index);
-        editCursorSystem.CurrentCursorType.Subscribe(type => _cursorType = type);
-
         editMemberManager.PlayerDatabase.Subscribe(playerDataAssets => InitializeCharacterSelect(playerDataAssets));
 
-       missionManager.Missions.Subscribe(missions => InitializeMissionSelect(missions));
+        if(missionDatabase.IsLoadedMissions.CurrentValue) InitializeMissionSelect(missionDatabase.Missions);
+        else Debug.LogError("missionDBのロードが完了していません");
 
         InitializeDifficulty();
 
@@ -71,7 +68,7 @@ public class EditMenuManager
                 break;
 
                 case EditMenuElementType.Submit:
-                    _submited.OnNext(editMemberManager.Players.CurrentValue);
+                    _submited.OnNext(editMemberManager.PlayerMembers.CurrentValue);
                 break;
 
                 default:
@@ -105,8 +102,6 @@ public class EditMenuManager
         });
 
     }
-    int _currentCursorIndex;
-    EditMenuType _cursorType;
     MissionDataAsset _currentMission;
     int _selectedIndex;
     Stack<CursorSetupData> _cache = new Stack<CursorSetupData>();

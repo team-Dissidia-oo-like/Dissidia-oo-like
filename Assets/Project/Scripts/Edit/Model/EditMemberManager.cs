@@ -1,23 +1,27 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using Cysharp.Threading.Tasks;
 using R3;
 using VContainer;
 
 public class EditMemberManager
 {
-    public EditMemberManager(EditMenuManager editMenuManager)
+    public EditMemberManager(EditMenuManager editMenuManager, CharacterDatabase characterDatabase)
     {
-        editMenuManager.MenuElements.Subscribe(menuElements =>
+        editMenuManager.HomeElements.Subscribe(homeElements =>
         {
-            SetPlayers(menuElements.homeElements);
-            SetEnemies(menuElements.homeElements);
+            SetPlayerMembers(homeElements);
+            SetEnemyMembers(homeElements);
         });
-    }
-    readonly ReactiveProperty<List<PlayerDataPositionPair>> _players = new();
-    public ReadOnlyReactiveProperty<List<PlayerDataPositionPair>> Players => _players;
 
-    readonly ReactiveProperty<List<EnemyDataPositionPair>> _enemies = new();
-    public ReadOnlyReactiveProperty<List<EnemyDataPositionPair>> Enemies => _enemies;
+        if(characterDatabase.IsLoadedPlayers.CurrentValue)_playerDatabase.Value = characterDatabase.PlayerDataAssets;
+        else UnityEngine.Debug.LogError("playerDBのロードが完了していません");
+    }
+    readonly ReactiveProperty<List<PlayerDataPositionPair>> _playerMembers = new(new List<PlayerDataPositionPair>());
+    public ReadOnlyReactiveProperty<List<PlayerDataPositionPair>> PlayerMembers => _playerMembers;
+
+    readonly ReactiveProperty<List<EnemyDataPositionPair>> _enemyMembers = new();
+    public ReadOnlyReactiveProperty<List<EnemyDataPositionPair>> EnemyMembers => _enemyMembers;
 
     readonly ReactiveProperty<List<PlayerDataAsset>> _playerDatabase = new();
     public ReadOnlyReactiveProperty<List<PlayerDataAsset>> PlayerDatabase => _playerDatabase;
@@ -25,18 +29,12 @@ public class EditMemberManager
     readonly ReactiveProperty<List<EnemyDataAsset>> _enemyDatabase = new();
     public ReadOnlyReactiveProperty<List<EnemyDataAsset>> EnemyDatabase => _enemyDatabase;
 
-    [Inject]
-    public async UniTask EditMemberInitialize(CharacterDatabase characterDatabase)
-    {
-        _playerDatabase.Value = await characterDatabase.PlayerDataAsset.FirstAsync();
-    }
-
     public async UniTask SetEnemiesAsync(CharacterDatabase characterDatabase, string key)
     {
         _enemyDatabase.Value = await characterDatabase.LoadMissionEnemyDataAssetsAsync(key);
     }
 
-    void SetPlayers(List<HomeElement> homeElements)
+    void SetPlayerMembers(List<HomeElement> homeElements)
     {
         List<HomeElement> filteredHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.CharacterFrame);
         List<PlayerDataPositionPair> playerDataPositionPairs = new List<PlayerDataPositionPair>();
@@ -44,9 +42,9 @@ public class EditMemberManager
         {
             playerDataPositionPairs.Add(new PlayerDataPositionPair(filteredHomeElement._playerDataAsset, filteredHomeElement._instanceIndex));
         }
-        _players.Value = playerDataPositionPairs;
+        _playerMembers.Value = playerDataPositionPairs;
     }
-    void SetEnemies(List<HomeElement> homeElements)
+    void SetEnemyMembers(List<HomeElement> homeElements)
     {
         List<HomeElement> filterdHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.EnemyFrame);
         List<EnemyDataPositionPair> enemyDataPositionPairs = new List<EnemyDataPositionPair>();
@@ -54,7 +52,7 @@ public class EditMemberManager
         {
             enemyDataPositionPairs.Add(new EnemyDataPositionPair(filterdHomeElement._enemyDataAsset, filterdHomeElement._instanceIndex));
         }
-        _enemies.Value = enemyDataPositionPairs;
+        _enemyMembers.Value = enemyDataPositionPairs;
     }
 }
 public struct PlayerDataPositionPair
