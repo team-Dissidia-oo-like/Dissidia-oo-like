@@ -10,6 +10,10 @@ public class EditMenu_ViewModel
         EditCursorSystem editCursorSystem
     )
     {
+        // --- Private ---
+        if(editUiDatabase.IsLoadedEditUis.CurrentValue) _editTemplates = editUiDatabase.EditTemplateUis;
+        else Debug.LogError("EditUiDatabaseのロードが完了していません");
+
         // --- EditCursorSystem ---
         editCursorSystem.CurrentCursorType.Subscribe(currentCursorType =>
         {
@@ -52,12 +56,7 @@ public class EditMenu_ViewModel
             
         });
 
-        // --- Private ---
-        foreach (EditMenuType editMenuType in (EditMenuType[])Enum.GetValues(typeof(EditMenuType)))
-        {
-            _menuObjects.Add(editMenuType, )
-        }
-
+        
     }
-    Dictionary<EditMenuType, List<GameObject>> _menuObjects = new Dictionary<EditMenuType, List<GameObject>>();
+    Dictionary<EditMenuType, List<GameObject>> _editTemplates = new Dictionary<EditMenuType, List<GameObject>>();
 }
