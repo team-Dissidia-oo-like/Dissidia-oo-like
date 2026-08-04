@@ -9,7 +9,7 @@ public class EditMenuManager
 {
     public EditMenuManager(
         EditCursorSystem editCursorSystem,
-        MissionManager missionManager,
+        MissionDatabase missionDatabase,
         EditMemberManager editMemberManager,
         
         MissionSelectElement missionSelectElement,
@@ -23,7 +23,8 @@ public class EditMenuManager
 
         editMemberManager.PlayerDatabase.Subscribe(playerDataAssets => InitializeCharacterSelect(playerDataAssets));
 
-       missionManager.Missions.Subscribe(missions => InitializeMissionSelect(missions));
+        if(missionDatabase.IsLoadedMissions.CurrentValue) InitializeMissionSelect(missionDatabase.Missions);
+        else Debug.LogError("missionDBのロードが完了していません");
 
         InitializeDifficulty();
 

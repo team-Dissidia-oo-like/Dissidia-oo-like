@@ -1,17 +1,20 @@
 using System.Collections.Generic;
+using System.Diagnostics;
 using Cysharp.Threading.Tasks;
 using R3;
 using VContainer;
 
 public class EditMemberManager
 {
-    public EditMemberManager(EditMenuManager editMenuManager)
+    public EditMemberManager(EditMenuManager editMenuManager, CharacterDatabase characterDatabase)
     {
         editMenuManager.MenuElements.Subscribe(menuElements =>
         {
             SetPlayers(menuElements.homeElements);
             SetEnemies(menuElements.homeElements);
         });
+        if(characterDatabase.IsLoadedPlayers.CurrentValue)_playerDatabase.Value = characterDatabase.PlayerDataAssets;
+        else UnityEngine.Debug.LogError("playerDBのロードが完了していません");
     }
     readonly ReactiveProperty<List<PlayerDataPositionPair>> _players = new();
     public ReadOnlyReactiveProperty<List<PlayerDataPositionPair>> Players => _players;
@@ -24,12 +27,6 @@ public class EditMemberManager
 
     readonly ReactiveProperty<List<EnemyDataAsset>> _enemyDatabase = new();
     public ReadOnlyReactiveProperty<List<EnemyDataAsset>> EnemyDatabase => _enemyDatabase;
-
-    [Inject]
-    public async UniTask EditMemberInitialize(CharacterDatabase characterDatabase)
-    {
-        _playerDatabase.Value = await characterDatabase.PlayerDataAsset.FirstAsync();
-    }
 
     public async UniTask SetEnemiesAsync(CharacterDatabase characterDatabase, string key)
     {
