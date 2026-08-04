@@ -72,7 +72,7 @@ public class EditMenuManager
                 break;
 
                 case EditMenuElementType.Submit:
-                    _submited.OnNext(editMemberManager.Players.CurrentValue);
+                    _submited.OnNext(editMemberManager.PlayerMembers.CurrentValue);
                 break;
 
                 default:
