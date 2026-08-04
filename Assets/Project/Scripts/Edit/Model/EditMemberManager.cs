@@ -17,11 +17,11 @@ public class EditMemberManager
         if(characterDatabase.IsLoadedPlayers.CurrentValue)_playerDatabase.Value = characterDatabase.PlayerDataAssets;
         else UnityEngine.Debug.LogError("playerDBのロードが完了していません");
     }
-    readonly ReactiveProperty<List<PlayerDataPositionPair>> _players = new(new List<PlayerDataPositionPair>());
-    public ReadOnlyReactiveProperty<List<PlayerDataPositionPair>> Players => _players;
+    readonly ReactiveProperty<List<PlayerDataPositionPair>> _playerMembers = new(new List<PlayerDataPositionPair>());
+    public ReadOnlyReactiveProperty<List<PlayerDataPositionPair>> PlayerMembers => _playerMembers;
 
-    readonly ReactiveProperty<List<EnemyDataPositionPair>> _enemies = new();
-    public ReadOnlyReactiveProperty<List<EnemyDataPositionPair>> Enemies => _enemies;
+    readonly ReactiveProperty<List<EnemyDataPositionPair>> _enemyMembers = new();
+    public ReadOnlyReactiveProperty<List<EnemyDataPositionPair>> EnemyMembers => _enemyMembers;
 
     readonly ReactiveProperty<List<PlayerDataAsset>> _playerDatabase = new();
     public ReadOnlyReactiveProperty<List<PlayerDataAsset>> PlayerDatabase => _playerDatabase;
@@ -42,7 +42,7 @@ public class EditMemberManager
         {
             playerDataPositionPairs.Add(new PlayerDataPositionPair(filteredHomeElement._playerDataAsset, filteredHomeElement._instanceIndex));
         }
-        _players.Value = playerDataPositionPairs;
+        _playerMembers.Value = playerDataPositionPairs;
     }
     void SetEnemyMembers(List<HomeElement> homeElements)
     {
@@ -52,7 +52,7 @@ public class EditMemberManager
         {
             enemyDataPositionPairs.Add(new EnemyDataPositionPair(filterdHomeElement._enemyDataAsset, filterdHomeElement._instanceIndex));
         }
-        _enemies.Value = enemyDataPositionPairs;
+        _enemyMembers.Value = enemyDataPositionPairs;
     }
 }
 public struct PlayerDataPositionPair
