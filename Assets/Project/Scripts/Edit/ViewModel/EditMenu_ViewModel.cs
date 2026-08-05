@@ -13,67 +13,48 @@ public class EditMenu_ViewModel
     {
 
         // --- EditUiManager ---
-        _editUiComponents = editUiManager._editUiComponents;
-
+        editUiManager.IsLoadedUiComponents.Subscribe(_ => _editUiComponents = editUiManager._editUiComponents);
 
         // --- EditCursorSystem ---
-        editCursorSystem.CurrentCursorType.Subscribe(currentCursorType =>
-        {
-            
-        });
-
-        editCursorSystem.CursorIndex.Subscribe(cursorIndex =>
-        {
-            
-        });
+        MenuType = editCursorSystem.CurrentCursorType.ToReadOnlyReactiveProperty();
+        CurorIndex = editCursorSystem.CursorIndex.ToReadOnlyReactiveProperty();
 
         // --- EditMenuManager ---
-        editMenuManager.MissionSelectElements.Subscribe(missionSelectElements => SetMissionMenuObjects(missionSelectElements));
+        MissionMenuObjects = editMenuManager.MissionSelectElements.Select(missionSelectElements => GetElementObjectPairs(missionSelectElements)).ToReadOnlyReactiveProperty();
 
-        editMenuManager.DifficultySelectElements.Subscribe(difficultySelectElements => SetDifficultyMenuObjects(difficultySelectElements));
+        DifficultySelectMenuObjects = editMenuManager.DifficultySelectElements.Select(difficultySelectElements => GetElementObjectPairs(difficultySelectElements)).ToReadOnlyReactiveProperty();
 
-        editMenuManager.HomeElements.Subscribe(homeElements => SetHomeMenuObjects(homeElements));
+        HomeMenuObjects = editMenuManager.HomeElements.Select(homeElements => GetElementObjectPairs(homeElements)).ToReadOnlyReactiveProperty();
 
-        editMenuManager.CharacterSelectElements.Subscribe(characterSelectElements => SetCharacterMenuObjects(characterSelectElements));
+        CharacterSelectMenuObjects = editMenuManager.CharacterSelectElements.Select(characterSelectElements => GetElementObjectPairs(characterSelectElements)).ToReadOnlyReactiveProperty();
 
-        editMenuManager.EnemyInformationElements.Subscribe(enemyInformationElements => SetEnemyInformationMenuObjects(enemyInformationElements));
+        EnemyInformationMenuObjects = editMenuManager.EnemyInformationElements.Select(enemyInformationElements => GetElementObjectPairs(enemyInformationElements)).ToReadOnlyReactiveProperty();
 
-        editMenuManager.IsSelectedInformation.Subscribe(isSelectedInformation =>
-        {
-            
-        });
+        IsSelectedInformation = editMenuManager.IsSelectedInformation.ToReadOnlyReactiveProperty();
 
         
     }
-    List<(MissionSelectElement, GameObject)> _missionMenuObjects = new List<(MissionSelectElement, GameObject)>();
-    List<(DifficultySelectElement, GameObject)> _difficultySelectMenuObjects = new List<(DifficultySelectElement, GameObject)>();
-    List<(HomeElement, GameObject)> _homeMenuObjects = new List<(HomeElement, GameObject)>();
-    List<(CharacterSelectElement, GameObject)> _characterSelectMenuObjects = new List<(CharacterSelectElement, GameObject)>();
-    List<(EnemyInformationElement, GameObject)> _enemyInformationMenuObjects = new List<(EnemyInformationElement, GameObject)>();
+    
+    public ReadOnlyReactiveProperty<EditMenuType> MenuType {get;}
+    public ReadOnlyReactiveProperty<int> CurorIndex {get;}
+
+    public ReadOnlyReactiveProperty<List<(MissionSelectElement, GameObject)>> MissionMenuObjects {get;}
+    public ReadOnlyReactiveProperty<List<(DifficultySelectElement, GameObject)>> DifficultySelectMenuObjects {get;}
+    public ReadOnlyReactiveProperty<List<(HomeElement, GameObject)>> HomeMenuObjects {get;}
+    public ReadOnlyReactiveProperty<List<(CharacterSelectElement, GameObject)>> CharacterSelectMenuObjects {get;}
+    public ReadOnlyReactiveProperty<List<(EnemyInformationElement, GameObject)>> EnemyInformationMenuObjects {get;}
+
+    public ReadOnlyReactiveProperty<bool> IsSelectedInformation {get;}
+
     Dictionary<EditMenuType, Dictionary<EditMenuElementType, GameObject>> _editUiComponents = new Dictionary<EditMenuType, Dictionary<EditMenuElementType, GameObject>>();
 
-    void SetMissionMenuObjects(List<MissionSelectElement> missionSelectElements) => LoopInput(_missionMenuObjects, missionSelectElements);
-    
-    void SetDifficultyMenuObjects(List<DifficultySelectElement> difficultySelectElements) => LoopInput(_difficultySelectMenuObjects, difficultySelectElements);
-
-    void SetHomeMenuObjects(List<HomeElement> homeElements) => LoopInput(_homeMenuObjects, homeElements);
-
-    void SetCharacterMenuObjects(List<CharacterSelectElement> characterSelectElements) => LoopInput(_characterSelectMenuObjects, characterSelectElements);
-
-    void SetEnemyInformationMenuObjects(List<EnemyInformationElement> enemyInformationElements) => LoopInput(_enemyInformationMenuObjects, enemyInformationElements);
-
-
-
-
-
-
-
-
-    void LoopInput<T>(List<(T, GameObject)> inputObj, List<T> elements) where T : IEditMenuElement
+    List<(T, GameObject)> GetElementObjectPairs<T>(List<T> elements) where T : IEditMenuElement
     {
+        List<(T, GameObject)> ans = new List<(T, GameObject)>();
         foreach (T element in elements)
         {
-            inputObj.Add((element, _editUiComponents[element._menuType][element._editMenuElementType]));
+            ans.Add((element, _editUiComponents[element._menuType][element._editMenuElementType]));
         }
+        return ans;
     }
 }
