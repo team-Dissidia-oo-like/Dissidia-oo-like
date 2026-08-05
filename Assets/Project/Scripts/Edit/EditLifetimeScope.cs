@@ -7,12 +7,11 @@ public class EditLifetimeScope : LifetimeScope
     {
         // --- Model ---
             builder.Register<EditMemberManager>(Lifetime.Singleton);
-            builder.Register<MissionManager>(Lifetime.Singleton);
             builder.Register<EditCursorSystem>(Lifetime.Singleton);
             builder.Register<EditMenuManager>(Lifetime.Singleton);
 
         // --- ViewModel ---
-
+            builder.Register<EditMenu_ViewModel>(Lifetime.Singleton);
         // --- View ---
 
         // --- Initializer ---
