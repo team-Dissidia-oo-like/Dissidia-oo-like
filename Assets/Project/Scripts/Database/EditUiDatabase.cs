@@ -12,38 +12,55 @@ public class EditUiDatabase : IAsyncStartable, IDisposable
 {
     readonly ReactiveProperty<bool> _isLoadedEditUis = new(false);
     public ReadOnlyReactiveProperty<bool> IsLoadedEditUis => _isLoadedEditUis;
-    public Dictionary<EditMenuType, List<GameObject>> EditTemplateUis {get; private set;}
+    public Dictionary<EditMenuElementType, GameObject> EditUiObjects {get; private set;}
     public async UniTask StartAsync(CancellationToken cancellation)
     {
-        var mission = Addressables.LoadAssetsAsync<GameObject>("MissionSelectMenuObjects", callback: null)
-        .Task.AsUniTask().AttachExternalCancellation(cancellation);
+        var mission = Addressables.LoadAssetAsync<GameObject>("MissionObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
 
-        var difficulty = Addressables.LoadAssetsAsync<GameObject>("DifficultySelectMenuObjects", callback: null)
-        .Task.AsUniTask().AttachExternalCancellation(cancellation);
+        var difficulty = Addressables.LoadAssetAsync<GameObject>("DifficultyObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
 
-        var home = Addressables.LoadAssetsAsync<GameObject>("HomeMenuObjects", callback: null)
-        .Task.AsUniTask().AttachExternalCancellation(cancellation);
+        var characterFrameObj = Addressables.LoadAssetAsync<GameObject>("CharacterFrameObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
+        var enemyFrameObj = Addressables.LoadAssetAsync<GameObject>("EnemyFrameObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
+        var submitObj = Addressables.LoadAssetAsync<GameObject>("SubmitMenuObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
 
-        var character = Addressables.LoadAssetsAsync<GameObject>("CharacterSelectMenuObjects", callback: null)
-        .Task.AsUniTask().AttachExternalCancellation(cancellation);
+        var characterObj = Addressables.LoadAssetAsync<GameObject>("CharacterObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
 
-        var enemyInformation = Addressables.LoadAssetsAsync<GameObject>("EnemyInformationMenuObjects", callback: null)
-        .Task.AsUniTask().AttachExternalCancellation(cancellation);
+        var enemyInformationObj = Addressables.LoadAssetAsync<GameObject>("EnemyInformationObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
 
-        var (missionUis, difficultyUis, homeUis, characterUis, enemyInformationUis)  = await UniTask.WhenAll(mission, difficulty, home, character, enemyInformation);
+        var backObj = Addressables.LoadAssetAsync<GameObject>("BackMenuObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
 
-        EditTemplateUis = new Dictionary<EditMenuType, List<GameObject>>();
-        foreach (EditMenuType menuType in (EditMenuType[])Enum.GetValues(typeof(EditMenuType)))
+        var (
+            missionUi,
+            difficultyUi,
+            characterFrameUi,
+            enemyFrameUi,
+            submitUi,
+            characterUi,
+            enemyInformationUi,
+            backUi) =
+
+        await UniTask.WhenAll(
+            mission,
+            difficulty,
+            characterFrameObj,
+            enemyFrameObj,
+            submitObj,
+            characterObj,
+            enemyInformationObj,
+            backObj);
+
+        EditUiObjects = new Dictionary<EditMenuElementType, GameObject>
         {
-            EditTemplateUis.Add(menuType, new List<GameObject>());
-        }
-
-        EditTemplateUis[EditMenuType.MissionSelect] = missionUis.ToList();
-        EditTemplateUis[EditMenuType.DifficultySelect] = difficultyUis.ToList();
-        EditTemplateUis[EditMenuType.Home] = homeUis.ToList();
-        EditTemplateUis[EditMenuType.CharacterSelect] = characterUis.ToList();
-        EditTemplateUis[EditMenuType.EnemyInformation] = enemyInformationUis.ToList();
-        
+            {EditMenuElementType.Back, backUi},
+            {EditMenuElementType.Character, characterUi},
+            {EditMenuElementType.CharacterFrame, characterFrameUi},
+            {EditMenuElementType.EnemyFrame, enemyFrameUi},
+            {EditMenuElementType.EnemyInformation, enemyInformationUi},
+            {EditMenuElementType.MissionDifficulty, difficultyUi},
+            {EditMenuElementType.MissionFrame, missionUi},
+            {EditMenuElementType.Submit, submitUi}
+        };
+ 
         _isLoadedEditUis.Value = true;
     }
     public void Dispose()
