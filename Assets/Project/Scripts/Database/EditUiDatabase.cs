@@ -15,9 +15,9 @@ public class EditUiDatabase : IAsyncStartable, IDisposable
     public Dictionary<EditMenuElementType, GameObject> EditUiObjects {get; private set;}
     public async UniTask StartAsync(CancellationToken cancellation)
     {
-        var mission = Addressables.LoadAssetAsync<GameObject>("MissionObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
+        var missionObj = Addressables.LoadAssetAsync<GameObject>("MissionObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
 
-        var difficulty = Addressables.LoadAssetAsync<GameObject>("DifficultyObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
+        var difficultyObj = Addressables.LoadAssetAsync<GameObject>("DifficultyObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
 
         var characterFrameObj = Addressables.LoadAssetAsync<GameObject>("CharacterFrameObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
         var enemyFrameObj = Addressables.LoadAssetAsync<GameObject>("EnemyFrameObject").Task.AsUniTask().AttachExternalCancellation(cancellation);
@@ -40,8 +40,8 @@ public class EditUiDatabase : IAsyncStartable, IDisposable
             backUi) =
 
         await UniTask.WhenAll(
-            mission,
-            difficulty,
+            missionObj,
+            difficultyObj,
             characterFrameObj,
             enemyFrameObj,
             submitObj,
