@@ -30,25 +30,13 @@ public class EditMenu_ViewModel
         // --- EditMenuManager ---
         editMenuManager.MissionSelectElements.Subscribe(missionSelectElements => SetMissionMenuObjects(missionSelectElements));
 
-        editMenuManager.DifficultySelectElements.Subscribe(difficultySelectElements =>
-        {
-            
-        });
+        editMenuManager.DifficultySelectElements.Subscribe(difficultySelectElements => SetDifficultyMenuObjects(difficultySelectElements));
 
-        editMenuManager.HomeElements.Subscribe(homeElements =>
-        {
-            
-        });
+        editMenuManager.HomeElements.Subscribe(homeElements => SetHomeMenuObjects(homeElements));
 
-        editMenuManager.CharacterSelectElements.Subscribe(characterSelectElements =>
-        {
-            
-        });
+        editMenuManager.CharacterSelectElements.Subscribe(characterSelectElements => SetCharacterMenuObjects(characterSelectElements));
 
-        editMenuManager.EnemyInformationElements.Subscribe(enemyInformationElements =>
-        {
-            
-        });
+        editMenuManager.EnemyInformationElements.Subscribe(enemyInformationElements => SetEnemyInformationMenuObjects(enemyInformationElements));
 
         editMenuManager.IsSelectedInformation.Subscribe(isSelectedInformation =>
         {
