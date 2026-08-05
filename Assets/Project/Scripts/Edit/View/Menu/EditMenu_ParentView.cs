@@ -1,7 +1,12 @@
 using UnityEngine;
 
-public class Menu_ChildView : MonoBehaviour
+public class EditMenu_ParentView : MonoBehaviour
 {
+    public EditMenu_ParentView(EditMenu_ViewModel editMenu_ViewModel)
+    {
+        
+
+    }
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
