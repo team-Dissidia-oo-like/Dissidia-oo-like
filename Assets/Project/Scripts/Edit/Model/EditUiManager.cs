@@ -45,9 +45,12 @@ public class EditUiManager
                 }
                 }
             };
+            _isLoadedUiComponents.OnNext(true);
         }
         else Debug.LogError("EditDatabaseがロードされていません");
     }
+    readonly Subject<bool> _isLoadedUiComponents = new();
+    public Observable<bool> IsLoadedUiComponents => _isLoadedUiComponents;
     public Dictionary<EditMenuType, Dictionary<EditMenuElementType, GameObject>> _editUiComponents {get; private set;}
 
 }
