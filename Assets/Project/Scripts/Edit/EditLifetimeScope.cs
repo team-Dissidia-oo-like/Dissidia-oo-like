@@ -11,7 +11,7 @@ public class EditLifetimeScope : LifetimeScope
             builder.Register<EditMenuManager>(Lifetime.Singleton);
 
         // --- ViewModel ---
-
+            builder.Register<EditMenu_ViewModel>(Lifetime.Singleton);
         // --- View ---
 
         // --- Initializer ---
