@@ -1,11 +1,16 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 public abstract class EditMenu_ChildView : MonoBehaviour
 {
+    [SerializeField] Image _image;
+    [SerializeField] Sprite _onImage;
+    [SerializeField] Sprite _offImage;
+
     public abstract void Setup(IEditMenuElement element);
 
     public virtual void SetSelected(bool isSelected)
     {
-        // 選択中ハイライト等の共通処理。必要な派生クラスでoverrideする
+        _image.sprite = isSelected ? _onImage : _offImage;
     }
 }
