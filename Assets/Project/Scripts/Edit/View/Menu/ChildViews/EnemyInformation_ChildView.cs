@@ -1,11 +1,11 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 public class EnemyInformation_ChildView : EditMenu_ChildView
 {
-    [SerializeField] Text _nameText;
     [SerializeField] Image _iconImage;
-    [SerializeField] Text _statusText;
+    [SerializeField] TMP_Text _informationText;
 
     public override void Setup(IEditMenuElement element)
     {
@@ -16,9 +16,7 @@ public class EnemyInformation_ChildView : EditMenu_ChildView
             return;
         }
 
-        var enemyData = enemyInformationElement._enemyDataAsset;
-        _nameText.text = enemyData.Name;
-        _iconImage.sprite = enemyData.Icon;
-        _statusText.text = $"HP: {enemyData.HP}\n攻撃力: {enemyData.Attack}\n防御力: {enemyData.Defense}\n素早さ: {enemyData.Speed}";
+        _iconImage.sprite = enemyInformationElement._enemyDataAsset.Icon;
+        _informationText.text = enemyInformationElement._enemyDataAsset._informationText;
     }
 }
