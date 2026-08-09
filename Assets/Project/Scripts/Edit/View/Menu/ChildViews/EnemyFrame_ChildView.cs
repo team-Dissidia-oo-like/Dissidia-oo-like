@@ -3,7 +3,6 @@ using UnityEngine.UI;
 
 public class EnemyFrame_ChildView : EditMenu_ChildView
 {
-    [SerializeField] Text _nameText;
     [SerializeField] Image _iconImage;
 
     public override void Setup(IEditMenuElement element)
@@ -15,7 +14,6 @@ public class EnemyFrame_ChildView : EditMenu_ChildView
             return;
         }
 
-        _nameText.text = homeElement._enemyDataAsset.Name;
         _iconImage.sprite = homeElement._enemyDataAsset.Icon;
     }
 }
