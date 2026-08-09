@@ -1,16 +1,11 @@
 using UnityEngine;
 
-public class EditMenu_ChildView : MonoBehaviour
+public abstract class EditMenu_ChildView : MonoBehaviour
 {
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        
-    }
+    public abstract void Setup(IEditMenuElement element);
 
-    // Update is called once per frame
-    void Update()
+    public virtual void SetSelected(bool isSelected)
     {
-        
+        // 選択中ハイライト等の共通処理。必要な派生クラスでoverrideする
     }
 }
