@@ -29,6 +29,8 @@ public class EditMenu_ParentView : MonoBehaviour
         _viewModel.EnemyInformationMenuObjects.Subscribe(pairs => UpdateElements(EditMenuType.EnemyInformation, pairs)).AddTo(this);
 
         _viewModel.CurorIndex.Subscribe(cursorIndex => UpdateSelection(cursorIndex)).AddTo(this);
+
+        _viewModel.ScrollDirection.Subscribe(direction => UpdateScrollDirection(direction)).AddTo(this);
     }
 
     //5番のB案通り、選択状態はParentViewが一元管理する。
@@ -41,6 +43,18 @@ public class EditMenu_ParentView : MonoBehaviour
         {
             if (entry.Value.ChildView == null) continue;
             entry.Value.ChildView.SetSelected(entry.Key == cursorIndex);
+        }
+    }
+
+    //#71の決定通り、スクロールモード中はEnemyInformationのChildViewへ押下方向を毎回転送する
+    void UpdateScrollDirection(int direction)
+    {
+        if (!_instances.TryGetValue(EditMenuType.EnemyInformation, out Dictionary<int, ChildViewEntry> entries)) return;
+
+        foreach (KeyValuePair<int, ChildViewEntry> entry in entries)
+        {
+            if (entry.Value.ChildView == null) continue;
+            entry.Value.ChildView.SetScrollDirection(direction);
         }
     }
 
