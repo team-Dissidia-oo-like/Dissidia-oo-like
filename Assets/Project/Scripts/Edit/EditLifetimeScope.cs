@@ -13,6 +13,7 @@ public class EditLifetimeScope : LifetimeScope
         // --- ViewModel ---
             builder.Register<EditMenu_ViewModel>(Lifetime.Singleton);
         // --- View ---
+            builder.RegisterComponentInHierarchy<EditMenu_ParentView>();
 
         // --- Initializer ---
         builder.RegisterEntryPoint<EditInitializer>();
