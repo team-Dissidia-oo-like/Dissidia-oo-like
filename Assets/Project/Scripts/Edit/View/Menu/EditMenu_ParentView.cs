@@ -34,6 +34,45 @@ public class EditMenu_ParentView : MonoBehaviour
         }
     }
 
+    //3番の決定通り差分更新する。5画面ともここに集約する
+    void UpdateElements<T>(EditMenuType menuType, List<(T, GameObject)> elementObjectPairs) where T : IEditMenuElement
+    {
+        if (elementObjectPairs == null) return;
+
+        Dictionary<int, ChildViewEntry> entries = GetEntries(menuType);
+        var livingIndexes = new HashSet<int>();
+
+        foreach ((T element, GameObject prefab) in elementObjectPairs)
+        {
+            int index = element._instanceIndex;
+            livingIndexes.Add(index);
+
+            //同じindexに同じプレハブ由来の実体が残っているなら作り直さずSetupだけやり直す
+            if (entries.TryGetValue(index, out ChildViewEntry entry) && entry.Prefab == prefab)
+            {
+                if (entry.ChildView != null) entry.ChildView.Setup(element);
+                continue;
+            }
+
+            DestroyEntry(entries, index);
+            entries[index] = CreateEntry(menuType, prefab, element);
+        }
+
+        DestroyMissingEntries(entries, livingIndexes);
+    }
+
+    void DestroyMissingEntries(Dictionary<int, ChildViewEntry> entries, HashSet<int> livingIndexes)
+    {
+        var missingIndexes = new List<int>();
+
+        foreach (int index in entries.Keys)
+        {
+            if (!livingIndexes.Contains(index)) missingIndexes.Add(index);
+        }
+
+        foreach (int index in missingIndexes) DestroyEntry(entries, index);
+    }
+
     Dictionary<int, ChildViewEntry> GetEntries(EditMenuType menuType)
     {
         if (!_instances.TryGetValue(menuType, out Dictionary<int, ChildViewEntry> entries))
