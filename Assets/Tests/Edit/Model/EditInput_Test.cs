@@ -85,4 +85,18 @@ public class EditInput_Test : InputTestFixture
         // Assert: イベントが発火したかを検証
         Assert.IsTrue(isFired, "OnFireEvent should be emitted when button is pressed.");
     }
+
+    [Test]
+    public void Cancel_ButtonPressed_EmitsOnCancelEvent()
+    {
+        // Arrange: R3 イベントが発火したかを保持するフラグ
+        bool isCanceled = false;
+        using var disposable = _editInput.OnCancelEvent.Subscribe(_ => isCanceled = true);
+
+        // Act: Escapeキーを押す
+        Press(_keyboard.escapeKey);
+
+        // Assert: イベントが発火したかを検証
+        Assert.IsTrue(isCanceled, "OnCancelEvent should be emitted when button is pressed.");
+    }
 }
