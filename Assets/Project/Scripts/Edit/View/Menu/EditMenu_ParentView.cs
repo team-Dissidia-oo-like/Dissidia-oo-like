@@ -1,21 +1,13 @@
 using UnityEngine;
+using VContainer;
 
 public class EditMenu_ParentView : MonoBehaviour
 {
-    public EditMenu_ParentView(EditMenu_ViewModel editMenu_ViewModel)
-    {
-        
+    EditMenu_ViewModel _viewModel;
 
-    }
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    [Inject]
+    public void Construct(EditMenu_ViewModel editMenu_ViewModel)
     {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        
+        _viewModel = editMenu_ViewModel;
     }
 }
