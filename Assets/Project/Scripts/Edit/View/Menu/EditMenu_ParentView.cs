@@ -73,11 +73,12 @@ public class EditMenu_ParentView : MonoBehaviour
             if (entries.TryGetValue(index, out ChildViewEntry entry) && entry.Prefab == prefab)
             {
                 if (entry.ChildView != null) entry.ChildView.Setup(element);
-                continue;
             }
-
-            DestroyEntry(entries, index);
-            entries[index] = CreateEntry(menuType, prefab, element);
+            else
+            {
+                DestroyEntry(entries, index);
+                entries[index] = CreateEntry(menuType, prefab, element);
+            }
         }
 
         DestroyMissingEntries(entries, livingIndexes);
