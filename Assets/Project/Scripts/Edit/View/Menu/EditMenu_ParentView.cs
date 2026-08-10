@@ -27,6 +27,21 @@ public class EditMenu_ParentView : MonoBehaviour
         _viewModel.HomeMenuObjects.Subscribe(pairs => UpdateElements(EditMenuType.Home, pairs)).AddTo(this);
         _viewModel.CharacterSelectMenuObjects.Subscribe(pairs => UpdateElements(EditMenuType.CharacterSelect, pairs)).AddTo(this);
         _viewModel.EnemyInformationMenuObjects.Subscribe(pairs => UpdateElements(EditMenuType.EnemyInformation, pairs)).AddTo(this);
+
+        _viewModel.CurorIndex.Subscribe(cursorIndex => UpdateSelection(cursorIndex)).AddTo(this);
+    }
+
+    //5番のB案通り、選択状態はParentViewが一元管理する。
+    //差分更新で選択中の要素が消えている可能性があるため、前回の選択を個別に追跡せず現在画面を毎回総なめする
+    void UpdateSelection(int cursorIndex)
+    {
+        if (!_instances.TryGetValue(_currentMenuType, out Dictionary<int, ChildViewEntry> entries)) return;
+
+        foreach (KeyValuePair<int, ChildViewEntry> entry in entries)
+        {
+            if (entry.Value.ChildView == null) continue;
+            entry.Value.ChildView.SetSelected(entry.Key == cursorIndex);
+        }
     }
 
     //4番の決定通り、前画面はDestroyせずSetActiveで残す
