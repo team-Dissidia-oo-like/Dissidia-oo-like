@@ -34,6 +34,36 @@ public class EditMenu_ParentView : MonoBehaviour
         }
     }
 
+    Dictionary<int, ChildViewEntry> GetEntries(EditMenuType menuType)
+    {
+        if (!_instances.TryGetValue(menuType, out Dictionary<int, ChildViewEntry> entries))
+        {
+            entries = new Dictionary<int, ChildViewEntry>();
+            _instances[menuType] = entries;
+        }
+        return entries;
+    }
+
+    //2番の決定通り、要素の中身はDIではなくSetupで渡す
+    ChildViewEntry CreateEntry(EditMenuType menuType, GameObject prefab, IEditMenuElement element)
+    {
+        GameObject instance = Instantiate(prefab, GetRoot(menuType));
+        EditMenu_ChildView childView = instance.GetComponent<EditMenu_ChildView>();
+
+        if (childView == null) Debug.LogError($"{prefab.name} にEditMenu_ChildViewがアタッチされていません");
+        else childView.Setup(element);
+
+        return new ChildViewEntry(instance, childView, prefab);
+    }
+
+    void DestroyEntry(Dictionary<int, ChildViewEntry> entries, int index)
+    {
+        if (!entries.TryGetValue(index, out ChildViewEntry entry)) return;
+
+        Destroy(entry.Instance);
+        entries.Remove(index);
+    }
+
     Transform GetRoot(EditMenuType menuType)
     {
         foreach (ScreenRoot screenRoot in _screenRoots)
