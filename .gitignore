@@ -105,3 +105,6 @@ Assets/SoukouMincho-Font/SoukouMincho SDF.asset
 /Packages/nuget-packages/InstalledPackages*
 Assets/Packages*
 *.slnx
+
+# Claude Code local project instructions (not shared via git)
+/CLAUDE.md
