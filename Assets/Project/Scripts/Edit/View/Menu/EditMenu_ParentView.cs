@@ -20,6 +20,13 @@ public class EditMenu_ParentView : MonoBehaviour
         _viewModel = editMenu_ViewModel;
 
         _viewModel.MenuType.Subscribe(menuType => ChangeScreen(menuType)).AddTo(this);
+
+        //〇〇MenuObjectsはViewModel上で5つに分かれているためSubscribeも5つ必要だが、中身は共通メソッドに集約している
+        _viewModel.MissionMenuObjects.Subscribe(pairs => UpdateElements(EditMenuType.MissionSelect, pairs)).AddTo(this);
+        _viewModel.DifficultySelectMenuObjects.Subscribe(pairs => UpdateElements(EditMenuType.DifficultySelect, pairs)).AddTo(this);
+        _viewModel.HomeMenuObjects.Subscribe(pairs => UpdateElements(EditMenuType.Home, pairs)).AddTo(this);
+        _viewModel.CharacterSelectMenuObjects.Subscribe(pairs => UpdateElements(EditMenuType.CharacterSelect, pairs)).AddTo(this);
+        _viewModel.EnemyInformationMenuObjects.Subscribe(pairs => UpdateElements(EditMenuType.EnemyInformation, pairs)).AddTo(this);
     }
 
     //4番の決定通り、前画面はDestroyせずSetActiveで残す
