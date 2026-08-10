@@ -8,6 +8,9 @@ public class EditMenu_ParentView : MonoBehaviour
 {
     [SerializeField] List<ScreenRoot> _screenRoots = new List<ScreenRoot>();
 
+    //画面ごとに index → ChildViewの実体 の対応表を持つ。4番の決定通り非アクティブな画面の分も保持し続ける
+    readonly Dictionary<EditMenuType, Dictionary<int, ChildViewEntry>> _instances = new Dictionary<EditMenuType, Dictionary<int, ChildViewEntry>>();
+
     EditMenu_ViewModel _viewModel;
     EditMenuType _currentMenuType;
 
@@ -40,6 +43,21 @@ public class EditMenu_ParentView : MonoBehaviour
 
         Debug.LogError($"MenuType: {menuType} に対応するScreenRootが設定されていません");
         return null;
+    }
+}
+
+//Instantiateした1要素分の実体。Prefabは差分更新時に作り直しが必要かの判定に使う
+public class ChildViewEntry
+{
+    public GameObject Instance { get; }
+    public EditMenu_ChildView ChildView { get; }
+    public GameObject Prefab { get; }
+
+    public ChildViewEntry(GameObject instance, EditMenu_ChildView childView, GameObject prefab)
+    {
+        Instance = instance;
+        ChildView = childView;
+        Prefab = prefab;
     }
 }
 
