@@ -81,6 +81,9 @@ public class EditMenu_ParentView : MonoBehaviour
         }
 
         DestroyMissingEntries(entries, livingIndexes);
+
+        //新しく生成した実体は非選択状態で始まるため、差分更新のたびに選択状態を貼り直す
+        UpdateSelection(_viewModel.CurorIndex.CurrentValue);
     }
 
     void DestroyMissingEntries(Dictionary<int, ChildViewEntry> entries, HashSet<int> livingIndexes)
