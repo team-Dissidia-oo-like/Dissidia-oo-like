@@ -1,9 +1,9 @@
 using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
 
 public class MissionFrame_ChildView : EditMenu_ChildView
 {
-    [SerializeField] Text _nameText;
+    [SerializeField] TMP_Text _nameText;
 
     public override void Setup(IEditMenuElement element)
     {

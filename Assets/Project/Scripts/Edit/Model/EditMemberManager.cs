@@ -8,8 +8,10 @@ public class EditMemberManager
 {
     public EditMemberManager(CharacterDatabase characterDatabase)
     {
-        if(characterDatabase.IsLoadedPlayers.CurrentValue)_playerDatabase.Value = characterDatabase.PlayerDataAssets;
-        else UnityEngine.Debug.LogError("playerDBのロードが完了していません");
+        characterDatabase.IsLoadedPlayers.Subscribe(isLoaded =>
+        {
+            if(isLoaded) _playerDatabase.Value = characterDatabase.PlayerDataAssets;
+        });
     }
     readonly ReactiveProperty<List<PlayerDataPositionPair>> _playerMembers = new(new List<PlayerDataPositionPair>());
     public ReadOnlyReactiveProperty<List<PlayerDataPositionPair>> PlayerMembers => _playerMembers;
@@ -17,10 +19,10 @@ public class EditMemberManager
     readonly ReactiveProperty<List<EnemyDataPositionPair>> _enemyMembers = new();
     public ReadOnlyReactiveProperty<List<EnemyDataPositionPair>> EnemyMembers => _enemyMembers;
 
-    readonly ReactiveProperty<List<PlayerDataAsset>> _playerDatabase = new();
+    readonly ReactiveProperty<List<PlayerDataAsset>> _playerDatabase = new(new List<PlayerDataAsset>());
     public ReadOnlyReactiveProperty<List<PlayerDataAsset>> PlayerDatabase => _playerDatabase;
 
-    readonly ReactiveProperty<List<EnemyDataAsset>> _enemyDatabase = new();
+    readonly ReactiveProperty<List<EnemyDataAsset>> _enemyDatabase = new(new List<EnemyDataAsset>());
     public ReadOnlyReactiveProperty<List<EnemyDataAsset>> EnemyDatabase => _enemyDatabase;
 
     public async UniTask SetEnemiesAsync(CharacterDatabase characterDatabase, string key)

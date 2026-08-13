@@ -1,9 +1,9 @@
 using UnityEngine;
-using UnityEngine.UI;
+using TMPro;
 
 public class MissionDifficulty_ChildView : EditMenu_ChildView
 {
-    [SerializeField] Text _difficultyText;
+    [SerializeField] TMP_Text _difficultyText;
 
     public override void Setup(IEditMenuElement element)
     {
