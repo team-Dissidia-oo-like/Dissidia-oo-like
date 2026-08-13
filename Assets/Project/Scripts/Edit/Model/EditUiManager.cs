@@ -47,11 +47,11 @@ public class EditUiManager
                 }
                 }
             };
-            _isLoadedUiComponents.OnNext(true);
+            _isLoadedUiComponents.Value = true;
         });
     }
-    readonly Subject<bool> _isLoadedUiComponents = new();
-    public Observable<bool> IsLoadedUiComponents => _isLoadedUiComponents;
+    readonly ReactiveProperty<bool> _isLoadedUiComponents = new(false);
+    public ReadOnlyReactiveProperty<bool> IsLoadedUiComponents => _isLoadedUiComponents;
     public Dictionary<EditMenuType, Dictionary<EditMenuElementType, GameObject>> _editUiComponents {get; private set;}
 
 }
