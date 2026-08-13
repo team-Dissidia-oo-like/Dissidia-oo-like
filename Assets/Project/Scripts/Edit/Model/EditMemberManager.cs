@@ -8,8 +8,10 @@ public class EditMemberManager
 {
     public EditMemberManager(CharacterDatabase characterDatabase)
     {
-        if(characterDatabase.IsLoadedPlayers.CurrentValue)_playerDatabase.Value = characterDatabase.PlayerDataAssets;
-        else UnityEngine.Debug.LogError("playerDBのロードが完了していません");
+        characterDatabase.IsLoadedPlayers.Subscribe(isLoaded =>
+        {
+            if(isLoaded) _playerDatabase.Value = characterDatabase.PlayerDataAssets;
+        });
     }
     readonly ReactiveProperty<List<PlayerDataPositionPair>> _playerMembers = new(new List<PlayerDataPositionPair>());
     public ReadOnlyReactiveProperty<List<PlayerDataPositionPair>> PlayerMembers => _playerMembers;

@@ -6,8 +6,10 @@ public class EditUiManager
 {
     public EditUiManager(EditUiDatabase editUiDatabase)
     {
-        if(editUiDatabase.IsLoadedEditUis.CurrentValue) 
+        editUiDatabase.IsLoadedEditUis.Subscribe(isLoaded =>
         {
+            if(!isLoaded) return;
+
             _editUiComponents = new Dictionary<EditMenuType, Dictionary<EditMenuElementType, GameObject>>
             {
                 {EditMenuType.MissionSelect, new Dictionary<EditMenuElementType, GameObject>
@@ -46,8 +48,7 @@ public class EditUiManager
                 }
             };
             _isLoadedUiComponents.OnNext(true);
-        }
-        else Debug.LogError("EditDatabaseがロードされていません");
+        });
     }
     readonly Subject<bool> _isLoadedUiComponents = new();
     public Observable<bool> IsLoadedUiComponents => _isLoadedUiComponents;
