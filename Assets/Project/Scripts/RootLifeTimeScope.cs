@@ -7,16 +7,13 @@ public class RootLifeTimeScope : LifetimeScope
     protected override void Configure(IContainerBuilder builder)
     {
         // --- Database ---
-        builder.Register<CharacterDatabase>(Lifetime.Singleton)
-        .AsImplementedInterfaces()
+        builder.RegisterEntryPoint<CharacterDatabase>()
         .AsSelf();
 
-        builder.Register<MissionDatabase>(Lifetime.Singleton)
-        .AsImplementedInterfaces()
+        builder.RegisterEntryPoint<MissionDatabase>()
         .AsSelf();
 
-        builder.Register<EditUiDatabase>(Lifetime.Singleton)
-        .AsImplementedInterfaces()
+        builder.RegisterEntryPoint<EditUiDatabase>()
         .AsSelf();
     }
     
