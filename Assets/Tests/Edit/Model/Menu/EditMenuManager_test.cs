@@ -136,10 +136,10 @@ public class EditMenuManager_Test : InputTestFixture
     }
 
     [Test]
-    public void CharacterSelect画面はBack要素が無いためBackIndexが負になる_既知の不具合()
+    public void CharacterSelect画面はBack要素を持ちBackIndexが0になるべき()
     {
-        //#73で追跡中の既知不具合。InitializeCharacterSelect()がindex0をBackではなくCharacterとして生成しているため、
-        //BackIndexForは動的探索の結果として-1を返す(=このCancelは何もしない)。ここでは悪化していないことを確認する
+        //#73(EditシーンのDI周りの不具合をまとめて修正する)でInitializeCharacterSelect()のindex0が
+        //Back要素として生成されるよう修正されるまでは失敗する。不具合の出力をGreenの根拠にはしない
         var homeElementToCharacterSelect = new HomeElement(editMenuElementType: EditMenuElementType.CharacterFrame, index: 1);
         var editMenuManager = new EditMenuManager(
             missionDatabase: CreateLoadedMissionDatabase(),
@@ -153,7 +153,7 @@ public class EditMenuManager_Test : InputTestFixture
         homeElementToCharacterSelect.Confirmed();
 
         Assert.AreEqual(EditMenuType.CharacterSelect, editMenuManager.SetupData.CurrentValue.MenuType);
-        Assert.Less(editMenuManager.SetupData.CurrentValue.BackIndex, 0);
+        Assert.AreEqual(0, editMenuManager.SetupData.CurrentValue.BackIndex);
     }
 
     //MissionDatabase/CharacterDatabaseはAddressablesの非同期ロードを経て初めて中身が埋まる設計のため、
