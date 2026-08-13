@@ -180,6 +180,8 @@ public class EditMenuManager
 
         foreach(Difficulty difficulty in (Difficulty[])Enum.GetValues(typeof(Difficulty)))
         {
+            if(difficulty == Difficulty.None) continue;
+
             i++;
             difficultySelectElements.Add(new DifficultySelectElement(
                 difficulty: difficulty,
