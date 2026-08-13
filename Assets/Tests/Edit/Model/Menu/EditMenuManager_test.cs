@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Runtime.Serialization;
 using NUnit.Framework;
@@ -12,16 +13,11 @@ public class EditMenuManager_Test : InputTestFixture
     Keyboard _keyboard;
     EditInput _editInput;
 
-    MissionSelectElement _missionSelectElement;
-    DifficultySelectElement _difficultySelectElement;
-    HomeElement _homeElement;
-    CharacterSelectElement _characterSelectElement;
-    EnemyInformationElement _enemyInformationElement;
+    MissionDataAsset _missionDataAsset;
+    EnemyDataAsset _enemyDataAsset;
 
     EditMenuManager _editMenuManager;
     EditCursorSystem _editCursorSystem;
-
-    EnemyDataAsset _enemyDataAsset;
 
     public override void Setup()
     {
@@ -32,22 +28,17 @@ public class EditMenuManager_Test : InputTestFixture
 
         _enemyDataAsset = ScriptableObject.CreateInstance<EnemyDataAsset>();
 
-        //Homeでの EnemyFrame Confirm を直接発火させ、Mission/Difficultyの選択フローを経由せずに
-        //EnemyInformation画面へ到達する(#71のテスト対象はここより深い部分のため)
-        _missionSelectElement = new MissionSelectElement(missionDataAsset: null, index: 0, editMenuElementType: EditMenuElementType.MissionFrame);
-        _difficultySelectElement = new DifficultySelectElement(difficulty: Difficulty.None, index: 0, editMenuElementType: EditMenuElementType.Back);
-        _homeElement = new HomeElement(editMenuElementType: EditMenuElementType.EnemyFrame, index: 4, enemyDataAsset: _enemyDataAsset);
-        _characterSelectElement = new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, index: 0);
-        _enemyInformationElement = new EnemyInformationElement(editMenuElementType: EditMenuElementType.EnemyInformation, index: 1, enemyDataAsset: _enemyDataAsset);
+        //DifficultyEnemyPairsにNormal難易度で敵1体を紐づけ、Mission/Difficultyの選択フローを経由して
+        //実際にInitializeHomeが生成するEnemyFrame要素からEnemyInformation画面へ到達できるようにする
+        _missionDataAsset = ScriptableObject.CreateInstance<MissionDataAsset>();
+        _missionDataAsset.DifficultyEnemyPairs = new List<DifficultyEnemyPair>
+        {
+            new DifficultyEnemyPair { difficulty = Difficulty.Normal, enemies = new List<EnemyDataAsset> { _enemyDataAsset } }
+        };
 
         _editMenuManager = new EditMenuManager(
-            missionDatabase: CreateLoadedMissionDatabase(),
-            editMemberManager: CreateEditMemberManager(CreateLoadedCharacterDatabase()),
-            missionSelectElement: _missionSelectElement,
-            difficultySelectElement: _difficultySelectElement,
-            homeElement: _homeElement,
-            characterSelectElement: _characterSelectElement,
-            enemyInformationElement: _enemyInformationElement);
+            missionDatabase: CreateLoadedMissionDatabase(new List<MissionDataAsset> { _missionDataAsset }),
+            editMemberManager: CreateEditMemberManager(CreateLoadedCharacterDatabase()));
 
         _editCursorSystem = new EditCursorSystem(_editInput, _editMenuManager);
     }
@@ -68,7 +59,7 @@ public class EditMenuManager_Test : InputTestFixture
     [Test]
     public void HomeでEnemyFrameをConfirmするとEnemyInformation画面に遷移しBackIndexが0になる()
     {
-        _homeElement.Confirmed();
+        NavigateToHomeAndGetEnemyFrame().Confirmed();
 
         Assert.AreEqual(EditMenuType.EnemyInformation, _editMenuManager.SetupData.CurrentValue.MenuType);
         Assert.AreEqual(0, _editMenuManager.SetupData.CurrentValue.BackIndex);
@@ -78,9 +69,9 @@ public class EditMenuManager_Test : InputTestFixture
     [Test]
     public void EnemyInformation要素をConfirmするとIsSelectedInformationがTrueになる()
     {
-        _homeElement.Confirmed();
+        NavigateToHomeAndGetEnemyFrame().Confirmed();
 
-        _enemyInformationElement.Confirmed();
+        GetEnemyInformationElement().Confirmed();
 
         Assert.IsTrue(_editMenuManager.IsSelectedInformation.CurrentValue);
     }
@@ -88,8 +79,8 @@ public class EditMenuManager_Test : InputTestFixture
     [Test]
     public void スクロールモード中にCancelを押すとIsSelectedInformationがFalseに戻りカーソルは動かない()
     {
-        _homeElement.Confirmed();
-        _enemyInformationElement.Confirmed();
+        NavigateToHomeAndGetEnemyFrame().Confirmed();
+        GetEnemyInformationElement().Confirmed();
         int cursorIndexBeforeCancel = _editCursorSystem.CursorIndex.CurrentValue;
 
         Press(_keyboard.escapeKey);
@@ -101,7 +92,7 @@ public class EditMenuManager_Test : InputTestFixture
     [Test]
     public void 非スクロールモード中にCancelを押すとカーソルがBackIndexへ移動する()
     {
-        _homeElement.Confirmed();
+        NavigateToHomeAndGetEnemyFrame().Confirmed();
         Assert.AreNotEqual(0, _editCursorSystem.CursorIndex.CurrentValue, "初期カーソルがすでにBack位置だとこのテストの意味がないため");
 
         Press(_keyboard.escapeKey);
@@ -112,8 +103,8 @@ public class EditMenuManager_Test : InputTestFixture
     [Test]
     public void スクロールモード中に下キーを押すとScrollDirectionが1になりCancelで0に戻る()
     {
-        _homeElement.Confirmed();
-        _enemyInformationElement.Confirmed();
+        NavigateToHomeAndGetEnemyFrame().Confirmed();
+        GetEnemyInformationElement().Confirmed();
 
         Press(_keyboard.sKey);//Move Downにバインドされたキー
         Assert.AreEqual(1, _editCursorSystem.ScrollDirection.CurrentValue);
@@ -126,11 +117,12 @@ public class EditMenuManager_Test : InputTestFixture
     [Test]
     public void EnemyInformation画面を再訪問するとIsSelectedInformationがFalseにリセットされる()
     {
-        _homeElement.Confirmed();
-        _enemyInformationElement.Confirmed();
+        var enemyFrameElement = NavigateToHomeAndGetEnemyFrame();
+        enemyFrameElement.Confirmed();
+        GetEnemyInformationElement().Confirmed();
         Assert.IsTrue(_editMenuManager.IsSelectedInformation.CurrentValue);
 
-        _homeElement.Confirmed();//同じ敵枠を再度Confirmし、InitializeEnemyInformationをやり直させる
+        enemyFrameElement.Confirmed();//同じ敵枠を再度Confirmし、InitializeEnemyInformationをやり直させる
 
         Assert.IsFalse(_editMenuManager.IsSelectedInformation.CurrentValue);
     }
@@ -140,25 +132,40 @@ public class EditMenuManager_Test : InputTestFixture
     {
         //#73(EditシーンのDI周りの不具合をまとめて修正する)でInitializeCharacterSelect()のindex0が
         //Back要素として生成されるよう修正されるまでは失敗する。不具合の出力をGreenの根拠にはしない
-        var homeElementToCharacterSelect = new HomeElement(editMenuElementType: EditMenuElementType.CharacterFrame, index: 1);
-        var editMenuManager = new EditMenuManager(
-            missionDatabase: CreateLoadedMissionDatabase(),
-            editMemberManager: CreateEditMemberManager(CreateLoadedCharacterDatabase()),
-            missionSelectElement: new MissionSelectElement(missionDataAsset: null, index: 0, editMenuElementType: EditMenuElementType.MissionFrame),
-            difficultySelectElement: new DifficultySelectElement(difficulty: Difficulty.None, index: 0, editMenuElementType: EditMenuElementType.Back),
-            homeElement: homeElementToCharacterSelect,
-            characterSelectElement: new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, index: 0),
-            enemyInformationElement: new EnemyInformationElement(editMenuElementType: EditMenuElementType.EnemyInformation, index: 1));
+        NavigateToHomeAndGetCharacterFrame().Confirmed();
 
-        homeElementToCharacterSelect.Confirmed();
-
-        Assert.AreEqual(EditMenuType.CharacterSelect, editMenuManager.SetupData.CurrentValue.MenuType);
-        Assert.AreEqual(0, editMenuManager.SetupData.CurrentValue.BackIndex);
+        Assert.AreEqual(EditMenuType.CharacterSelect, _editMenuManager.SetupData.CurrentValue.MenuType);
+        Assert.AreEqual(0, _editMenuManager.SetupData.CurrentValue.BackIndex);
     }
+
+    //Mission/Difficultyの選択フローを経由して実際にInitializeHomeが生成したHomeElementのうち、
+    //EnemyFrame(#71/#73のテストが必要とするもの)を返す
+    HomeElement NavigateToHomeAndGetEnemyFrame()
+    {
+        NavigateToHome();
+        return _editMenuManager.HomeElements.CurrentValue.First(element => element._editMenuElementType == EditMenuElementType.EnemyFrame);
+    }
+
+    HomeElement NavigateToHomeAndGetCharacterFrame()
+    {
+        NavigateToHome();
+        return _editMenuManager.HomeElements.CurrentValue.First(element => element._editMenuElementType == EditMenuElementType.CharacterFrame);
+    }
+
+    void NavigateToHome()
+    {
+        _editMenuManager.MissionSelectElements.CurrentValue[0].Confirmed();
+        _editMenuManager.DifficultySelectElements.CurrentValue
+            .First(element => element._difficulty == Difficulty.Normal)
+            .Confirmed();
+    }
+
+    EnemyInformationElement GetEnemyInformationElement()
+        => _editMenuManager.EnemyInformationElements.CurrentValue.First(element => element._editMenuElementType == EditMenuElementType.EnemyInformation);
 
     //MissionDatabase/CharacterDatabaseはAddressablesの非同期ロードを経て初めて中身が埋まる設計のため、
     //単体テストではロード完了後の状態をリフレクションで直接再現する
-    static MissionDatabase CreateLoadedMissionDatabase()
+    static MissionDatabase CreateLoadedMissionDatabase(List<MissionDataAsset> missions)
     {
         var missionDatabase = new MissionDatabase();
 
@@ -166,7 +173,7 @@ public class EditMenuManager_Test : InputTestFixture
         var isLoaded = (ReactiveProperty<bool>)isLoadedField.GetValue(missionDatabase);
         isLoaded.Value = true;
 
-        typeof(MissionDatabase).GetProperty(nameof(MissionDatabase.Missions)).SetValue(missionDatabase, new List<MissionDataAsset>());
+        typeof(MissionDatabase).GetProperty(nameof(MissionDatabase.Missions)).SetValue(missionDatabase, missions);
 
         return missionDatabase;
     }
@@ -185,7 +192,7 @@ public class EditMenuManager_Test : InputTestFixture
     }
 
     //EditMenuManagerとEditMemberManagerはコンストラクタが互いを要求し合う循環依存になっており、
-    //どちらも相手なしには生成できない(#73に追加報告予定の既知不具合)。
+    //どちらも相手なしには生成できない(#74で対応予定の既知不具合)。
     //EditMemberManager単体を得るためだけに、HomeElementsだけ動く最小限のダミーEditMenuManagerで依存を断ち切る
     static EditMemberManager CreateEditMemberManager(CharacterDatabase characterDatabase)
     {
