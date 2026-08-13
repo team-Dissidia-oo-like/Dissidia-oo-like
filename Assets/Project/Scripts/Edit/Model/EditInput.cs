@@ -1,9 +1,10 @@
 using UnityEngine.InputSystem;
 using UnityEngine;
 using R3;
+using System;
 using System.Collections.Generic;
 
-public class EditInput
+public class EditInput : IDisposable
 {
     PlayerInputActions _inputActions;
     readonly ReactiveProperty<Dictionary<Vector, bool>> _moveValue = new(new Dictionary<Vector, bool>
