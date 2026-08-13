@@ -4,14 +4,17 @@ using System.Collections.Generic;
 using UnityEditor;
 using System;
 using System.Linq;
+using Cysharp.Threading.Tasks;
 
 public class EditMenuManager
 {
     public EditMenuManager(
         MissionDatabase missionDatabase,
+        CharacterDatabase characterDatabase,
         EditMemberManager editMemberManager)
     {
         _editMemberManager = editMemberManager;
+        _characterDatabase = characterDatabase;
 
         editMemberManager.PlayerDatabase.Subscribe(playerDataAssets => InitializeCharacterSelect(playerDataAssets));
 
@@ -24,6 +27,7 @@ public class EditMenuManager
         InitializeDifficulty();
     }
     readonly EditMemberManager _editMemberManager;
+    readonly CharacterDatabase _characterDatabase;
 
     MissionDataAsset _currentMission;
     int _selectedIndex;
@@ -195,11 +199,14 @@ public class EditMenuManager
         if(confirmedDifficulty._editMenuElementType == EditMenuElementType.Back) OnBack();
         else
         {
+            _editMemberManager.SetEnemiesAsync(_characterDatabase, EnemyDatabaseKey()).Forget();
+
             InitializeHome(_currentMission.DifficultyEnemyPairs, confirmedDifficulty._difficulty);
             Backup(confirmedDifficulty._menuType, confirmedDifficulty._instanceIndex);
             ChangeMenuType(EditMenuType.Home);
         }
     }
+    string EnemyDatabaseKey() => _currentMission.Name;
 
     void InitializeHome(List<DifficultyEnemyPair> difficultyEnemyPairs, Difficulty difficulty)
     {
