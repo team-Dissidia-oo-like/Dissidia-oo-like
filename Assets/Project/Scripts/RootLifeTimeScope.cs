@@ -14,6 +14,10 @@ public class RootLifeTimeScope : LifetimeScope
         builder.Register<MissionDatabase>(Lifetime.Singleton)
         .AsImplementedInterfaces()
         .AsSelf();
+
+        builder.Register<EditUiDatabase>(Lifetime.Singleton)
+        .AsImplementedInterfaces()
+        .AsSelf();
     }
     
 }
