@@ -7,6 +7,7 @@ using VContainer;
 public class EditMenu_ParentView : MonoBehaviour
 {
     [SerializeField] List<ScreenRoot> _screenRoots = new List<ScreenRoot>();
+    [SerializeField] List<MenuElementPosition> _elementPositions = new List<MenuElementPosition>();
 
     //画面ごとに index → ChildViewの実体 の対応表を持つ。4番の決定通り非アクティブな画面の分も保持し続ける
     readonly Dictionary<EditMenuType, Dictionary<int, ChildViewEntry>> _instances = new Dictionary<EditMenuType, Dictionary<int, ChildViewEntry>>();
@@ -178,4 +179,15 @@ public class ScreenRoot
 
     public EditMenuType MenuType => _menuType;
     public Transform Root => _root;
+}
+
+//MenuTypeごとにIndex(=_instanceIndex)順で並べた座標。動的計算はせず、Inspectorで入れた初期値をそのまま参照する
+[Serializable]
+public class MenuElementPosition
+{
+    [SerializeField] EditMenuType _menuType;
+    [SerializeField] List<Vector2> _anchoredPositions;
+
+    public EditMenuType MenuType => _menuType;
+    public Vector2 GetPosition(int index) => _anchoredPositions[index];
 }
