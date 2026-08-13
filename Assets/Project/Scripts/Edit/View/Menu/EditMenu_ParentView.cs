@@ -128,6 +128,11 @@ public class EditMenu_ParentView : MonoBehaviour
     ChildViewEntry CreateEntry(EditMenuType menuType, GameObject prefab, IEditMenuElement element)
     {
         GameObject instance = Instantiate(prefab, GetRoot(menuType));
+
+        RectTransform rectTransform = instance.GetComponent<RectTransform>();
+        if (rectTransform == null) Debug.LogError($"{prefab.name} にRectTransformがアタッチされていません");
+        else rectTransform.anchoredPosition = GetPosition(menuType, element._instanceIndex);
+
         EditMenu_ChildView childView = instance.GetComponent<EditMenu_ChildView>();
 
         if (childView == null) Debug.LogError($"{prefab.name} にEditMenu_ChildViewがアタッチされていません");
@@ -153,6 +158,17 @@ public class EditMenu_ParentView : MonoBehaviour
 
         Debug.LogError($"MenuType: {menuType} に対応するScreenRootが設定されていません");
         return null;
+    }
+
+    Vector2 GetPosition(EditMenuType menuType, int index)
+    {
+        foreach (MenuElementPosition elementPosition in _elementPositions)
+        {
+            if (elementPosition.MenuType == menuType) return elementPosition.GetPosition(index);
+        }
+
+        Debug.LogError($"MenuType: {menuType} に対応するMenuElementPositionが設定されていません");
+        return Vector2.zero;
     }
 }
 
