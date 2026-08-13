@@ -1,7 +1,8 @@
-using System.Threading.Tasks;
-using UnityEngine;
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using VContainer.Unity;
 
-public class EditInitializer
+public class EditInitializer : IAsyncStartable
 {
     private readonly EditMemberManager _editMemberManager;
     public EditInitializer(
@@ -10,7 +11,7 @@ public class EditInitializer
         _editMemberManager = editMemberManager;
     }
 
-    public async Task Initialize()
+    public async UniTask StartAsync(CancellationToken cancellation)
     {
         // ここにバトル開始前の初期化処理を書く
     }
