@@ -6,14 +6,8 @@ using VContainer;
 
 public class EditMemberManager
 {
-    public EditMemberManager(EditMenuManager editMenuManager, CharacterDatabase characterDatabase)
+    public EditMemberManager(CharacterDatabase characterDatabase)
     {
-        editMenuManager.HomeElements.Subscribe(homeElements =>
-        {
-            SetPlayerMembers(homeElements);
-            SetEnemyMembers(homeElements);
-        });
-
         if(characterDatabase.IsLoadedPlayers.CurrentValue)_playerDatabase.Value = characterDatabase.PlayerDataAssets;
         else UnityEngine.Debug.LogError("playerDBのロードが完了していません");
     }
@@ -32,6 +26,14 @@ public class EditMemberManager
     public async UniTask SetEnemiesAsync(CharacterDatabase characterDatabase, string key)
     {
         _enemyDatabase.Value = await characterDatabase.LoadMissionEnemyDataAssetsAsync(key);
+    }
+
+    //EditMenuManagerがHomeElementsの変化を検知するたびに呼び出す。
+    //HomeElementsの持ち主はEditMenuManagerであり、EditMemberManagerが逆に購読すると循環依存になるため能動的な通知の形を取っている。
+    public void RecalculateMembers(List<HomeElement> homeElements)
+    {
+        SetPlayerMembers(homeElements);
+        SetEnemyMembers(homeElements);
     }
 
     void SetPlayerMembers(List<HomeElement> homeElements)
