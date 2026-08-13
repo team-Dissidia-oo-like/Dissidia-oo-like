@@ -61,6 +61,7 @@ public class EditCursorSystem
         switch (_currentCursorType.Value)
         {
             case EditMenuType.MissionSelect:
+            case EditMenuType.DifficultySelect:
                 if(moveVector[Vector.Right]) i++;
                 else if(moveVector[Vector.Left]) i--;
 
