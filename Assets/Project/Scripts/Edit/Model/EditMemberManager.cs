@@ -19,10 +19,10 @@ public class EditMemberManager
     readonly ReactiveProperty<List<EnemyDataPositionPair>> _enemyMembers = new();
     public ReadOnlyReactiveProperty<List<EnemyDataPositionPair>> EnemyMembers => _enemyMembers;
 
-    readonly ReactiveProperty<List<PlayerDataAsset>> _playerDatabase = new();
+    readonly ReactiveProperty<List<PlayerDataAsset>> _playerDatabase = new(new List<PlayerDataAsset>());
     public ReadOnlyReactiveProperty<List<PlayerDataAsset>> PlayerDatabase => _playerDatabase;
 
-    readonly ReactiveProperty<List<EnemyDataAsset>> _enemyDatabase = new();
+    readonly ReactiveProperty<List<EnemyDataAsset>> _enemyDatabase = new(new List<EnemyDataAsset>());
     public ReadOnlyReactiveProperty<List<EnemyDataAsset>> EnemyDatabase => _enemyDatabase;
 
     public async UniTask SetEnemiesAsync(CharacterDatabase characterDatabase, string key)
