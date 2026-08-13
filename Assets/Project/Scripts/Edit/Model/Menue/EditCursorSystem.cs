@@ -79,7 +79,25 @@ public class EditCursorSystem
     }
     void Onconfirmed()
     {
+        IEditMenuElement element = _currentCursorType.Value switch
+        {
+            EditMenuType.MissionSelect => FindElement(_editMenuManager.MissionSelectElements.CurrentValue),
+            EditMenuType.DifficultySelect => FindElement(_editMenuManager.DifficultySelectElements.CurrentValue),
+            EditMenuType.Home => FindElement(_editMenuManager.HomeElements.CurrentValue),
+            EditMenuType.CharacterSelect => FindElement(_editMenuManager.CharacterSelectElements.CurrentValue),
+            EditMenuType.EnemyInformation => FindElement(_editMenuManager.EnemyInformationElements.CurrentValue),
+            _ => null
+        };
 
+        element?.Confirmed();
+    }
+    IEditMenuElement FindElement<T>(List<T> elements) where T : IEditMenuElement
+    {
+        foreach (T element in elements)
+        {
+            if(element._instanceIndex == _cursorIndex.Value) return element;
+        }
+        return null;
     }
     void OnCancel()
     {
