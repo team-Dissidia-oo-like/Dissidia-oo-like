@@ -32,7 +32,8 @@ public class EditMenu_ViewModel
 
         IsSelectedInformation = editMenuManager.IsSelectedInformation.ToReadOnlyReactiveProperty();
 
-        
+        ScrollDirection = editCursorSystem.ScrollDirection.ToReadOnlyReactiveProperty();
+
     }
     
     public ReadOnlyReactiveProperty<EditMenuType> MenuType {get;}
@@ -45,6 +46,7 @@ public class EditMenu_ViewModel
     public ReadOnlyReactiveProperty<List<(EnemyInformationElement, GameObject)>> EnemyInformationMenuObjects {get;}
 
     public ReadOnlyReactiveProperty<bool> IsSelectedInformation {get;}
+    public ReadOnlyReactiveProperty<int> ScrollDirection {get;}
 
     Dictionary<EditMenuType, Dictionary<EditMenuElementType, GameObject>> _editUiComponents = new Dictionary<EditMenuType, Dictionary<EditMenuElementType, GameObject>>();
 

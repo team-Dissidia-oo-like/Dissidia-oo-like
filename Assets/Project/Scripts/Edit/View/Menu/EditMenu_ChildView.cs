@@ -13,4 +13,6 @@ public abstract class EditMenu_ChildView : MonoBehaviour
     {
         _image.sprite = isSelected ? _onImage : _offImage;
     }
+
+    public virtual void SetScrollDirection(int direction) {}
 }

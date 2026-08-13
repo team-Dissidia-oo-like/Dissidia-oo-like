@@ -16,6 +16,8 @@ public class EditInput
     public ReadOnlyReactiveProperty<Dictionary<Vector, bool>> MoveValue => _moveValue;
     private readonly Subject<Unit> _onFire = new();
     public Observable<Unit> OnFireEvent => _onFire;
+    private readonly Subject<Unit> _onCancel = new();
+    public Observable<Unit> OnCancelEvent => _onCancel;
     private readonly CompositeDisposable _disposables = new();
 
     public EditInput()
@@ -31,11 +33,15 @@ public class EditInput
         // Fire (Button)
         _inputActions.Edit.Fire.performed += OnFire;
 
+        // Cancel (Button)
+        _inputActions.Edit.Cancel.performed += OnCancel;
+
         // 入力の有効化（これを行わないと入力を検知しません）
         _inputActions.Enable();
 
         _moveValue.AddTo(_disposables);
         _onFire.AddTo(_disposables);
+        _onCancel.AddTo(_disposables);
     }
 
     private void OnMove(InputAction.CallbackContext context)
@@ -58,6 +64,12 @@ public class EditInput
         _onFire.OnNext(Unit.Default);
     }
 
+    private void OnCancel(InputAction.CallbackContext context)
+    {
+        // Cancelが押されたことをイベントとして発行する
+        _onCancel.OnNext(Unit.Default);
+    }
+
     // Modelが破棄される際のクリーンアップ処理
     public void Dispose()
 {
@@ -67,6 +79,7 @@ public class EditInput
         _inputActions.Edit.Move.performed -= OnMove;
         _inputActions.Edit.Move.canceled -= OnMove;
         _inputActions.Edit.Fire.performed -= OnFire;
+        _inputActions.Edit.Cancel.performed -= OnCancel;
 
         // Edit Mode テスト等で Destroy が呼ばれるのを防ぐため、
         // Application.isPlaying の状態で破棄方法を変えるか、Disposeの呼び出しを安全にする
