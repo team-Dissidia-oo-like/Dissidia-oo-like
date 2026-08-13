@@ -60,6 +60,16 @@ public class EditMenuManager_Test : InputTestFixture
     }
 
     [Test]
+    public void MissionSelect画面でFireを押すとカーソル位置のMissionSelectElementがConfirmされDifficultySelect画面に遷移する()
+    {
+        Assert.AreEqual(0, _editCursorSystem.CursorIndex.CurrentValue, "初期カーソルが唯一のMissionSelectElementを指していないとこのテストの意味がないため");
+
+        Press(_keyboard.enterKey);
+
+        Assert.AreEqual(EditMenuType.DifficultySelect, _editMenuManager.SetupData.CurrentValue.MenuType);
+    }
+
+    [Test]
     public void HomeでEnemyFrameをConfirmするとEnemyInformation画面に遷移しBackIndexが0になる()
     {
         NavigateToHomeAndGetEnemyFrame().Confirmed();
