@@ -9,100 +9,19 @@ public class EditMenuManager
 {
     public EditMenuManager(
         MissionDatabase missionDatabase,
-        EditMemberManager editMemberManager,
-
-        MissionSelectElement missionSelectElement,
-        DifficultySelectElement difficultySelectElement,
-        HomeElement homeElement,
-        CharacterSelectElement characterSelectElement,
-        EnemyInformationElement enemyInformationElement)
+        EditMemberManager editMemberManager)
     {
+        _editMemberManager = editMemberManager;
+
         editMemberManager.PlayerDatabase.Subscribe(playerDataAssets => InitializeCharacterSelect(playerDataAssets));
 
         if(missionDatabase.IsLoadedMissions.CurrentValue) InitializeMissionSelect(missionDatabase.Missions);
         else Debug.LogError("missionDBのロードが完了していません");
 
         InitializeDifficulty();
-
-        //--- 以下は各要素でConfirmedされたときの処理 ---
-
-        missionSelectElement.OnConfirmedFromMissionSelect.Subscribe(missionSelect => 
-        {
-            _currentMission = missionSelect._missionData;
-            Backup(missionSelect._menuType, missionSelect._instanceIndex);
-            ChangeMenuType(EditMenuType.DifficultySelect);
-        });
-
-        difficultySelectElement.OnConfirmedFromDifficulty.Subscribe(comfirmedDifficulty => 
-        {
-            if(comfirmedDifficulty._editMenuElementType == EditMenuElementType.Back) OnBack();
-            else
-            {
-                InitializeHome(_currentMission.DifficultyEnemyPairs, comfirmedDifficulty._difficulty);
-                Backup(comfirmedDifficulty._menuType, comfirmedDifficulty._instanceIndex);
-                ChangeMenuType(EditMenuType.Home); 
-            }
-        });
-
-        homeElement.OnConfirmedFromHome.Subscribe(confirmedHomeElement =>
-        {
-            if(confirmedHomeElement._editMenuElementType == EditMenuElementType.Back)
-            {
-                OnBack();
-                return;
-            }
-
-            Backup(confirmedHomeElement._menuType, confirmedHomeElement._instanceIndex);
-
-            switch (confirmedHomeElement._editMenuElementType)
-            {
-                case EditMenuElementType.CharacterFrame:
-                    _selectedIndex = confirmedHomeElement._instanceIndex;
-                    ChangeMenuType(EditMenuType.CharacterSelect);
-                break;
-
-                case EditMenuElementType.EnemyFrame:
-                    _selectedIndex = confirmedHomeElement._instanceIndex;
-                    InitializeEnemyInformation(confirmedHomeElement._enemyDataAsset);
-                    ChangeMenuType(EditMenuType.EnemyInformation);
-                break;
-
-                case EditMenuElementType.Submit:
-                    _submited.OnNext(editMemberManager.PlayerMembers.CurrentValue);
-                break;
-
-                default:
-                    Debug.LogError("存在しないEnumを引きました");
-                return;
-            }
-        });
-
-        characterSelectElement.OnConfirmedFromCharacterSelect.Subscribe(confirmedCharacterSelect =>
-        {
-            if(confirmedCharacterSelect._editMenuElementType == EditMenuElementType.Back)
-            {
-                OnBack();
-                return;
-            }
-
-            SetPlayer(playerDataAsset: confirmedCharacterSelect._playerData, index: _selectedIndex);
-
-            OnBack();//一番深い階層なので、これ以上先に進むことはできない
-        });
-
-        enemyInformationElement.OnConfirmedFromEnemyInformation.Subscribe(confirmedEnemyInformation =>
-        {
-            if(confirmedEnemyInformation._editMenuElementType == EditMenuElementType.Back)
-            {
-                _isSelectedInformation.Value = false;
-                OnBack();
-                return;
-            }
-
-            _isSelectedInformation.Value = true;
-        });
-
     }
+    readonly EditMemberManager _editMemberManager;
+
     MissionDataAsset _currentMission;
     int _selectedIndex;
     Stack<CursorSetupData> _cache = new Stack<CursorSetupData>();
@@ -135,6 +54,15 @@ public class EditMenuManager
 
     readonly Subject<List<PlayerDataPositionPair>> _submited = new();
     public Observable<List<PlayerDataPositionPair>> Submited => _submited;
+
+    //DIで注入したインスタンスと実際に画面に並ぶインスタンスが別物になってしまうため、
+    //各Initializeで生成した実インスタンスへその場で確定通知を購読する。
+    //再生成のたびに古い購読が残らないよう、型ごとにCompositeDisposableを張り直す。
+    CompositeDisposable _missionSelectConfirmSubscriptions = new();
+    CompositeDisposable _difficultySelectConfirmSubscriptions = new();
+    CompositeDisposable _homeConfirmSubscriptions = new();
+    CompositeDisposable _characterSelectConfirmSubscriptions = new();
+    CompositeDisposable _enemyInformationConfirmSubscriptions = new();
 
     void ChangeMenuType(EditMenuType menuType, int initialIndex = 1)
     {
@@ -211,21 +139,36 @@ public class EditMenuManager
                 index: i));
             i++;
         }
+
+        _missionSelectConfirmSubscriptions.Dispose();
+        _missionSelectConfirmSubscriptions = new CompositeDisposable();
+        foreach(MissionSelectElement element in missionSelectElements)
+        {
+            element.OnConfirmedFromMissionSelect.Subscribe(OnMissionSelectConfirmed).AddTo(_missionSelectConfirmSubscriptions);
+        }
+
         _missionSelectElements.Value = missionSelectElements;
 
         //MissionSelectの要素が確定したら、その要素に合わせたコンテキストをCursorSystemに渡す。
         //メソッドではChangeと言っているが、ここで呼んでいる時だけはCursorSystemのイニシャライズに近いことをやっている。
         ChangeMenuType(EditMenuType.MissionSelect, 0);//初回だけInitialIndexを0から開始する
     }
+    void OnMissionSelectConfirmed(MissionSelectElement missionSelect)
+    {
+        _currentMission = missionSelect._missionData;
+        Backup(missionSelect._menuType, missionSelect._instanceIndex);
+        ChangeMenuType(EditMenuType.DifficultySelect);
+    }
+
     void InitializeDifficulty()
     {
-        
+
         int i = 0;
         var difficultySelectElements = new List<DifficultySelectElement> { new DifficultySelectElement(
             difficulty: Difficulty.None,
             index: i,
             editMenuElementType: EditMenuElementType.Back) };
-            
+
         foreach(Difficulty difficulty in (Difficulty[])Enum.GetValues(typeof(Difficulty)))
         {
             i++;
@@ -235,8 +178,26 @@ public class EditMenuManager
                 editMenuElementType: EditMenuElementType.MissionDifficulty));
         }
 
+        _difficultySelectConfirmSubscriptions.Dispose();
+        _difficultySelectConfirmSubscriptions = new CompositeDisposable();
+        foreach(DifficultySelectElement element in difficultySelectElements)
+        {
+            element.OnConfirmedFromDifficulty.Subscribe(OnDifficultySelectConfirmed).AddTo(_difficultySelectConfirmSubscriptions);
+        }
+
         _difficultySelectElements.Value = difficultySelectElements;
     }
+    void OnDifficultySelectConfirmed(DifficultySelectElement confirmedDifficulty)
+    {
+        if(confirmedDifficulty._editMenuElementType == EditMenuElementType.Back) OnBack();
+        else
+        {
+            InitializeHome(_currentMission.DifficultyEnemyPairs, confirmedDifficulty._difficulty);
+            Backup(confirmedDifficulty._menuType, confirmedDifficulty._instanceIndex);
+            ChangeMenuType(EditMenuType.Home);
+        }
+    }
+
     void InitializeHome(List<DifficultyEnemyPair> difficultyEnemyPairs, Difficulty difficulty)
     {
         var selectedDifficulty = difficultyEnemyPairs?.FirstOrDefault(dep => dep.difficulty == difficulty);
@@ -266,8 +227,48 @@ public class EditMenuManager
 
         homeElements.Add(new HomeElement(editMenuElementType: EditMenuElementType.Submit, index: i));
 
+        _homeConfirmSubscriptions.Dispose();
+        _homeConfirmSubscriptions = new CompositeDisposable();
+        foreach(HomeElement element in homeElements)
+        {
+            element.OnConfirmedFromHome.Subscribe(OnHomeConfirmed).AddTo(_homeConfirmSubscriptions);
+        }
+
         _homeElements.Value = homeElements;
     }
+    void OnHomeConfirmed(HomeElement confirmedHomeElement)
+    {
+        if(confirmedHomeElement._editMenuElementType == EditMenuElementType.Back)
+        {
+            OnBack();
+            return;
+        }
+
+        Backup(confirmedHomeElement._menuType, confirmedHomeElement._instanceIndex);
+
+        switch (confirmedHomeElement._editMenuElementType)
+        {
+            case EditMenuElementType.CharacterFrame:
+                _selectedIndex = confirmedHomeElement._instanceIndex;
+                ChangeMenuType(EditMenuType.CharacterSelect);
+            break;
+
+            case EditMenuElementType.EnemyFrame:
+                _selectedIndex = confirmedHomeElement._instanceIndex;
+                InitializeEnemyInformation(confirmedHomeElement._enemyDataAsset);
+                ChangeMenuType(EditMenuType.EnemyInformation);
+            break;
+
+            case EditMenuElementType.Submit:
+                _submited.OnNext(_editMemberManager.PlayerMembers.CurrentValue);
+            break;
+
+            default:
+                Debug.LogError("存在しないEnumを引きました");
+            return;
+        }
+    }
+
     void InitializeCharacterSelect(List<PlayerDataAsset> playerDataAssets)
     {
         int i = 0;
@@ -282,8 +283,28 @@ public class EditMenuManager
             );
         }
 
+        _characterSelectConfirmSubscriptions.Dispose();
+        _characterSelectConfirmSubscriptions = new CompositeDisposable();
+        foreach(CharacterSelectElement element in characterSelectElements)
+        {
+            element.OnConfirmedFromCharacterSelect.Subscribe(OnCharacterSelectConfirmed).AddTo(_characterSelectConfirmSubscriptions);
+        }
+
         _characterSelectElements.Value = characterSelectElements;
     }
+    void OnCharacterSelectConfirmed(CharacterSelectElement confirmedCharacterSelect)
+    {
+        if(confirmedCharacterSelect._editMenuElementType == EditMenuElementType.Back)
+        {
+            OnBack();
+            return;
+        }
+
+        SetPlayer(playerDataAsset: confirmedCharacterSelect._playerData, index: _selectedIndex);
+
+        OnBack();//一番深い階層なので、これ以上先に進むことはできない
+    }
+
     void InitializeEnemyInformation(EnemyDataAsset enemyDataAsset)
     {
         _isSelectedInformation.Value = false;
@@ -293,7 +314,26 @@ public class EditMenuManager
             new EnemyInformationElement(editMenuElementType: EditMenuElementType.Back, index: 0),
             new EnemyInformationElement(editMenuElementType: EditMenuElementType.EnemyInformation, index: 1, enemyDataAsset: enemyDataAsset)
         };
+
+        _enemyInformationConfirmSubscriptions.Dispose();
+        _enemyInformationConfirmSubscriptions = new CompositeDisposable();
+        foreach(EnemyInformationElement element in enemyInformationElements)
+        {
+            element.OnConfirmedFromEnemyInformation.Subscribe(OnEnemyInformationConfirmed).AddTo(_enemyInformationConfirmSubscriptions);
+        }
+
         _enemyInformationElements.Value = enemyInformationElements;
+    }
+    void OnEnemyInformationConfirmed(EnemyInformationElement confirmedEnemyInformation)
+    {
+        if(confirmedEnemyInformation._editMenuElementType == EditMenuElementType.Back)
+        {
+            _isSelectedInformation.Value = false;
+            OnBack();
+            return;
+        }
+
+        _isSelectedInformation.Value = true;
     }
 
     void SetPlayer(PlayerDataAsset playerDataAsset, int index)
