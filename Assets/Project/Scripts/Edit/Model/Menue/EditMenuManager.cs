@@ -15,6 +15,9 @@ public class EditMenuManager
 
         editMemberManager.PlayerDatabase.Subscribe(playerDataAssets => InitializeCharacterSelect(playerDataAssets));
 
+        //HomeElementsの持ち主はこちらなので、変化をEditMemberManagerへ能動的に伝える(逆方向の購読は循環依存になるため避ける)
+        _homeElements.Subscribe(homeElements => editMemberManager.RecalculateMembers(homeElements));
+
         if(missionDatabase.IsLoadedMissions.CurrentValue) InitializeMissionSelect(missionDatabase.Missions);
         else Debug.LogError("missionDBのロードが完了していません");
 

@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using System.Runtime.Serialization;
 using NUnit.Framework;
 using R3;
 using UnityEngine;
@@ -38,7 +37,7 @@ public class EditMenuManager_Test : InputTestFixture
 
         _editMenuManager = new EditMenuManager(
             missionDatabase: CreateLoadedMissionDatabase(new List<MissionDataAsset> { _missionDataAsset }),
-            editMemberManager: CreateEditMemberManager(CreateLoadedCharacterDatabase()));
+            editMemberManager: new EditMemberManager(CreateLoadedCharacterDatabase()));
 
         _editCursorSystem = new EditCursorSystem(_editInput, _editMenuManager);
     }
@@ -187,18 +186,5 @@ public class EditMenuManager_Test : InputTestFixture
         typeof(CharacterDatabase).GetProperty(nameof(CharacterDatabase.PlayerDataAssets)).SetValue(characterDatabase, new List<PlayerDataAsset>());
 
         return characterDatabase;
-    }
-
-    //EditMenuManagerとEditMemberManagerはコンストラクタが互いを要求し合う循環依存になっており、
-    //どちらも相手なしには生成できない(#74で対応予定の既知不具合)。
-    //EditMemberManager単体を得るためだけに、HomeElementsだけ動く最小限のダミーEditMenuManagerで依存を断ち切る
-    static EditMemberManager CreateEditMemberManager(CharacterDatabase characterDatabase)
-    {
-        var dummyEditMenuManager = (EditMenuManager)FormatterServices.GetUninitializedObject(typeof(EditMenuManager));
-
-        var homeElementsField = typeof(EditMenuManager).GetField("_homeElements", BindingFlags.NonPublic | BindingFlags.Instance);
-        homeElementsField.SetValue(dummyEditMenuManager, new ReactiveProperty<List<HomeElement>>(new List<HomeElement>()));
-
-        return new EditMemberManager(dummyEditMenuManager, characterDatabase);
     }
 }
