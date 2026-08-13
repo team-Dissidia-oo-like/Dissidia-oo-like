@@ -271,10 +271,10 @@ public class EditMenuManager
 
     void InitializeCharacterSelect(List<PlayerDataAsset> playerDataAssets)
     {
-        int i = 0;
         var characterSelectElements = new List<CharacterSelectElement>
-        {new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, index: i)};
+        {new CharacterSelectElement(editMenuElementType: EditMenuElementType.Back, index: 0)};
 
+        int i = 0;
         foreach(PlayerDataAsset playerDataAsset in playerDataAssets)
         {
             i++;

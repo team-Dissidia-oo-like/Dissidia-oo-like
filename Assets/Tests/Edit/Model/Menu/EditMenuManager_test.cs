@@ -130,8 +130,6 @@ public class EditMenuManager_Test : InputTestFixture
     [Test]
     public void CharacterSelect画面はBack要素を持ちBackIndexが0になるべき()
     {
-        //#73(EditシーンのDI周りの不具合をまとめて修正する)でInitializeCharacterSelect()のindex0が
-        //Back要素として生成されるよう修正されるまでは失敗する。不具合の出力をGreenの根拠にはしない
         NavigateToHomeAndGetCharacterFrame().Confirmed();
 
         Assert.AreEqual(EditMenuType.CharacterSelect, _editMenuManager.SetupData.CurrentValue.MenuType);
