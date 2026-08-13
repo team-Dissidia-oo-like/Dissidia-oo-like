@@ -174,29 +174,15 @@ public class EditMenuManager
         }
         return maxIndex;
     }
-    int BackIndexFor(EditMenuType menuType)
+    int BackIndexFor(EditMenuType menuType) => menuType switch
     {
-        switch (menuType)
-        {
-            case EditMenuType.MissionSelect:
-                return FindBackIndex(_missionSelectElements.CurrentValue);
-
-            case EditMenuType.DifficultySelect:
-                return FindBackIndex(_difficultySelectElements.CurrentValue);
-
-            case EditMenuType.Home:
-                return FindBackIndex(_homeElements.CurrentValue);
-
-            case EditMenuType.CharacterSelect:
-                return FindBackIndex(_characterSelectElements.CurrentValue);
-
-            case EditMenuType.EnemyInformation:
-                return FindBackIndex(_enemyInformationElements.CurrentValue);
-
-            default:
-                return -1;
-        }
-    }
+        EditMenuType.MissionSelect => FindBackIndex(_missionSelectElements.CurrentValue),
+        EditMenuType.DifficultySelect => FindBackIndex(_difficultySelectElements.CurrentValue),
+        EditMenuType.Home => FindBackIndex(_homeElements.CurrentValue),
+        EditMenuType.CharacterSelect => FindBackIndex(_characterSelectElements.CurrentValue),
+        EditMenuType.EnemyInformation => FindBackIndex(_enemyInformationElements.CurrentValue),
+        _ => -1
+    };
     int FindBackIndex<T>(List<T> elements) where T : IEditMenuElement
     {
         foreach (T element in elements)
