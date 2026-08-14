@@ -76,8 +76,40 @@ public class EditCursorSystem
                 _cursorIndex.Value = Math.Clamp(_cursorIndex.Value + i, 0, _maxIndex);
             break;
 
-
+            case EditMenuType.CharacterSelect:
+                _cursorIndex.Value = MoveCharacterSelectCursor(_cursorIndex.Value, moveVector);
+            break;
         }
+    }
+
+    //Back(0)を左端の外側とみなし、残りをCharacterSelectColumns列のグリッドとして左右=列移動・上下=行移動を行う
+    const int CharacterSelectColumns = 3;
+    int MoveCharacterSelectCursor(int current, Dictionary<Vector, bool> moveVector)
+    {
+        if(current == 0)
+        {
+            return moveVector[Vector.Right] && _maxIndex >= 1 ? 1 : current;
+        }
+
+        int zeroBased = current - 1;
+        int row = zeroBased / CharacterSelectColumns;
+        int col = zeroBased % CharacterSelectColumns;
+
+        if(moveVector[Vector.Left])
+        {
+            if(row == 0 && col == 0) return 0;//先頭行の列0から左でBackへ
+            if(col == 0) return current;//他の行の列0は左に行き場が無い
+            col--;
+        }
+        else if(moveVector[Vector.Right]) col++;
+        else if(moveVector[Vector.Up]) row--;
+        else if(moveVector[Vector.Down]) row++;
+        else return current;
+
+        if(row < 0 || col < 0 || col >= CharacterSelectColumns) return current;//グリッド範囲外へは動かさない
+
+        int next = row * CharacterSelectColumns + col + 1;
+        return next <= _maxIndex ? next : current;//そのマスに要素が無ければ動かさない
     }
     void Onconfirmed()
     {
