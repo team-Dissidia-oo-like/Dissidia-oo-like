@@ -264,6 +264,7 @@ public class EditMenuManager
         {
             case EditMenuElementType.CharacterFrame:
                 _selectedIndex = confirmedHomeElement._instanceIndex;
+                InitializeCharacterSelect(_editMemberManager.PlayerDatabase.CurrentValue);
                 ChangeMenuType(EditMenuType.CharacterSelect);
             break;
 
@@ -285,6 +286,9 @@ public class EditMenuManager
 
     void InitializeCharacterSelect(List<PlayerDataAsset> playerDataAssets)
     {
+        List<PlayerDataPositionPair> currentMembers = _editMemberManager.PlayerMembers.CurrentValue;
+        PlayerDataAsset currentSlotPlayer = currentMembers.FirstOrDefault(pair => pair._position == _selectedIndex)._playerData;
+
         var characterSelectElements = new List<CharacterSelectElement>
         {new CharacterSelectElement(editMenuElementType: EditMenuElementType.Back, index: 0)};
 
@@ -292,8 +296,12 @@ public class EditMenuManager
         foreach(PlayerDataAsset playerDataAsset in playerDataAssets)
         {
             i++;
+            //自分が今編集中のSlotの現在の割り当ては除外し、それ以外のSlotが選んでいるものだけを選択不可にする
+            bool isAlreadySelected = playerDataAsset != currentSlotPlayer
+                && currentMembers.Any(pair => pair._playerData == playerDataAsset);
+
             characterSelectElements.Add(
-                new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, index: i, playerDataAsset: playerDataAsset)
+                new CharacterSelectElement(editMenuElementType: EditMenuElementType.Character, index: i, playerDataAsset: playerDataAsset, isAlreadySelected: isAlreadySelected)
             );
         }
 
@@ -314,7 +322,13 @@ public class EditMenuManager
             return;
         }
 
-        SetPlayer(playerDataAsset: confirmedCharacterSelect._playerData, index: _selectedIndex);
+        if(confirmedCharacterSelect._isAlreadySelected) return;//他のSlotが既に選んでいるキャラクターは選べない
+
+        HomeElement currentSlot = _homeElements.Value?.FirstOrDefault(element => element._instanceIndex == _selectedIndex);
+        bool isCurrentSlotOwnCharacter = currentSlot != null && currentSlot._playerDataAsset == confirmedCharacterSelect._playerData;
+
+        //今編集中のSlotが既に選んでいるキャラクターを再選択した場合は、割り当てを解除する
+        SetPlayer(playerDataAsset: isCurrentSlotOwnCharacter ? null : confirmedCharacterSelect._playerData, index: _selectedIndex);
 
         OnBack();//一番深い階層なので、これ以上先に進むことはできない
     }
