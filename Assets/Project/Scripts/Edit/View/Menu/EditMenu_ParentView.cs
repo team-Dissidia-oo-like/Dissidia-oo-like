@@ -7,6 +7,7 @@ using VContainer;
 public class EditMenu_ParentView : MonoBehaviour
 {
     [SerializeField] List<ScreenRoot> _screenRoots = new List<ScreenRoot>();
+    [SerializeField] List<MenuElementPosition> _elementPositions = new List<MenuElementPosition>();
 
     //画面ごとに index → ChildViewの実体 の対応表を持つ。4番の決定通り非アクティブな画面の分も保持し続ける
     readonly Dictionary<EditMenuType, Dictionary<int, ChildViewEntry>> _instances = new Dictionary<EditMenuType, Dictionary<int, ChildViewEntry>>();
@@ -127,6 +128,11 @@ public class EditMenu_ParentView : MonoBehaviour
     ChildViewEntry CreateEntry(EditMenuType menuType, GameObject prefab, IEditMenuElement element)
     {
         GameObject instance = Instantiate(prefab, GetRoot(menuType));
+
+        RectTransform rectTransform = instance.GetComponent<RectTransform>();
+        if (rectTransform == null) Debug.LogError($"{prefab.name} にRectTransformがアタッチされていません");
+        else rectTransform.anchoredPosition = GetPosition(menuType, element._instanceIndex);
+
         EditMenu_ChildView childView = instance.GetComponent<EditMenu_ChildView>();
 
         if (childView == null) Debug.LogError($"{prefab.name} にEditMenu_ChildViewがアタッチされていません");
@@ -153,6 +159,17 @@ public class EditMenu_ParentView : MonoBehaviour
         Debug.LogError($"MenuType: {menuType} に対応するScreenRootが設定されていません");
         return null;
     }
+
+    Vector2 GetPosition(EditMenuType menuType, int index)
+    {
+        foreach (MenuElementPosition elementPosition in _elementPositions)
+        {
+            if (elementPosition.MenuType == menuType) return elementPosition.GetPosition(index);
+        }
+
+        Debug.LogError($"MenuType: {menuType} に対応するMenuElementPositionが設定されていません");
+        return Vector2.zero;
+    }
 }
 
 //Instantiateした1要素分の実体。Prefabは差分更新時に作り直しが必要かの判定に使う
@@ -178,4 +195,15 @@ public class ScreenRoot
 
     public EditMenuType MenuType => _menuType;
     public Transform Root => _root;
+}
+
+//MenuTypeごとにIndex(=_instanceIndex)順で並べた座標。動的計算はせず、Inspectorで入れた初期値をそのまま参照する
+[Serializable]
+public class MenuElementPosition
+{
+    [SerializeField] EditMenuType _menuType;
+    [SerializeField] List<Vector2> _anchoredPositions;
+
+    public EditMenuType MenuType => _menuType;
+    public Vector2 GetPosition(int index) => _anchoredPositions[index];
 }
