@@ -52,7 +52,9 @@ public class EnemyInformation_ChildView : EditMenu_ChildView
 
         _content.anchoredPosition = new Vector2(_content.anchoredPosition.x, 0f);
 
-        //Setup直後はContentSizeFitterのレイアウトが未計算なため、高さを読む前に強制再計算する
+        //Setup直後はContentSizeFitterのレイアウトが未計算なため、高さを読む前に強制再計算する。
+        //初回Instantiate直後は祖先のCanvas階層もまだ一度も更新パスを経ていないため、まずCanvas全体を強制更新してから_content単体を再計算する
+        Canvas.ForceUpdateCanvases();
         LayoutRebuilder.ForceRebuildLayoutImmediate(_content);
 
         _maxScrollY = Mathf.Max(0f, _content.rect.height - _viewport.rect.height);
