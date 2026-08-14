@@ -22,6 +22,7 @@ public class Character_ChildView : EditMenu_ChildView
         if (!isEmpty)
         {
             _iconImage.sprite = characterSelectElement._playerData.Icon;
+            _iconImage.color = characterSelectElement._isAlreadySelected ? Color.gray : Color.white;
         }
     }
 }
