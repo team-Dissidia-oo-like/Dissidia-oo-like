@@ -97,7 +97,8 @@ public class EditCursorSystem
 
         if(moveVector[Vector.Left])
         {
-            if(col == 0) return 0;//列0から左でBackへ
+            if(row == 0 && col == 0) return 0;//先頭行の列0から左でBackへ
+            if(col == 0) return current;//他の行の列0は左に行き場が無い
             col--;
         }
         else if(moveVector[Vector.Right]) col++;
