@@ -116,6 +116,8 @@ public class EditCursorSystem
     void OnMenuChanged(CursorSetupData cursorSetupData)
     {
         _cursorIndex.Value = cursorSetupData.InitialIndex;
+        //遷移前後でInitialIndexの値が偶然同じだとReactivePropertyの通知が飛ばず選択表示が更新されないため、明示的に再通知する
+        _cursorIndex.ForceNotify();
         SetMaxIndex(cursorSetupData.MaxIndex);
         _backIndex = cursorSetupData.BackIndex;
     }
