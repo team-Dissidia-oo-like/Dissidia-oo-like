@@ -13,7 +13,7 @@ public class CharacterDataAsset : ScriptableObject
     public float Attack;
     public float Defense;
     public float Speed;
-    public Dictionary<AttributeType, float> AttributeResistance = new Dictionary<AttributeType, float>();
+    public List<AttributeTypeResistanceEntry> AttributeResistance = new();
     public List<AttackTypeResistanceEntry> AttackTypeResistance = new();
 
     public Sprite Icon;
@@ -42,6 +42,14 @@ public enum AttackType
     Ranged,
     Magic
 }
+
+[Serializable]
+public struct AttributeTypeResistanceEntry
+{
+    public AttributeType Type;
+    public float Value;
+}
+
 [Serializable]
 public struct AttackTypeResistanceEntry
 {
