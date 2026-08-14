@@ -129,7 +129,6 @@ GameObject:
   m_Component:
   - component: {fileID: 99600780}
   - component: {fileID: 99600781}
-  - component: {fileID: 99600782}
   m_Layer: 5
   m_Name: Home
   m_TagString: Untagged
@@ -164,30 +163,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 99600779}
   m_CullTransparentMesh: 1
---- !u!114 &99600782
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 99600779}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8a8695521f0d02e499659fee002a26c2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GridLayoutGroup
-  m_Padding:
-    m_Left: 0
-    m_Right: 0
-    m_Top: 0
-    m_Bottom: 0
-  m_ChildAlignment: 0
-  m_StartCorner: 0
-  m_StartAxis: 0
-  m_CellSize: {x: 150, y: 150}
-  m_Spacing: {x: 10, y: 10}
-  m_Constraint: 0
-  m_ConstraintCount: 2
 --- !u!1 &353236154
 GameObject:
   m_ObjectHideFlags: 0
@@ -382,7 +357,6 @@ GameObject:
   m_Component:
   - component: {fileID: 884668206}
   - component: {fileID: 884668207}
-  - component: {fileID: 884668208}
   m_Layer: 5
   m_Name: MissionSelect
   m_TagString: Untagged
@@ -417,32 +391,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 884668205}
   m_CullTransparentMesh: 1
---- !u!114 &884668208
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 884668205}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
-  m_Padding:
-    m_Left: 0
-    m_Right: 0
-    m_Top: 0
-    m_Bottom: 0
-  m_ChildAlignment: 0
-  m_Spacing: 10
-  m_ChildForceExpandWidth: 1
-  m_ChildForceExpandHeight: 1
-  m_ChildControlWidth: 0
-  m_ChildControlHeight: 0
-  m_ChildScaleWidth: 0
-  m_ChildScaleHeight: 0
-  m_ReverseArrangement: 0
 --- !u!1 &1092660436
 GameObject:
   m_ObjectHideFlags: 0
@@ -576,7 +524,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1431225434}
   - component: {fileID: 1431225435}
-  - component: {fileID: 1431225436}
   m_Layer: 5
   m_Name: DifficultySelect
   m_TagString: Untagged
@@ -611,32 +558,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1431225433}
   m_CullTransparentMesh: 1
---- !u!114 &1431225436
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1431225433}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 30649d3a9faa99c48a7b1166b86bf2a0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.HorizontalLayoutGroup
-  m_Padding:
-    m_Left: 0
-    m_Right: 0
-    m_Top: 0
-    m_Bottom: 0
-  m_ChildAlignment: 0
-  m_Spacing: 10
-  m_ChildForceExpandWidth: 1
-  m_ChildForceExpandHeight: 1
-  m_ChildControlWidth: 0
-  m_ChildControlHeight: 0
-  m_ChildScaleWidth: 0
-  m_ChildScaleHeight: 0
-  m_ReverseArrangement: 0
 --- !u!1 &1448842457
 GameObject:
   m_ObjectHideFlags: 0
@@ -777,6 +698,37 @@ MonoBehaviour:
     _root: {fileID: 540061458}
   - _menuType: 4
     _root: {fileID: 1412871266}
+  _elementPositions:
+  - _menuType: 0
+    _anchoredPositions:
+    - {x: 0, y: 0}
+  - _menuType: 1
+    _anchoredPositions:
+    - {x: -300, y: 150}
+    - {x: -100, y: 0}
+    - {x: 150, y: 0}
+  - _menuType: 2
+    _anchoredPositions:
+    - {x: -330, y: 150}
+    - {x: -185, y: 100}
+    - {x: -185, y: -20}
+    - {x: -185, y: -140}
+    - {x: 100, y: 140}
+    - {x: 225, y: 140}
+    - {x: 300, y: -145}
+  - _menuType: 3
+    _anchoredPositions:
+    - {x: -330, y: 150}
+    - {x: -170, y: 100}
+    - {x: 0, y: 100}
+    - {x: 170, y: 100}
+    - {x: -170, y: -100}
+    - {x: 0, y: -100}
+    - {x: 170, y: -100}
+  - _menuType: 4
+    _anchoredPositions:
+    - {x: -330, y: 150}
+    - {x: 60, y: 50}
 --- !u!114 &1599202325
 MonoBehaviour:
   m_ObjectHideFlags: 0
