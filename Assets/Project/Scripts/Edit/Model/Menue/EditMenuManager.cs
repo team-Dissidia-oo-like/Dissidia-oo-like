@@ -86,23 +86,23 @@ public class EditMenuManager
         switch (menuType)
         {
             case EditMenuType.MissionSelect:
-                maxIndex = _missionSelectElements.CurrentValue.Count;
+                maxIndex = _missionSelectElements.CurrentValue.Count - 1;
             break;
 
             case EditMenuType.DifficultySelect:
-                maxIndex = _difficultySelectElements.CurrentValue.Count;
+                maxIndex = _difficultySelectElements.CurrentValue.Count - 1;
             break;
 
             case EditMenuType.Home:
-                maxIndex = _homeElements.CurrentValue.Count;
+                maxIndex = _homeElements.CurrentValue.Count - 1;
             break;
 
             case EditMenuType.CharacterSelect:
-                maxIndex = _characterSelectElements.CurrentValue.Count;
+                maxIndex = _characterSelectElements.CurrentValue.Count - 1;
             break;
 
             case EditMenuType.EnemyInformation:
-                maxIndex = _enemyInformationElements.CurrentValue.Count;
+                maxIndex = _enemyInformationElements.CurrentValue.Count - 1;
             break;
 
             default:
