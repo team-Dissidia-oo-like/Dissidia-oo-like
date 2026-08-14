@@ -13,7 +13,6 @@ public class EnemyInformation_ChildView : EditMenu_ChildView
     [SerializeField] float _scrollSpeed = 400f;//px/秒
 
     int _scrollDirection;//-1:上 / 0:なし / 1:下
-    float _maxScrollY;
 
     public override void Setup(IEditMenuElement element)
     {
@@ -39,8 +38,11 @@ public class EnemyInformation_ChildView : EditMenu_ChildView
     {
         if (_scrollDirection == 0 || _content == null || _viewport == null) return;
 
+        //Setup時点(非アクティブな場合がある)ではContentSizeFitterの結果が確定していないため、キャッシュせずスクロール直前に都度計算する
+        float maxScrollY = Mathf.Max(0f, _content.rect.height - _viewport.rect.height);
+
         float y = _content.anchoredPosition.y + _scrollDirection * _scrollSpeed * Time.deltaTime;
-        y = Mathf.Clamp(y, 0f, _maxScrollY);
+        y = Mathf.Clamp(y, 0f, maxScrollY);
         _content.anchoredPosition = new Vector2(_content.anchoredPosition.x, y);
     }
 
@@ -48,15 +50,8 @@ public class EnemyInformation_ChildView : EditMenu_ChildView
     {
         _scrollDirection = 0;
 
-        if (_content == null || _viewport == null) return;
+        if (_content == null) return;
 
         _content.anchoredPosition = new Vector2(_content.anchoredPosition.x, 0f);
-
-        //Setup直後はContentSizeFitterのレイアウトが未計算なため、高さを読む前に強制再計算する。
-        //初回Instantiate直後は祖先のCanvas階層もまだ一度も更新パスを経ていないため、まずCanvas全体を強制更新してから_content単体を再計算する
-        Canvas.ForceUpdateCanvases();
-        LayoutRebuilder.ForceRebuildLayoutImmediate(_content);
-
-        _maxScrollY = Mathf.Max(0f, _content.rect.height - _viewport.rect.height);
     }
 }
