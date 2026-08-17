@@ -9,6 +9,7 @@ public class MissionDataAsset : ScriptableObject
     [ReadOnly] string id;
     public string Id => id;
     public string Name;
+    public string BattleSceneName;
     public List<DifficultyEnemyPair> DifficultyEnemyPairs = new();
     private void OnValidate()
     {
