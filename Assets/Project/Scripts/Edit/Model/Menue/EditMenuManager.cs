@@ -32,6 +32,7 @@ public class EditMenuManager
     readonly CharacterDatabase _characterDatabase;
 
     MissionDataAsset _currentMission;
+    public MissionDataAsset CurrentMission => _currentMission;
     int _selectedIndex;
     Stack<CursorSetupData> _cache = new Stack<CursorSetupData>();
 
