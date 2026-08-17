@@ -13,6 +13,5 @@ public class EditInitializer : IAsyncStartable
 
     public async UniTask StartAsync(CancellationToken cancellation)
     {
-        // ここにバトル開始前の初期化処理を書く
     }
 }

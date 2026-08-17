@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using R3;
 using System.Collections.Generic;
 using UnityEditor;
@@ -11,10 +12,12 @@ public class EditMenuManager
     public EditMenuManager(
         MissionDatabase missionDatabase,
         CharacterDatabase characterDatabase,
-        EditMemberManager editMemberManager)
+        EditMemberManager editMemberManager,
+        BattleSetupData battleSetupData)
     {
         _editMemberManager = editMemberManager;
         _characterDatabase = characterDatabase;
+        _battleSetupData = battleSetupData;
 
         editMemberManager.PlayerDatabase.Subscribe(playerDataAssets => InitializeCharacterSelect(playerDataAssets));
 
@@ -30,6 +33,7 @@ public class EditMenuManager
     }
     readonly EditMemberManager _editMemberManager;
     readonly CharacterDatabase _characterDatabase;
+    readonly BattleSetupData _battleSetupData;
 
     MissionDataAsset _currentMission;
     int _selectedIndex;
@@ -60,9 +64,6 @@ public class EditMenuManager
     {
         if(_isSelectedInformation.Value) _isSelectedInformation.Value = false;
     }
-
-    readonly Subject<List<PlayerDataPositionPair>> _submited = new();
-    public Observable<List<PlayerDataPositionPair>> Submited => _submited;
 
     //DIで注入したインスタンスと実際に画面に並ぶインスタンスが別物になってしまうため、
     //各Initializeで生成した実インスタンスへその場で確定通知を購読する。
@@ -275,7 +276,9 @@ public class EditMenuManager
             break;
 
             case EditMenuElementType.Submit:
-                _submited.OnNext(_editMemberManager.PlayerMembers.CurrentValue);
+                if(_editMemberManager.PlayerMembers.CurrentValue.Count == 0) return;
+                _battleSetupData.Set(_editMemberManager.PlayerMembers.CurrentValue, _editMemberManager.EnemyMembers.CurrentValue);
+                SceneManager.LoadSceneAsync(_currentMission.BattleSceneName, LoadSceneMode.Single);
             break;
 
             default:

@@ -7,5 +7,9 @@ using VContainer;
 
 public class BattleMemberManager
 {
-    
+    public BattleMemberManager(BattleSetupData battleSetupData)
+    {
+        _battleSetupData = battleSetupData;
+    }
+    readonly BattleSetupData _battleSetupData;
 }
