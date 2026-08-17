@@ -276,6 +276,7 @@ public class EditMenuManager
             break;
 
             case EditMenuElementType.Submit:
+                if(_editMemberManager.PlayerMembers.CurrentValue.Count == 0) return;
                 _battleSetupData.Set(_editMemberManager.PlayerMembers.CurrentValue, _editMemberManager.EnemyMembers.CurrentValue);
                 SceneManager.LoadSceneAsync(_currentMission.BattleSceneName, LoadSceneMode.Single);
             break;
