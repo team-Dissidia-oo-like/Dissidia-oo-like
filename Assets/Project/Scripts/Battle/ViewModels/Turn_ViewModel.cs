@@ -1,6 +1,4 @@
-using UnityEngine;
-
-public class Turn_ViewModel : MonoBehaviour
+public class Turn_ViewModel
 {
-    
+
 }
