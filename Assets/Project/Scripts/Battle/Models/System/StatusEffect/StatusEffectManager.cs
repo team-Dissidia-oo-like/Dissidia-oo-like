@@ -1,0 +1,89 @@
+using System.Collections.Generic;
+using System.Linq;
+
+// 枠の上書きアルゴリズム(1キャラ10枠、無/銀/金共通プール):
+// 1. 同名の効果が既にあれば、枠を問わず常にそれを上書き
+// 2. 空き枠があればそのまま追加
+// 3. 満杯かつ既存に無枠があれば、その中で最も直近に付与された無枠を上書き
+// 4. 満杯・無枠なし・新規が無枠または銀枠 -> 付与失敗
+// 5. 満杯・無枠なし・新規が金枠 -> 直近付与されたものを上書き(それが金枠ならさらに1つ前を辿る。全部金枠なら失敗)
+public class StatusEffectManager
+{
+    public const int MaxSlotCount = 10;
+
+    readonly Dictionary<string, List<ActiveStatusEffect>> _activeEffectsByCharacterId = new();
+    int _appliedOrderCounter;
+
+    public bool TryApply(string characterId, StatusEffectDataAsset effect)
+    {
+        var list = GetOrCreateList(characterId);
+
+        var sameName = list.FirstOrDefault(e => e.Name == effect.Name);
+        if (sameName != null)
+        {
+            list.Remove(sameName);
+            list.Add(CreateActive(effect));
+            return true;
+        }
+
+        if (list.Count < MaxSlotCount)
+        {
+            list.Add(CreateActive(effect));
+            return true;
+        }
+
+        var mostRecentNoneFrame = list
+            .Where(e => e.Frame == EffectFrame.None)
+            .OrderByDescending(e => e.AppliedOrder)
+            .FirstOrDefault();
+        if (mostRecentNoneFrame != null)
+        {
+            list.Remove(mostRecentNoneFrame);
+            list.Add(CreateActive(effect));
+            return true;
+        }
+
+        if (effect.Frame != EffectFrame.Gold)
+        {
+            return false;
+        }
+
+        // 無枠が存在しない(=残りは銀・金枠のみ)ので、付与順が新しい順に走査し、
+        // 最初に見つかった金枠以外(=銀枠)を上書き対象にする。直近が金枠なら1つ前を見る、を繰り返す形になる。
+        // 該当が無ければ(=全て金枠)null のままとなり、下のnullチェックで付与失敗になる。
+        var evictTarget = list
+            .OrderByDescending(e => e.AppliedOrder)
+            .FirstOrDefault(e => e.Frame != EffectFrame.Gold);
+        if (evictTarget == null)
+        {
+            return false;
+        }
+        list.Remove(evictTarget);
+        list.Add(CreateActive(effect));
+        return true;
+    }
+
+    public void Remove(string characterId, ActiveStatusEffect effect)
+    {
+        if (_activeEffectsByCharacterId.TryGetValue(characterId, out var list))
+        {
+            list.Remove(effect);
+        }
+    }
+
+    public IReadOnlyList<ActiveStatusEffect> GetActiveEffects(string characterId) => GetOrCreateList(characterId);
+
+    public ICharacterBuffState GetBuffState(string characterId) => new CharacterBuffState(GetOrCreateList(characterId));
+
+    List<ActiveStatusEffect> GetOrCreateList(string characterId)
+    {
+        if (!_activeEffectsByCharacterId.TryGetValue(characterId, out var list))
+        {
+            list = new List<ActiveStatusEffect>();
+            _activeEffectsByCharacterId[characterId] = list;
+        }
+        return list;
+    }
+
+    ActiveStatusEffect CreateActive(StatusEffectDataAsset effect) => new(effect, _appliedOrderCounter++);
+}
