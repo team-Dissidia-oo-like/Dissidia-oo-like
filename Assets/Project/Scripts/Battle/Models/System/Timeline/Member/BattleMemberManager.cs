@@ -1,15 +1,28 @@
 using System.Collections.Generic;
-using System.Threading.Tasks;
-using Cysharp.Threading.Tasks;
-using R3;
-using UnityEngine;
-using VContainer;
 
 public class BattleMemberManager
 {
     public BattleMemberManager(BattleSetupData battleSetupData)
     {
         _battleSetupData = battleSetupData;
+        _characters = BuildCharacters(battleSetupData);
     }
     readonly BattleSetupData _battleSetupData;
+    readonly List<CharacterStatus> _characters;
+
+    public IReadOnlyList<CharacterStatus> Characters => _characters;
+
+    static List<CharacterStatus> BuildCharacters(BattleSetupData battleSetupData)
+    {
+        var characters = new List<CharacterStatus>();
+        foreach (var player in battleSetupData.Players)
+        {
+            characters.Add(new CharacterStatus(player._playerData.Id, player._playerData.Name, player._playerData.Icon, CharacterTeam.Player, player._playerData.Speed));
+        }
+        foreach (var enemy in battleSetupData.Enemies)
+        {
+            characters.Add(new CharacterStatus(enemy._enemyData.Id, enemy._enemyData.Name, enemy._enemyData.Icon, CharacterTeam.Enemy, enemy._enemyData.Speed));
+        }
+        return characters;
+    }
 }
