@@ -6,8 +6,8 @@ public class TurnOrderCalculator_Test
     [Test]
     public void Simulate_HigherSpeedActsFirst()
     {
-        var slow = new CharacterStatus("slow", "Slow", null, CharacterTeam.Enemy, 10f);
-        var fast = new CharacterStatus("fast", "Fast", null, CharacterTeam.Player, 20f);
+        var slow = new CharacterStatus("slow", "Slow", null, CharacterTeam.Enemy, 10f, 0f, 0f);
+        var fast = new CharacterStatus("fast", "Fast", null, CharacterTeam.Player, 20f, 0f, 0f);
         var characters = new List<CharacterStatus> { slow, fast };
 
         var calculator = new TurnOrderCalculator();
@@ -19,7 +19,7 @@ public class TurnOrderCalculator_Test
     [Test]
     public void Simulate_DoesNotMutateSourceGauge()
     {
-        var character = new CharacterStatus("a", "A", null, CharacterTeam.Player, 10f);
+        var character = new CharacterStatus("a", "A", null, CharacterTeam.Player, 10f, 0f, 0f);
         var characters = new List<CharacterStatus> { character };
 
         var calculator = new TurnOrderCalculator();
@@ -31,8 +31,8 @@ public class TurnOrderCalculator_Test
     [Test]
     public void Simulate_TieBreaksByHigherSpeed()
     {
-        var slowButCloser = new CharacterStatus("a", "A", null, CharacterTeam.Player, 10f) { NextTurnCount = 90f };
-        var fasterCharacter = new CharacterStatus("b", "B", null, CharacterTeam.Enemy, 20f) { NextTurnCount = 80f };
+        var slowButCloser = new CharacterStatus("a", "A", null, CharacterTeam.Player, 10f, 0f, 0f) { NextTurnCount = 90f };
+        var fasterCharacter = new CharacterStatus("b", "B", null, CharacterTeam.Enemy, 20f, 0f, 0f) { NextTurnCount = 80f };
         var characters = new List<CharacterStatus> { slowButCloser, fasterCharacter };
 
         var calculator = new TurnOrderCalculator();
@@ -44,7 +44,7 @@ public class TurnOrderCalculator_Test
     [Test]
     public void Advance_ConsumesThresholdAndKeepsRemainder()
     {
-        var character = new CharacterStatus("a", "A", null, CharacterTeam.Player, 120f);
+        var character = new CharacterStatus("a", "A", null, CharacterTeam.Player, 120f, 0f, 0f);
         var characters = new List<CharacterStatus> { character };
 
         var calculator = new TurnOrderCalculator();
@@ -57,8 +57,8 @@ public class TurnOrderCalculator_Test
     [Test]
     public void Simulate_ReturnsSequentialTurnOrderNumbers()
     {
-        var a = new CharacterStatus("a", "A", null, CharacterTeam.Player, 20f);
-        var b = new CharacterStatus("b", "B", null, CharacterTeam.Enemy, 10f);
+        var a = new CharacterStatus("a", "A", null, CharacterTeam.Player, 20f, 0f, 0f);
+        var b = new CharacterStatus("b", "B", null, CharacterTeam.Enemy, 10f, 0f, 0f);
         var characters = new List<CharacterStatus> { a, b };
 
         var calculator = new TurnOrderCalculator();
