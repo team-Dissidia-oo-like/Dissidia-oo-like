@@ -1,0 +1,72 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+
+public class TurnOrderCalculator_Test
+{
+    [Test]
+    public void Simulate_HigherSpeedActsFirst()
+    {
+        var slow = new CharacterStatus("slow", "Slow", null, CharacterTeam.Enemy, 10f);
+        var fast = new CharacterStatus("fast", "Fast", null, CharacterTeam.Player, 20f);
+        var characters = new List<CharacterStatus> { slow, fast };
+
+        var calculator = new TurnOrderCalculator();
+        var result = calculator.Simulate(characters, 1);
+
+        Assert.AreEqual(fast, result[0].Actor);
+    }
+
+    [Test]
+    public void Simulate_DoesNotMutateSourceGauge()
+    {
+        var character = new CharacterStatus("a", "A", null, CharacterTeam.Player, 10f);
+        var characters = new List<CharacterStatus> { character };
+
+        var calculator = new TurnOrderCalculator();
+        calculator.Simulate(characters, 3);
+
+        Assert.AreEqual(0f, character.NextTurnCount);
+    }
+
+    [Test]
+    public void Simulate_TieBreaksByHigherSpeed()
+    {
+        var slowButCloser = new CharacterStatus("a", "A", null, CharacterTeam.Player, 10f) { NextTurnCount = 90f };
+        var fasterCharacter = new CharacterStatus("b", "B", null, CharacterTeam.Enemy, 20f) { NextTurnCount = 80f };
+        var characters = new List<CharacterStatus> { slowButCloser, fasterCharacter };
+
+        var calculator = new TurnOrderCalculator();
+        var result = calculator.Simulate(characters, 1);
+
+        Assert.AreEqual(fasterCharacter, result[0].Actor);
+    }
+
+    [Test]
+    public void Advance_ConsumesThresholdAndKeepsRemainder()
+    {
+        var character = new CharacterStatus("a", "A", null, CharacterTeam.Player, 120f);
+        var characters = new List<CharacterStatus> { character };
+
+        var calculator = new TurnOrderCalculator();
+        var node = calculator.Advance(characters);
+
+        Assert.AreEqual(character, node.Actor);
+        Assert.AreEqual(20f, character.NextTurnCount, 0.001f);
+    }
+
+    [Test]
+    public void Simulate_ReturnsSequentialTurnOrderNumbers()
+    {
+        var a = new CharacterStatus("a", "A", null, CharacterTeam.Player, 20f);
+        var b = new CharacterStatus("b", "B", null, CharacterTeam.Enemy, 10f);
+        var characters = new List<CharacterStatus> { a, b };
+
+        var calculator = new TurnOrderCalculator();
+        var result = calculator.Simulate(characters, 3);
+
+        Assert.AreEqual(3, result.Count);
+        Assert.AreEqual(1, result[0].TurnOrder);
+        Assert.AreEqual(2, result[1].TurnOrder);
+        Assert.AreEqual(3, result[2].TurnOrder);
+    }
+}

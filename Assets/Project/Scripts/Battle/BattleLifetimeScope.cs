@@ -7,6 +7,7 @@ public class BattleLifetimeScope : LifetimeScope
     {
         // --- 1. Models ---
         builder.Register<BattleMemberManager>(Lifetime.Singleton);
+        builder.Register<TurnOrderCalculator>(Lifetime.Singleton);
         builder.Register<TurnManager>(Lifetime.Singleton);
 
         // --- 2. ViewModels ---
