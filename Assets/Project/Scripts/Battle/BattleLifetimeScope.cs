@@ -10,6 +10,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<TurnOrderCalculator>(Lifetime.Singleton);
         builder.Register<TurnManager>(Lifetime.Singleton);
         builder.Register<StatusEffectManager>(Lifetime.Singleton);
+        builder.Register<SpecialParameterManager>(Lifetime.Singleton);
 
         // --- 2. ViewModels ---
         builder.Register<Turn_ViewModel>(Lifetime.Singleton);

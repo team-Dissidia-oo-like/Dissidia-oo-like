@@ -44,8 +44,8 @@ public class EditInput_Test : InputTestFixture
     [Test]
     public void Move_UpLeftInput_UpdatesMoveValueCorrectly()
     {
-        // Act: スティックを左上(X=-1.0, Y=1.0)に傾ける
-        Set(_gamepad.leftStick, new Vector2(-1.0f, 1.0f));
+        Press(_keyboard.aKey);
+        Press(_keyboard.wKey);
 
         // Assert
         var values = _editInput.MoveValue.CurrentValue;
