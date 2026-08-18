@@ -17,11 +17,11 @@ public class BattleMemberManager
         var characters = new List<CharacterStatus>();
         foreach (var player in battleSetupData.Players)
         {
-            characters.Add(new CharacterStatus(player._playerData.Id, player._playerData.Name, player._playerData.Icon, CharacterTeam.Player, player._playerData.Speed));
+            characters.Add(new CharacterStatus(player._playerData.Id, player._playerData.Name, player._playerData.Icon, CharacterTeam.Player, player._playerData.Speed, player._playerData.Attack, player._playerData.Defense));
         }
         foreach (var enemy in battleSetupData.Enemies)
         {
-            characters.Add(new CharacterStatus(enemy._enemyData.Id, enemy._enemyData.Name, enemy._enemyData.Icon, CharacterTeam.Enemy, enemy._enemyData.Speed));
+            characters.Add(new CharacterStatus(enemy._enemyData.Id, enemy._enemyData.Name, enemy._enemyData.Icon, CharacterTeam.Enemy, enemy._enemyData.Speed, enemy._enemyData.Attack, enemy._enemyData.Defense));
         }
         return characters;
     }
