@@ -1,24 +1,68 @@
-using System.Collections;
+using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.TestTools;
 
 public class TurnManager_Test
 {
-    // A Test behaves as an ordinary method
     [Test]
-    public void TurnManager_TestSimplePasses()
+    public void Constructor_PublishesInitialUpcomingTurns()
     {
-        // Use the Assert class to test conditions
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+
+            Assert.AreEqual(TurnManager.DefaultPreviewCount, turnManager.UpcomingTurns.CurrentValue.Count);
+        }
+        finally
+        {
+            cleanup();
+        }
     }
 
-    // A UnityTest behaves like a coroutine in Play Mode. In Edit Mode you can use
-    // `yield return null;` to skip a frame.
-    [UnityTest]
-    public IEnumerator TurnManager_TestWithEnumeratorPasses()
+    [Test]
+    public void AdvanceTurn_ReturnsFastestCharacterAndRefreshesPreview()
     {
-        // Use the Assert class to test conditions.
-        // Use yield to skip a frame.
-        yield return null;
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+
+            var actor = turnManager.AdvanceTurn();
+
+            Assert.AreEqual(CharacterTeam.Player, actor.Team);
+            Assert.AreEqual(TurnManager.DefaultPreviewCount, turnManager.UpcomingTurns.CurrentValue.Count);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    static (BattleMemberManager, Action cleanup) CreateBattleMemberManager()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+        player.Speed = 20f;
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        enemy.Speed = 10f;
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+
+        void Cleanup()
+        {
+            UnityEngine.Object.DestroyImmediate(player);
+            UnityEngine.Object.DestroyImmediate(enemy);
+        }
+
+        return (battleMemberManager, Cleanup);
     }
 }
