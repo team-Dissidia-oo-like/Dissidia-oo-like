@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 
 public interface IAbilityContext
@@ -11,18 +10,9 @@ public interface IAbilityContext
 public interface ICharacterBuffState
 {
     bool HasBuff(string buffId);
+    bool HasDebuff(string debuffId);
+    int BuffCount { get; }
+    int DebuffCount { get; }
     int CountBuffsByCategory(BuffCategory category);
-}
-
-// カテゴリ値はバフ・デバフ実装チケットで拡充する想定の骨組み
-[Flags]
-public enum BuffCategory
-{
-    None = 0,
-    AttackUp = 1 << 0,
-    DefenseUp = 1 << 1,
-    SpeedUp = 1 << 2,
-    AttackDown = 1 << 3,
-    DefenseDown = 1 << 4,
-    SpeedDown = 1 << 5,
+    int CountDebuffsByCategory(DebuffCategory category);
 }
