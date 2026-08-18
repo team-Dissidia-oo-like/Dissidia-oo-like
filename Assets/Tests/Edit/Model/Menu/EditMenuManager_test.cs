@@ -41,7 +41,8 @@ public class EditMenuManager_Test : InputTestFixture
         _editMenuManager = new EditMenuManager(
             missionDatabase: CreateLoadedMissionDatabase(new List<MissionDataAsset> { _missionDataAsset }),
             characterDatabase: characterDatabase,
-            editMemberManager: new EditMemberManager(characterDatabase));
+            editMemberManager: new EditMemberManager(characterDatabase),
+            battleSetupData: new BattleSetupData());
 
         _editCursorSystem = new EditCursorSystem(_editInput, _editMenuManager);
     }
