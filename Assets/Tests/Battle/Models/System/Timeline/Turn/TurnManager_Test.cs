@@ -40,6 +40,27 @@ public class TurnManager_Test
         }
     }
 
+    [Test]
+    public void EndTurn_RaisesTurnEndedWithGivenActor()
+    {
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+            CharacterStatus notified = null;
+            turnManager.TurnEnded += actor => notified = actor;
+
+            var actedCharacter = battleMemberManager.Characters[0];
+            turnManager.EndTurn(actedCharacter);
+
+            Assert.AreEqual(actedCharacter, notified);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
     static (BattleMemberManager, Action cleanup) CreateBattleMemberManager()
     {
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
