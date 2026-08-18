@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -8,8 +9,8 @@ public class StatusEffectManager_Test
     [Test]
     public void TryApply_AddsEffect_WhenUnderCapacity()
     {
-        var manager = new StatusEffectManager();
         var created = new List<Object>();
+        var manager = CreateManager(created);
         var buff = CreateBuff("加速", 3, EffectFrame.Silver, created);
 
         var result = manager.TryApply("a", buff);
@@ -23,8 +24,8 @@ public class StatusEffectManager_Test
     [Test]
     public void TryApply_OverwritesSameName_RegardlessOfFrame()
     {
-        var manager = new StatusEffectManager();
         var created = new List<Object>();
+        var manager = CreateManager(created);
         manager.TryApply("a", CreateBuff("加速", 3, EffectFrame.Silver, created));
 
         var result = manager.TryApply("a", CreateBuff("加速", 5, EffectFrame.Silver, created));
@@ -40,8 +41,8 @@ public class StatusEffectManager_Test
     [Test]
     public void TryApply_Full_NoNoneFrame_NewIsNone_Fails()
     {
-        var manager = new StatusEffectManager();
         var created = new List<Object>();
+        var manager = CreateManager(created);
         FillWithSilverBuffs(manager, "a", 10, created);
 
         var result = manager.TryApply("a", CreateDebuff("攻撃力ダウン", 8, EffectFrame.None, created));
@@ -55,8 +56,8 @@ public class StatusEffectManager_Test
     [Test]
     public void TryApply_Full_NoNoneFrame_NewIsSilver_Fails()
     {
-        var manager = new StatusEffectManager();
         var created = new List<Object>();
+        var manager = CreateManager(created);
         FillWithSilverBuffs(manager, "a", 10, created);
 
         var result = manager.TryApply("a", CreateBuff("反撃の構え", 5, EffectFrame.Silver, created));
@@ -70,8 +71,8 @@ public class StatusEffectManager_Test
     [Test]
     public void TryApply_Full_WithNoneFrame_NewOverwritesMostRecentNoneFrame()
     {
-        var manager = new StatusEffectManager();
         var created = new List<Object>();
+        var manager = CreateManager(created);
         FillWithSilverBuffs(manager, "a", 8, created);
         manager.TryApply("a", CreateDebuff("攻撃力ダウン", 8, EffectFrame.None, created));
         manager.TryApply("a", CreateDebuff("守備力ダウン", 8, EffectFrame.None, created));
@@ -91,8 +92,8 @@ public class StatusEffectManager_Test
     [Test]
     public void TryApply_Full_NoNoneFrame_NewIsGold_OverwritesMostRecent()
     {
-        var manager = new StatusEffectManager();
         var created = new List<Object>();
+        var manager = CreateManager(created);
         FillWithSilverBuffs(manager, "a", 9, created);
         manager.TryApply("a", CreateBuff("最新のバフ", 3, EffectFrame.Silver, created));
 
@@ -110,8 +111,8 @@ public class StatusEffectManager_Test
     [Test]
     public void TryApply_Full_NoNoneFrame_NewIsGold_SkipsGoldWhenMostRecentIsGold()
     {
-        var manager = new StatusEffectManager();
         var created = new List<Object>();
+        var manager = CreateManager(created);
         FillWithSilverBuffs(manager, "a", 8, created);
         manager.TryApply("a", CreateBuff("2番目に新しいバフ", 3, EffectFrame.Silver, created));
         manager.TryApply("a", CreateBuff("最新の金枠", 3, EffectFrame.Gold, created));
@@ -131,8 +132,8 @@ public class StatusEffectManager_Test
     [Test]
     public void TryApply_Full_AllGold_NewIsGold_Fails()
     {
-        var manager = new StatusEffectManager();
         var created = new List<Object>();
+        var manager = CreateManager(created);
         for (var i = 0; i < 10; i++)
         {
             manager.TryApply("a", CreateBuff($"金枠{i}", 3, EffectFrame.Gold, created));
@@ -144,6 +145,67 @@ public class StatusEffectManager_Test
         Assert.AreEqual(10, manager.GetActiveEffects("a").Count);
 
         DestroyAll(created);
+    }
+
+    [Test]
+    public void TurnEnded_DecrementsRemainingTurns_ForActingCharacterOnly()
+    {
+        var created = new List<Object>();
+        var (manager, turnManager, player, enemy) = CreateManagerWithCharacters(created);
+        manager.TryApply(player.Id, CreateBuff("加速", 2, EffectFrame.Silver, created));
+        manager.TryApply(enemy.Id, CreateDebuff("攻撃力ダウン", 2, EffectFrame.None, created));
+
+        turnManager.EndTurn(player);
+
+        Assert.AreEqual(1, manager.GetActiveEffects(player.Id)[0].RemainingTurns);
+        Assert.AreEqual(2, manager.GetActiveEffects(enemy.Id)[0].RemainingTurns);
+
+        DestroyAll(created);
+    }
+
+    [Test]
+    public void TurnEnded_RemovesEffect_WhenRemainingTurnsReachesZero()
+    {
+        var created = new List<Object>();
+        var (manager, turnManager, player, _) = CreateManagerWithCharacters(created);
+        manager.TryApply(player.Id, CreateBuff("気合", 1, EffectFrame.Silver, created));
+
+        turnManager.EndTurn(player);
+
+        Assert.AreEqual(0, manager.GetActiveEffects(player.Id).Count);
+
+        DestroyAll(created);
+    }
+
+    static StatusEffectManager CreateManager(List<Object> created) => CreateManagerWithCharacters(created).manager;
+
+    static (StatusEffectManager manager, TurnManager turnManager, CharacterStatus player, CharacterStatus enemy) CreateManagerWithCharacters(List<Object> created)
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+        player.Speed = 10f;
+        EnsureId(player);
+        created.Add(player);
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        enemy.Speed = 10f;
+        EnsureId(enemy);
+        created.Add(enemy);
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+        var manager = new StatusEffectManager(turnManager);
+
+        var playerStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        return (manager, turnManager, playerStatus, enemyStatus);
     }
 
     static void FillWithSilverBuffs(StatusEffectManager manager, string characterId, int count, List<Object> created)
@@ -172,6 +234,14 @@ public class StatusEffectManager_Test
         asset.Frame = frame;
         created.Add(asset);
         return asset;
+    }
+
+    // OnValidateはUnity Editor専用のコールバックでCreateInstanceでは自動実行されず、
+    // CharacterDataAsset.Idが空のままだとDictionaryのキーに使えない(nullになる)ため、明示的に呼び出す。
+    static void EnsureId(CharacterDataAsset asset)
+    {
+        var onValidate = typeof(CharacterDataAsset).GetMethod("OnValidate", BindingFlags.NonPublic | BindingFlags.Instance);
+        onValidate.Invoke(asset, null);
     }
 
     static void DestroyAll(List<Object> objects)

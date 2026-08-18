@@ -11,8 +11,31 @@ public class StatusEffectManager
 {
     public const int MaxSlotCount = 10;
 
+    public StatusEffectManager(TurnManager turnManager)
+    {
+        turnManager.TurnEnded += HandleTurnEnded;
+    }
+
     readonly Dictionary<string, List<ActiveStatusEffect>> _activeEffectsByCharacterId = new();
     int _appliedOrderCounter;
+
+    // 対象キャラ自身の手番が終わるタイミングで持続ターンを1減らし、0以下になった効果を解除する
+    void HandleTurnEnded(CharacterStatus actor)
+    {
+        if (!_activeEffectsByCharacterId.TryGetValue(actor.Id, out var list))
+        {
+            return;
+        }
+
+        foreach (var effect in list.ToList())
+        {
+            effect.RemainingTurns--;
+            if (effect.RemainingTurns <= 0)
+            {
+                list.Remove(effect);
+            }
+        }
+    }
 
     public bool TryApply(string characterId, StatusEffectDataAsset effect)
     {
