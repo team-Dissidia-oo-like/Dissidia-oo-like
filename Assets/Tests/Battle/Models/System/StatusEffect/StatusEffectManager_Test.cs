@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -183,11 +184,13 @@ public class StatusEffectManager_Test
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
         player.Name = "Player";
         player.Speed = 10f;
+        EnsureId(player);
         created.Add(player);
 
         var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy.Name = "Enemy";
         enemy.Speed = 10f;
+        EnsureId(enemy);
         created.Add(enemy);
 
         var battleSetupData = new BattleSetupData();
@@ -231,6 +234,14 @@ public class StatusEffectManager_Test
         asset.Frame = frame;
         created.Add(asset);
         return asset;
+    }
+
+    // OnValidateはUnity Editor専用のコールバックでCreateInstanceでは自動実行されず、
+    // CharacterDataAsset.Idが空のままだとDictionaryのキーに使えない(nullになる)ため、明示的に呼び出す。
+    static void EnsureId(CharacterDataAsset asset)
+    {
+        var onValidate = typeof(CharacterDataAsset).GetMethod("OnValidate", BindingFlags.NonPublic | BindingFlags.Instance);
+        onValidate.Invoke(asset, null);
     }
 
     static void DestroyAll(List<Object> objects)
