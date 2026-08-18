@@ -48,6 +48,9 @@ public class StatusEffectManager
             return false;
         }
 
+        // 無枠が存在しない(=残りは銀・金枠のみ)ので、付与順が新しい順に走査し、
+        // 最初に見つかった金枠以外(=銀枠)を上書き対象にする。直近が金枠なら1つ前を見る、を繰り返す形になる。
+        // 該当が無ければ(=全て金枠)null のままとなり、下のnullチェックで付与失敗になる。
         var evictTarget = list
             .OrderByDescending(e => e.AppliedOrder)
             .FirstOrDefault(e => e.Frame != EffectFrame.Gold);
