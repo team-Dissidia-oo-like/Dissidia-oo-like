@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 public interface IAbilityContext
 {
@@ -15,4 +16,25 @@ public interface ICharacterBuffState
     int DebuffCount { get; }
     int CountBuffsByCategory(BuffCategory category);
     int CountDebuffsByCategory(DebuffCategory category);
+}
+
+// StatusEffectManagerが保持する付与状態から、アビリティ計算用のIAbilityContextを組み立てる
+public class AbilityContext : IAbilityContext
+{
+    public AbilityContext(CharacterStatus self, IReadOnlyList<CharacterStatus> characters, StatusEffectManager statusEffectManager)
+    {
+        Self = statusEffectManager.GetBuffState(self.Id);
+        Allies = characters
+            .Where(c => c.Team == self.Team && c.Id != self.Id)
+            .Select(c => statusEffectManager.GetBuffState(c.Id))
+            .ToList();
+        Enemies = characters
+            .Where(c => c.Team != self.Team)
+            .Select(c => statusEffectManager.GetBuffState(c.Id))
+            .ToList();
+    }
+
+    public ICharacterBuffState Self { get; }
+    public IReadOnlyList<ICharacterBuffState> Allies { get; }
+    public IReadOnlyList<ICharacterBuffState> Enemies { get; }
 }
