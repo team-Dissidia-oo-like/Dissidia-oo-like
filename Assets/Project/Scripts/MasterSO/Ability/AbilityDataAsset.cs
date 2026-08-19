@@ -12,6 +12,10 @@ public class AbilityDataAsset : ScriptableObject
     public int AttackCount;
     public AttackType AttackType;
     public AttributeType Attribute;
+    public AbilityTarget Target;
+
+    public BuffDataAsset[] TriggeredBuffs;
+    public DebuffDataAsset[] TriggeredDebuffs;
 
     public virtual int CalculateAttackCount(IAbilityContext context) => AttackCount;
     public virtual float CalculatePower(IAbilityContext context) => Power;
