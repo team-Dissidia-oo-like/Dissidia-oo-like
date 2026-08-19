@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -92,6 +93,54 @@ public class StatusEffectManager
         {
             list.Remove(effect);
         }
+    }
+
+    // 対象が持つバフを任意に1つ取り除く(例: 2-ホワイトレーザーの「対象のバフを1つ消す」)。取り除けたらtrue。
+    public bool TryRemoveOneBuff(string characterId)
+    {
+        var list = GetOrCreateList(characterId);
+        var buff = list.FirstOrDefault(e => e.Asset is BuffDataAsset);
+        if (buff == null)
+        {
+            return false;
+        }
+        list.Remove(buff);
+        return true;
+    }
+
+    // fromCharacterIdが持つバフを任意に1つ奪い、toCharacterIdへ付与する(例: 1-スティールショット)。
+    // 奪う側の枠状況にかかわらず対象からは取り除かれる(付与に失敗しても対象のバフは戻らない)。
+    public bool TryTransferOneBuff(string fromCharacterId, string toCharacterId)
+    {
+        var fromList = GetOrCreateList(fromCharacterId);
+        var buff = fromList.FirstOrDefault(e => e.Asset is BuffDataAsset);
+        if (buff == null)
+        {
+            return false;
+        }
+        fromList.Remove(buff);
+        TryApply(toCharacterId, buff.Asset);
+        return true;
+    }
+
+    // fromCharacterIdが持つバフを全てtoCharacterIdへ移す(例: EX-ミラージュスワップ)。移した数を返す。
+    public int TransferAllBuffs(string fromCharacterId, string toCharacterId) =>
+        TransferAll(fromCharacterId, toCharacterId, e => e.Asset is BuffDataAsset);
+
+    // fromCharacterIdが持つデバフを全てtoCharacterIdへ移す(例: EX-ミラージュスワップ)。移した数を返す。
+    public int TransferAllDebuffs(string fromCharacterId, string toCharacterId) =>
+        TransferAll(fromCharacterId, toCharacterId, e => e.Asset is DebuffDataAsset);
+
+    int TransferAll(string fromCharacterId, string toCharacterId, Func<ActiveStatusEffect, bool> predicate)
+    {
+        var fromList = GetOrCreateList(fromCharacterId);
+        var targets = fromList.Where(predicate).ToList();
+        foreach (var effect in targets)
+        {
+            fromList.Remove(effect);
+            TryApply(toCharacterId, effect.Asset);
+        }
+        return targets.Count;
     }
 
     public IReadOnlyList<ActiveStatusEffect> GetActiveEffects(string characterId) => GetOrCreateList(characterId);
