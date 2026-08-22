@@ -71,5 +71,7 @@ public class VoltageTieredAbilityDataAsset_Test
 
         public int GetSelfSpecialParameterValue(SpecialParameterDataAsset parameter) =>
             parameter == _voltageAsset ? _voltage : 0;
+
+        public int GetSelfCurrentHp() => 0;
     }
 }

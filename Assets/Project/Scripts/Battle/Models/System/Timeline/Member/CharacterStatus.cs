@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class CharacterStatus
 {
-    public CharacterStatus(string id, string name, Sprite icon, CharacterTeam team, float speed, float attack, float defense)
+    public CharacterStatus(string id, string name, Sprite icon, CharacterTeam team, float speed, float attack, float defense, int maxHp)
     {
         Id = id;
         Name = name;
@@ -11,6 +11,8 @@ public class CharacterStatus
         Speed = speed;
         Attack = attack;
         Defense = defense;
+        MaxHp = maxHp;
+        CurrentHp = maxHp;
     }
 
     public string Id { get; }
@@ -21,4 +23,6 @@ public class CharacterStatus
     public float Speed { get; set; }
     public float Attack { get; set; }
     public float Defense { get; set; }
+    public int MaxHp { get; }
+    public int CurrentHp { get; set; }
 }

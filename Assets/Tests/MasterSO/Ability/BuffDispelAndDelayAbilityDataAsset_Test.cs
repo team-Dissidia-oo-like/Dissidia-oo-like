@@ -15,8 +15,8 @@ public class BuffDispelAndDelayAbilityDataAsset_Test
 
         // 速度比が2倍だと同キャラが連続で2回行動する枠が生まれてしまうため、
         // 最初の2枠で異なるキャラが1回ずつ行動する速度比(15:10)を選んでいる
-        var user = new CharacterStatus("user", "User", null, CharacterTeam.Player, 10f, 0f, 0f);
-        var target = new CharacterStatus("target", "Target", null, CharacterTeam.Enemy, 15f, 0f, 0f);
+        var user = new CharacterStatus("user", "User", null, CharacterTeam.Player, 10f, 0f, 0f, 0);
+        var target = new CharacterStatus("target", "Target", null, CharacterTeam.Enemy, 15f, 0f, 0f, 0);
         var characters = new List<CharacterStatus> { user, target };
         var before = turnOrderCalculator.Simulate(characters, 2);
         Assert.AreEqual(target, before[0].Actor);

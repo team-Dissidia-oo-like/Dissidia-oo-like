@@ -11,10 +11,10 @@ public class AbilityContext_Test
     {
         var created = new List<Object>();
         var (statusEffectManager, specialParameterManager) = CreateManagers(created);
-        var self = new CharacterStatus("self", "Self", null, CharacterTeam.Player, 10f, 0f, 0f);
-        var ally = new CharacterStatus("ally", "Ally", null, CharacterTeam.Player, 10f, 0f, 0f);
-        var enemyA = new CharacterStatus("enemyA", "EnemyA", null, CharacterTeam.Enemy, 10f, 0f, 0f);
-        var enemyB = new CharacterStatus("enemyB", "EnemyB", null, CharacterTeam.Enemy, 10f, 0f, 0f);
+        var self = new CharacterStatus("self", "Self", null, CharacterTeam.Player, 10f, 0f, 0f, 0);
+        var ally = new CharacterStatus("ally", "Ally", null, CharacterTeam.Player, 10f, 0f, 0f, 0);
+        var enemyA = new CharacterStatus("enemyA", "EnemyA", null, CharacterTeam.Enemy, 10f, 0f, 0f, 0);
+        var enemyB = new CharacterStatus("enemyB", "EnemyB", null, CharacterTeam.Enemy, 10f, 0f, 0f, 0);
         var characters = new List<CharacterStatus> { self, ally, enemyA, enemyB };
 
         var context = new AbilityContext(self, characters, statusEffectManager, specialParameterManager);
@@ -30,7 +30,7 @@ public class AbilityContext_Test
     {
         var created = new List<Object>();
         var (statusEffectManager, specialParameterManager) = CreateManagers(created);
-        var self = new CharacterStatus("self", "Self", null, CharacterTeam.Player, 10f, 0f, 0f);
+        var self = new CharacterStatus("self", "Self", null, CharacterTeam.Player, 10f, 0f, 0f, 0);
         var characters = new List<CharacterStatus> { self };
         var voltage = CreateParameter("ボルテージ", 1, 10, created);
         specialParameterManager.Register(self.Id, voltage);
