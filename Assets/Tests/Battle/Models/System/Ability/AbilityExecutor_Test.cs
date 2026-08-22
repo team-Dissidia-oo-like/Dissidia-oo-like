@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -144,6 +145,7 @@ public class AbilityExecutor_Test
     {
         var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
         playerAsset.Speed = 10f;
+        EnsureId(playerAsset);
         created.Add(playerAsset);
         var enemyAssets = new List<EnemyDataAsset>();
         var enemyPairs = new List<EnemyDataPositionPair>();
@@ -151,6 +153,7 @@ public class AbilityExecutor_Test
         {
             var enemyAsset = ScriptableObject.CreateInstance<EnemyDataAsset>();
             enemyAsset.Speed = 10f;
+            EnsureId(enemyAsset);
             created.Add(enemyAsset);
             enemyAssets.Add(enemyAsset);
             enemyPairs.Add(new EnemyDataPositionPair(enemyAsset, i));
@@ -191,6 +194,14 @@ public class AbilityExecutor_Test
         asset.Target = target;
         created.Add(asset);
         return asset;
+    }
+
+    // OnValidateはUnity Editor専用のコールバックでCreateInstanceでは自動実行されず、
+    // CharacterDataAsset.Idが空のままだとDictionaryのキーに使えない(nullになる)ため、明示的に呼び出す。
+    static void EnsureId(CharacterDataAsset asset)
+    {
+        var onValidate = typeof(CharacterDataAsset).GetMethod("OnValidate", BindingFlags.NonPublic | BindingFlags.Instance);
+        onValidate.Invoke(asset, null);
     }
 
     static void DestroyAll(List<Object> objects)

@@ -21,7 +21,10 @@ public static class AbilityExecutor
         var attackCount = ability.CalculateAttackCount(context);
         var powerPerHit = ability.CalculatePower(context);
 
-        foreach (var buff in ability.TriggeredBuffs)
+        // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
+        // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
+        // 空配列として扱う
+        foreach (var buff in ability.TriggeredBuffs ?? Array.Empty<BuffDataAsset>())
         {
             statusEffectManager.TryApply(user.Id, buff);
         }
@@ -32,7 +35,7 @@ public static class AbilityExecutor
             var totalDamage = damagePerHit * attackCount;
             target.CurrentHp = Math.Max(0, target.CurrentHp - (int)Math.Round(totalDamage));
 
-            foreach (var debuff in ability.TriggeredDebuffs)
+            foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
             {
                 statusEffectManager.TryApply(target.Id, debuff);
             }
