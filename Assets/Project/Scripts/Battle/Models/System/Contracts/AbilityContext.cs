@@ -7,6 +7,7 @@ public interface IAbilityContext
     IReadOnlyList<ICharacterBuffState> Allies { get; }
     IReadOnlyList<ICharacterBuffState> Enemies { get; }
     int GetSelfSpecialParameterValue(SpecialParameterDataAsset parameter);
+    int GetSelfCurrentHp();
 }
 
 public interface ICharacterBuffState
@@ -50,4 +51,6 @@ public class AbilityContext : IAbilityContext
 
     public int GetSelfSpecialParameterValue(SpecialParameterDataAsset parameter) =>
         _specialParameterManager.GetValue(_self.Id, parameter);
+
+    public int GetSelfCurrentHp() => _self.CurrentHp;
 }
