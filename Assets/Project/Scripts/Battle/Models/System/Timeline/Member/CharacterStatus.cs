@@ -33,6 +33,9 @@ public class CharacterStatus
     public List<AttributeTypeResistanceEntry> AttributeResistance { get; set; } = new();
     public List<AttackTypeResistanceEntry> AttackTypeResistance { get; set; } = new();
 
+    // 未設定(空リスト)なら使用可能アビリティ無しとして扱う(敵は現状ここに何も入らない)
+    public List<AbilityDataAsset> Abilities { get; set; } = new();
+
     public float GetAttributeResistance(AttributeType type) =>
         AttributeResistance.FirstOrDefault(e => e.Type == type).Value;
 
