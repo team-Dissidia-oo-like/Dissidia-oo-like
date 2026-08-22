@@ -25,4 +25,5 @@ public class CharacterStatus
     public float Defense { get; set; }
     public int MaxHp { get; }
     public int CurrentHp { get; set; }
+    public bool IsAlive => CurrentHp > 0;
 }
