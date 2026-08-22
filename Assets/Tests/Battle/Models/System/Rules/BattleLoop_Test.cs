@@ -51,7 +51,9 @@ public class BattleLoop_Test
             using var cts = new CancellationTokenSource();
             cts.Cancel();
 
-            Assert.ThrowsAsync<OperationCanceledException>(async () => await battleLoop.RunAsync(cts.Token));
+            // UniTask/Taskのキャンセル経路ではTaskCanceledException(OperationCanceledExceptionの派生)になるため、
+            // 派生型も許容するCatchAsyncを使う
+            Assert.CatchAsync<OperationCanceledException>(async () => await battleLoop.RunAsync(cts.Token));
         }
         finally
         {
