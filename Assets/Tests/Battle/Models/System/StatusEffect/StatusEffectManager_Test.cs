@@ -177,6 +177,102 @@ public class StatusEffectManager_Test
         DestroyAll(created);
     }
 
+    // 効果が新規追加された場合、その効果自身のOnAppliedが対象キャラを引数に呼ばれる
+    [Test]
+    public void TryApply_InvokesOnApplied_WithResolvedTarget()
+    {
+        var created = new List<Object>();
+        var (manager, _, player, _) = CreateManagerWithCharacters(created);
+        var buff = CreateTrackingBuff("加速", created);
+
+        manager.TryApply(player.Id, buff);
+
+        Assert.AreEqual(1, buff.AppliedCount);
+        Assert.AreEqual(player, buff.LastAppliedTarget);
+
+        DestroyAll(created);
+    }
+
+    // 同名効果の上書きでは、古い方のOnRemovedと新しい方のOnAppliedが両方呼ばれる
+    [Test]
+    public void TryApply_OverwritingSameName_InvokesOnRemovedOnOldAndOnAppliedOnNew()
+    {
+        var created = new List<Object>();
+        var (manager, _, player, _) = CreateManagerWithCharacters(created);
+        var oldBuff = CreateTrackingBuff("加速", created);
+        var newBuff = CreateTrackingBuff("加速", created);
+        manager.TryApply(player.Id, oldBuff);
+
+        manager.TryApply(player.Id, newBuff);
+
+        Assert.AreEqual(1, oldBuff.RemovedCount);
+        Assert.AreEqual(1, newBuff.AppliedCount);
+
+        DestroyAll(created);
+    }
+
+    // Removeで取り除かれた効果のOnRemovedが呼ばれる
+    [Test]
+    public void Remove_InvokesOnRemoved()
+    {
+        var created = new List<Object>();
+        var (manager, _, player, _) = CreateManagerWithCharacters(created);
+        var buff = CreateTrackingBuff("加速", created);
+        manager.TryApply(player.Id, buff);
+        var active = manager.GetActiveEffects(player.Id)[0];
+
+        manager.Remove(player.Id, active);
+
+        Assert.AreEqual(1, buff.RemovedCount);
+
+        DestroyAll(created);
+    }
+
+    // 持続ターン切れで自然消滅した効果もOnRemovedが呼ばれる
+    [Test]
+    public void TurnEnded_InvokesOnRemoved_WhenEffectExpires()
+    {
+        var created = new List<Object>();
+        var (manager, turnManager, player, _) = CreateManagerWithCharacters(created);
+        var buff = CreateTrackingBuff("気合", created, duration: 1);
+        manager.TryApply(player.Id, buff);
+
+        turnManager.EndTurn(player);
+
+        Assert.AreEqual(1, buff.RemovedCount);
+
+        DestroyAll(created);
+    }
+
+    static TrackingBuffDataAsset CreateTrackingBuff(string name, List<Object> created, int duration = 3)
+    {
+        var asset = ScriptableObject.CreateInstance<TrackingBuffDataAsset>();
+        asset.Name = name;
+        asset.DurationTurns = duration;
+        asset.Frame = EffectFrame.Silver;
+        created.Add(asset);
+        return asset;
+    }
+
+    // OnApplied/OnRemovedの呼び出し回数と引数を記録するテスト用バフ
+    class TrackingBuffDataAsset : BuffDataAsset
+    {
+        public int AppliedCount { get; private set; }
+        public int RemovedCount { get; private set; }
+        public CharacterStatus LastAppliedTarget { get; private set; }
+
+        public override void OnApplied(CharacterStatus target, StatusEffectManager statusEffectManager)
+        {
+            AppliedCount++;
+            LastAppliedTarget = target;
+        }
+
+        public override void OnRemoved(CharacterStatus target, StatusEffectManager statusEffectManager)
+        {
+            RemovedCount++;
+        }
+    }
+
     [Test]
     public void TryRemoveOneBuff_RemovesABuff_WhenPresent()
     {
@@ -301,7 +397,7 @@ public class StatusEffectManager_Test
 
         var battleMemberManager = new BattleMemberManager(battleSetupData);
         var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
-        var manager = new StatusEffectManager(turnManager);
+        var manager = new StatusEffectManager(turnManager, battleMemberManager);
 
         var playerStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
         var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
