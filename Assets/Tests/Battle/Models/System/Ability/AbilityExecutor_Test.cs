@@ -1,0 +1,221 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+
+public class AbilityExecutor_Test
+{
+    // Single指定の場合、対象選択UI/AIが無いため暫定的に敵側の先頭(0番目)にダメージが入る
+    [Test]
+    public void Execute_Single_DamagesFirstEnemy()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 2, created);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.Single, created);
+
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual(90, enemies[0].CurrentHp);
+        Assert.AreEqual(100, enemies[1].CurrentHp);
+
+        DestroyAll(created);
+    }
+
+    // All指定の場合、敵側全員にダメージが入る
+    [Test]
+    public void Execute_All_DamagesEveryEnemy()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 2, created);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.All, created);
+
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual(90, enemies[0].CurrentHp);
+        Assert.AreEqual(90, enemies[1].CurrentHp);
+
+        DestroyAll(created);
+    }
+
+    // 1発あたりのダメージ = (Power + 使用者Attack - 対象Defense) を攻撃回数分だけ与える
+    [Test]
+    public void Execute_MultipliesDamagePerHitByAttackCount()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        user.Attack = 5f;
+        var ability = CreateAbility(power: 10f, attackCount: 3, target: AbilityTarget.Single, created);
+
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        // 1発 = 10 + 5 - 0 = 15、3発で45
+        Assert.AreEqual(55, enemies[0].CurrentHp);
+
+        DestroyAll(created);
+    }
+
+    // 対象の防御力がPower+攻撃力を上回っても、ダメージは0未満にならない
+    [Test]
+    public void Execute_ClampsDamageAtZero_WhenDefenseExceedsPower()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        enemies[0].Defense = 100f;
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.Single, created);
+
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual(100, enemies[0].CurrentHp);
+
+        DestroyAll(created);
+    }
+
+    // 属性耐性・攻撃属性耐性は割合として乗算される
+    [Test]
+    public void Execute_AppliesResistancesAsMultipliers()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        enemies[0].AttributeResistance = new List<AttributeTypeResistanceEntry> { new() { Type = AttributeType.Fire, Value = 0.5f } };
+        var ability = CreateAbility(power: 20f, attackCount: 1, target: AbilityTarget.Single, created);
+        ability.Attribute = AttributeType.Fire;
+
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        // 20 × (1 - 0.5) = 10
+        Assert.AreEqual(90, enemies[0].CurrentHp);
+
+        DestroyAll(created);
+    }
+
+    // TriggeredBuffsは使用者自身に、TriggeredDebuffsは対象に付与される
+    [Test]
+    public void Execute_AppliesTriggeredBuffsToUser_AndTriggeredDebuffsToTarget()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        var buff = ScriptableObject.CreateInstance<BuffDataAsset>();
+        buff.Name = "加速";
+        buff.Frame = EffectFrame.Silver;
+        created.Add(buff);
+        var debuff = ScriptableObject.CreateInstance<DebuffDataAsset>();
+        debuff.Name = "守備力ダウン";
+        debuff.Frame = EffectFrame.None;
+        created.Add(debuff);
+        var ability = CreateAbility(power: 0f, attackCount: 1, target: AbilityTarget.Single, created);
+        ability.TriggeredBuffs = new[] { buff };
+        ability.TriggeredDebuffs = new[] { debuff };
+
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual(1, statusEffectManager.GetActiveEffects(user.Id).Count);
+        Assert.AreEqual(1, statusEffectManager.GetActiveEffects(enemies[0].Id).Count);
+
+        DestroyAll(created);
+    }
+
+    // 対象ごとにApplyAdditionalEffectが(使用者ID, 対象ID)付きで呼ばれる
+    [Test]
+    public void Execute_InvokesApplyAdditionalEffect_ForEachTarget()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 2, created);
+        var ability = ScriptableObject.CreateInstance<TrackingAbilityDataAsset>();
+        ability.Target = AbilityTarget.All;
+        created.Add(ability);
+
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual(2, ability.CallCount);
+        Assert.IsTrue(ability.CalledWith.Contains((user.Id, enemies[0].Id)));
+        Assert.IsTrue(ability.CalledWith.Contains((user.Id, enemies[1].Id)));
+
+        DestroyAll(created);
+    }
+
+    static (StatusEffectManager, SpecialParameterManager, TurnOrderCalculator, CharacterStatus user, List<CharacterStatus> enemies) CreateContext(int enemyCount, List<Object> created)
+    {
+        var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        playerAsset.Speed = 10f;
+        created.Add(playerAsset);
+        var enemyAssets = new List<EnemyDataAsset>();
+        var enemyPairs = new List<EnemyDataPositionPair>();
+        for (var i = 0; i < enemyCount; i++)
+        {
+            var enemyAsset = ScriptableObject.CreateInstance<EnemyDataAsset>();
+            enemyAsset.Speed = 10f;
+            created.Add(enemyAsset);
+            enemyAssets.Add(enemyAsset);
+            enemyPairs.Add(new EnemyDataPositionPair(enemyAsset, i));
+        }
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(playerAsset, 0) },
+            enemyPairs);
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+        var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
+        var specialParameterManager = new SpecialParameterManager();
+
+        var user = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
+        var enemies = battleMemberManager.Characters.Where(c => c.Team == CharacterTeam.Enemy).ToList();
+        foreach (var enemy in enemies)
+        {
+            enemy.CurrentHp = 100;
+        }
+
+        return (statusEffectManager, specialParameterManager, new TurnOrderCalculator(), user, enemies);
+    }
+
+    static IReadOnlyList<CharacterStatus> AllCharacters(CharacterStatus user, List<CharacterStatus> enemies)
+    {
+        var all = new List<CharacterStatus> { user };
+        all.AddRange(enemies);
+        return all;
+    }
+
+    static AbilityDataAsset CreateAbility(float power, int attackCount, AbilityTarget target, List<Object> created)
+    {
+        var asset = ScriptableObject.CreateInstance<AbilityDataAsset>();
+        asset.Power = power;
+        asset.AttackCount = attackCount;
+        asset.Target = target;
+        created.Add(asset);
+        return asset;
+    }
+
+    static void DestroyAll(List<Object> objects)
+    {
+        foreach (var obj in objects)
+        {
+            Object.DestroyImmediate(obj);
+        }
+    }
+
+    // ApplyAdditionalEffectの呼び出し回数と引数を記録するテスト用アビリティ
+    class TrackingAbilityDataAsset : AbilityDataAsset
+    {
+        public int CallCount { get; private set; }
+        public List<(string userId, string targetId)> CalledWith { get; } = new();
+
+        public override void ApplyAdditionalEffect(
+            string userId,
+            string targetId,
+            StatusEffectManager statusEffectManager,
+            TurnOrderCalculator turnOrderCalculator,
+            IReadOnlyList<CharacterStatus> characters)
+        {
+            CallCount++;
+            CalledWith.Add((userId, targetId));
+        }
+    }
+}
