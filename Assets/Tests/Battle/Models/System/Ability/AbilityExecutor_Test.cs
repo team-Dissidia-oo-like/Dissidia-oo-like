@@ -121,6 +121,61 @@ public class AbilityExecutor_Test
         DestroyAll(created);
     }
 
+    // selectedTargetを指定した場合、Singleの対象は先頭候補ではなく指定した対象になる
+    [Test]
+    public void Execute_Single_WithSelectedTarget_DamagesSelectedEnemy()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 2, created);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.Single, created);
+
+        AbilityExecutor.Execute(
+            ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator,
+            selectedTarget: enemies[1]);
+
+        Assert.AreEqual(100, enemies[0].CurrentHp);
+        Assert.AreEqual(90, enemies[1].CurrentHp);
+
+        DestroyAll(created);
+    }
+
+    // selectedTargetを指定した場合、SingleAllyの対象は先頭候補ではなく指定した対象になる
+    [Test]
+    public void Execute_SingleAlly_WithSelectedTarget_AppliesToSelectedAlly()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, allies) =
+            CreateAllyContext(allyCount: 2, created);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.SingleAlly, created);
+
+        AbilityExecutor.Execute(
+            ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator,
+            selectedTarget: allies[1]);
+
+        Assert.AreEqual(100, allies[0].CurrentHp);
+        Assert.AreEqual(90, allies[1].CurrentHp);
+
+        DestroyAll(created);
+    }
+
+    // SingleAllyでselectedTarget未指定の場合、暫定的に味方側の先頭(0番目)が対象になる
+    [Test]
+    public void Execute_SingleAlly_WithoutSelectedTarget_FallsBackToFirstAlly()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, allies) =
+            CreateAllyContext(allyCount: 2, created);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.SingleAlly, created);
+
+        AbilityExecutor.Execute(ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual(90, allies[0].CurrentHp);
+        Assert.AreEqual(100, allies[1].CurrentHp);
+
+        DestroyAll(created);
+    }
+
     // 対象ごとにApplyAdditionalEffectが(使用者ID, 対象ID)付きで呼ばれる
     [Test]
     public void Execute_InvokesApplyAdditionalEffect_ForEachTarget()
@@ -177,6 +232,37 @@ public class AbilityExecutor_Test
         }
 
         return (statusEffectManager, specialParameterManager, new TurnOrderCalculator(), user, enemies);
+    }
+
+    // SingleAllyの対象選択を検証するため、味方(プレイヤー)側だけを複数人用意するコンテキスト
+    static (StatusEffectManager, SpecialParameterManager, TurnOrderCalculator, CharacterStatus user, List<CharacterStatus> allies) CreateAllyContext(int allyCount, List<Object> created)
+    {
+        var playerPairs = new List<PlayerDataPositionPair>();
+        for (var i = 0; i < allyCount; i++)
+        {
+            var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
+            playerAsset.Speed = 10f;
+            EnsureId(playerAsset);
+            created.Add(playerAsset);
+            playerPairs.Add(new PlayerDataPositionPair(playerAsset, i));
+        }
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(playerPairs, new List<EnemyDataPositionPair>());
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+        var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
+        var specialParameterManager = new SpecialParameterManager();
+
+        var allies = battleMemberManager.Characters.Where(c => c.Team == CharacterTeam.Player).ToList();
+        foreach (var ally in allies)
+        {
+            ally.CurrentHp = 100;
+        }
+        var user = allies[0];
+
+        return (statusEffectManager, specialParameterManager, new TurnOrderCalculator(), user, allies);
     }
 
     static IReadOnlyList<CharacterStatus> AllCharacters(CharacterStatus user, List<CharacterStatus> enemies)
