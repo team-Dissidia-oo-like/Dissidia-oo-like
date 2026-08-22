@@ -74,7 +74,7 @@ public class AbilityContext_Test
 
         var battleMemberManager = new BattleMemberManager(battleSetupData);
         var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
-        var statusEffectManager = new StatusEffectManager(turnManager);
+        var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
         var specialParameterManager = new SpecialParameterManager();
 
         return (statusEffectManager, specialParameterManager);

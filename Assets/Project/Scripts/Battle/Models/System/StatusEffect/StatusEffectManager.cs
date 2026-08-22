@@ -12,12 +12,14 @@ public class StatusEffectManager
 {
     public const int MaxSlotCount = 10;
 
-    public StatusEffectManager(TurnManager turnManager)
+    public StatusEffectManager(TurnManager turnManager, BattleMemberManager battleMemberManager)
     {
         turnManager.TurnEnded += HandleTurnEnded;
+        _characters = battleMemberManager.Characters;
     }
 
     readonly Dictionary<string, List<ActiveStatusEffect>> _activeEffectsByCharacterId = new();
+    readonly IReadOnlyList<CharacterStatus> _characters;
     int _appliedOrderCounter;
 
     // 対象キャラ自身の手番が終わるタイミングで持続ターンを1減らし、0以下になった効果を解除する
@@ -34,25 +36,30 @@ public class StatusEffectManager
             if (effect.RemainingTurns <= 0)
             {
                 list.Remove(effect);
+                effect.Asset.OnRemoved(actor, this);
             }
         }
     }
 
     public bool TryApply(string characterId, StatusEffectDataAsset effect)
     {
+        var target = ResolveCharacter(characterId);
         var list = GetOrCreateList(characterId);
 
         var sameName = list.FirstOrDefault(e => e.Name == effect.Name);
         if (sameName != null)
         {
             list.Remove(sameName);
+            sameName.Asset.OnRemoved(target, this);
             list.Add(CreateActive(effect));
+            effect.OnApplied(target, this);
             return true;
         }
 
         if (list.Count < MaxSlotCount)
         {
             list.Add(CreateActive(effect));
+            effect.OnApplied(target, this);
             return true;
         }
 
@@ -63,7 +70,9 @@ public class StatusEffectManager
         if (mostRecentNoneFrame != null)
         {
             list.Remove(mostRecentNoneFrame);
+            mostRecentNoneFrame.Asset.OnRemoved(target, this);
             list.Add(CreateActive(effect));
+            effect.OnApplied(target, this);
             return true;
         }
 
@@ -83,16 +92,32 @@ public class StatusEffectManager
             return false;
         }
         list.Remove(evictTarget);
+        evictTarget.Asset.OnRemoved(target, this);
         list.Add(CreateActive(effect));
+        effect.OnApplied(target, this);
         return true;
     }
 
     public void Remove(string characterId, ActiveStatusEffect effect)
     {
-        if (_activeEffectsByCharacterId.TryGetValue(characterId, out var list))
+        if (_activeEffectsByCharacterId.TryGetValue(characterId, out var list) && list.Remove(effect))
         {
-            list.Remove(effect);
+            effect.Asset.OnRemoved(ResolveCharacter(characterId), this);
         }
+    }
+
+    // characterIdが持つ、指定した効果アセットそのものを取り除く(例: 相互排他バフが競合相手を消す)。取り除けたらtrue。
+    public bool TryRemoveEffect(string characterId, StatusEffectDataAsset effect)
+    {
+        var list = GetOrCreateList(characterId);
+        var active = list.FirstOrDefault(e => e.Asset == effect);
+        if (active == null)
+        {
+            return false;
+        }
+        list.Remove(active);
+        effect.OnRemoved(ResolveCharacter(characterId), this);
+        return true;
     }
 
     // 対象が持つバフを任意に1つ取り除く(例: 2-ホワイトレーザーの「対象のバフを1つ消す」)。取り除けたらtrue。
@@ -105,6 +130,7 @@ public class StatusEffectManager
             return false;
         }
         list.Remove(buff);
+        buff.Asset.OnRemoved(ResolveCharacter(characterId), this);
         return true;
     }
 
@@ -119,6 +145,7 @@ public class StatusEffectManager
             return false;
         }
         fromList.Remove(buff);
+        buff.Asset.OnRemoved(ResolveCharacter(fromCharacterId), this);
         TryApply(toCharacterId, buff.Asset);
         return true;
     }
@@ -134,10 +161,12 @@ public class StatusEffectManager
     int TransferAll(string fromCharacterId, string toCharacterId, Func<ActiveStatusEffect, bool> predicate)
     {
         var fromList = GetOrCreateList(fromCharacterId);
+        var fromTarget = ResolveCharacter(fromCharacterId);
         var targets = fromList.Where(predicate).ToList();
         foreach (var effect in targets)
         {
             fromList.Remove(effect);
+            effect.Asset.OnRemoved(fromTarget, this);
             TryApply(toCharacterId, effect.Asset);
         }
         return targets.Count;
@@ -156,6 +185,8 @@ public class StatusEffectManager
         }
         return list;
     }
+
+    CharacterStatus ResolveCharacter(string characterId) => _characters.FirstOrDefault(c => c.Id == characterId);
 
     ActiveStatusEffect CreateActive(StatusEffectDataAsset effect) => new(effect, _appliedOrderCounter++);
 }

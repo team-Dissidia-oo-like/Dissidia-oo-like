@@ -10,8 +10,8 @@ public class BuffDispelAndDelayAbilityDataAsset_Test
     {
         var created = new List<Object>();
         var turnOrderCalculator = new TurnOrderCalculator();
-        var turnManager = CreateTurnManager(turnOrderCalculator, created);
-        var statusEffectManager = new StatusEffectManager(turnManager);
+        var (turnManager, battleMemberManager) = CreateTurnManager(turnOrderCalculator, created);
+        var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
 
         // 速度比が2倍だと同キャラが連続で2回行動する枠が生まれてしまうため、
         // 最初の2枠で異なるキャラが1回ずつ行動する速度比(15:10)を選んでいる
@@ -40,7 +40,7 @@ public class BuffDispelAndDelayAbilityDataAsset_Test
         DestroyAll(created);
     }
 
-    static TurnManager CreateTurnManager(TurnOrderCalculator turnOrderCalculator, List<Object> created)
+    static (TurnManager, BattleMemberManager) CreateTurnManager(TurnOrderCalculator turnOrderCalculator, List<Object> created)
     {
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
         player.Speed = 10f;
@@ -55,7 +55,7 @@ public class BuffDispelAndDelayAbilityDataAsset_Test
             new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
             new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
         var battleMemberManager = new BattleMemberManager(battleSetupData);
-        return new TurnManager(battleMemberManager, turnOrderCalculator);
+        return (new TurnManager(battleMemberManager, turnOrderCalculator), battleMemberManager);
     }
 
     static void EnsureId(CharacterDataAsset asset)
