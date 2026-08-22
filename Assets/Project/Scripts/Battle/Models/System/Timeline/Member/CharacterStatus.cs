@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 public class CharacterStatus
@@ -26,4 +28,14 @@ public class CharacterStatus
     public int MaxHp { get; }
     public int CurrentHp { get; set; }
     public bool IsAlive => CurrentHp > 0;
+
+    // 未設定(空リスト)なら耐性0%として扱う
+    public List<AttributeTypeResistanceEntry> AttributeResistance { get; set; } = new();
+    public List<AttackTypeResistanceEntry> AttackTypeResistance { get; set; } = new();
+
+    public float GetAttributeResistance(AttributeType type) =>
+        AttributeResistance.FirstOrDefault(e => e.Type == type).Value;
+
+    public float GetAttackTypeResistance(AttackType type) =>
+        AttackTypeResistance.FirstOrDefault(e => e.Type == type).Value;
 }
