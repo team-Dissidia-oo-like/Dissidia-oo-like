@@ -42,7 +42,7 @@ public class TurnOrderCalculator_Test
     }
 
     [Test]
-    public void Advance_ConsumesThresholdAndKeepsRemainder()
+    public void Advance_ConsumesThresholdAndLeavesNoRemainder()
     {
         var character = new CharacterStatus("a", "A", null, CharacterTeam.Player, 120f, 0f, 0f);
         var characters = new List<CharacterStatus> { character };
@@ -51,7 +51,7 @@ public class TurnOrderCalculator_Test
         var node = calculator.Advance(characters);
 
         Assert.AreEqual(character, node.Actor);
-        Assert.AreEqual(20f, character.NextTurnCount, 0.001f);
+        Assert.AreEqual(0f, character.NextTurnCount, 0.001f);
     }
 
     [Test]
