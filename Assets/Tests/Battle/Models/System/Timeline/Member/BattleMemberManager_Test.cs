@@ -57,4 +57,58 @@ public class BattleMemberManager_Test
         Object.DestroyImmediate(player);
         Object.DestroyImmediate(enemy);
     }
+
+    // PlayerDataAsset.AbilitiesがCharacterStatus.Abilitiesにそのまま引き継がれる
+    [Test]
+    public void Characters_CarryOverAbilitiesFromPlayerDataAsset()
+    {
+        var ability = ScriptableObject.CreateInstance<AbilityDataAsset>();
+        ability.Name = "ファイア";
+
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+        player.Abilities = new List<AbilityDataAsset> { ability };
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var playerStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
+
+        Assert.AreEqual(1, playerStatus.Abilities.Count);
+        Assert.AreSame(ability, playerStatus.Abilities[0]);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+        Object.DestroyImmediate(ability);
+    }
+
+    // EnemyDataAssetにはAbilitiesフィールドが無いため、敵のCharacterStatus.Abilitiesは空のまま
+    [Test]
+    public void Characters_EnemyAbilities_RemainEmpty()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        Assert.IsEmpty(enemyStatus.Abilities);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
 }

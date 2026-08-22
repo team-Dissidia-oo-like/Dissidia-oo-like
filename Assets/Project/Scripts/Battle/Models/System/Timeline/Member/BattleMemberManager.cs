@@ -21,6 +21,7 @@ public class BattleMemberManager
             {
                 AttributeResistance = player._playerData.AttributeResistance,
                 AttackTypeResistance = player._playerData.AttackTypeResistance,
+                Abilities = player._playerData.Abilities,
             });
         }
         foreach (var enemy in battleSetupData.Enemies)
