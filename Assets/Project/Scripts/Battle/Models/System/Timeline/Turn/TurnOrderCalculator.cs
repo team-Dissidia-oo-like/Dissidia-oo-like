@@ -3,6 +3,7 @@ using System.Collections.Generic;
 public class TurnOrderCalculator
 {
     public const float ActionThreshold = 100f;
+    const float DelayEpsilon = 0.001f;
 
     // characters のゲージを書き換えずに、今後 turnCount ターン分の行動順を予測する
     public IReadOnlyList<TurnNode> Simulate(IReadOnlyList<CharacterStatus> characters, int turnCount)
@@ -32,6 +33,44 @@ public class TurnOrderCalculator
         characters[actorIndex].NextTurnCount -= ActionThreshold;
 
         return new TurnNode(characters[actorIndex], 1);
+    }
+
+    // targetの次の行動予定を、現在の行動順予測(Simulate)で1つ後ろ(直後に控える別キャラの直後)にずらす
+    public void Delay(CharacterStatus target, IReadOnlyList<CharacterStatus> characters)
+    {
+        int previewSize = characters.Count * 4 + 4;
+        var preview = Simulate(characters, previewSize);
+
+        int targetIndex = -1;
+        for (int i = 0; i < preview.Count; i++)
+        {
+            if (preview[i].Actor == target)
+            {
+                targetIndex = i;
+                break;
+            }
+        }
+        if (targetIndex < 0)
+        {
+            return;
+        }
+
+        CharacterStatus nextActor = null;
+        for (int i = targetIndex + 1; i < preview.Count; i++)
+        {
+            if (preview[i].Actor != target)
+            {
+                nextActor = preview[i].Actor;
+                break;
+            }
+        }
+        if (nextActor == null)
+        {
+            return;
+        }
+
+        float ticksForNext = TicksToThreshold(nextActor.Speed, nextActor.NextTurnCount);
+        target.NextTurnCount = ActionThreshold - target.Speed * (ticksForNext + DelayEpsilon);
     }
 
     static float[] CaptureGauges(IReadOnlyList<CharacterStatus> characters)
