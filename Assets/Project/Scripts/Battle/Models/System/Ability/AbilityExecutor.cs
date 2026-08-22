@@ -4,8 +4,8 @@ using System.Linq;
 
 // アビリティ+使用者+対象候補一覧を受け取り、対象解決→ダメージ計算→HP反映→
 // バフ・デバフ付与→ApplyAdditionalEffect呼び出しまでを行う実行エンジン。
-// 「誰を対象にするか」を選ぶUI/AIはまだ無いため、Single/SingleAllyは暫定的に
-// 対象候補の先頭(0番目)を選ぶ(将来、選択結果を渡す形に置き換える想定)。
+// Single/SingleAllyの対象はselectedTargetで受け取る。未指定(null)の場合は
+// 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
 public static class AbilityExecutor
 {
     public static void Execute(
@@ -14,10 +14,11 @@ public static class AbilityExecutor
         IReadOnlyList<CharacterStatus> characters,
         StatusEffectManager statusEffectManager,
         SpecialParameterManager specialParameterManager,
-        TurnOrderCalculator turnOrderCalculator)
+        TurnOrderCalculator turnOrderCalculator,
+        CharacterStatus selectedTarget = null)
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager);
-        var targets = ResolveTargets(ability.Target, user, characters);
+        var targets = ResolveTargets(ability.Target, user, characters, selectedTarget);
         var attackCount = ability.CalculateAttackCount(context);
         var powerPerHit = ability.CalculatePower(context);
 
@@ -53,7 +54,8 @@ public static class AbilityExecutor
         return Math.Max(0f, rawDamage * attributeMultiplier * attackTypeMultiplier);
     }
 
-    static List<CharacterStatus> ResolveTargets(AbilityTarget target, CharacterStatus user, IReadOnlyList<CharacterStatus> characters)
+    static List<CharacterStatus> ResolveTargets(
+        AbilityTarget target, CharacterStatus user, IReadOnlyList<CharacterStatus> characters, CharacterStatus selectedTarget)
     {
         switch (target)
         {
@@ -62,10 +64,10 @@ public static class AbilityExecutor
             case AbilityTarget.AllAlly:
                 return characters.Where(c => c.Team == user.Team).ToList();
             case AbilityTarget.SingleAlly:
-                return ToSingleList(characters.FirstOrDefault(c => c.Team == user.Team));
+                return ToSingleList(selectedTarget ?? characters.FirstOrDefault(c => c.Team == user.Team));
             default:
-                // Single: 暫定的に敵側の先頭(0番目)を対象にする
-                return ToSingleList(characters.FirstOrDefault(c => c.Team != user.Team));
+                // Single: 選択結果が無ければ暫定的に敵側の先頭(0番目)を対象にする
+                return ToSingleList(selectedTarget ?? characters.FirstOrDefault(c => c.Team != user.Team));
         }
     }
 
