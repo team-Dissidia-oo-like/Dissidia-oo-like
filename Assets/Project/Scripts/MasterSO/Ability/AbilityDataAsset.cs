@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Collections;
 using UnityEngine;
 
@@ -19,6 +20,16 @@ public class AbilityDataAsset : ScriptableObject
 
     public virtual int CalculateAttackCount(IAbilityContext context) => AttackCount;
     public virtual float CalculatePower(IAbilityContext context) => Power;
+
+    // ダメージ計算に収まらない追加効果(バフ奪取・デバフ付与・行動順操作など)を発動する。デフォルトは何もしない。
+    public virtual void ApplyAdditionalEffect(
+        string userId,
+        string targetId,
+        StatusEffectManager statusEffectManager,
+        TurnOrderCalculator turnOrderCalculator,
+        IReadOnlyList<CharacterStatus> characters)
+    {
+    }
 
     private void OnValidate()
     {
