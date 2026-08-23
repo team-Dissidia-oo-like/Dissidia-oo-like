@@ -31,9 +31,9 @@ public class BattleMenuManager_Test
     public void StartSelection_BuildsAbilitySelectElements_FromActorAbilities()
     {
         var single = CreateAbility(AbilityTarget.Single);
-        var all = CreateAbility(AbilityTarget.All);
+        var allAlly = CreateAbility(AbilityTarget.AllAlly);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
-        actor.Abilities = new List<AbilityDataAsset> { single, all };
+        actor.Abilities = new List<AbilityDataAsset> { single, allAlly };
 
         _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor });
 
@@ -41,100 +41,48 @@ public class BattleMenuManager_Test
         Assert.AreEqual(2, elements.Count);
         Assert.AreSame(single, elements[0].Ability);
         Assert.AreEqual(0, elements[0].Index);
-        Assert.AreSame(all, elements[1].Ability);
+        Assert.AreSame(allAlly, elements[1].Ability);
         Assert.AreEqual(1, elements[1].Index);
     }
 
-    // StartSelection直後、先頭アビリティ(index0)の対象候補が自動的に構築されている(OnAbilityHighlighted(0)が内部で呼ばれる)
+    // 敵ターゲット候補はアビリティの種類によらず、生存している敵チーム全員から常に構築される
     [Test]
-    public void StartSelection_BuildsInitialTargetList_ForFirstAbility()
+    public void StartSelection_BuildsEnemyTargetList_RegardlessOfAbility()
     {
-        var single = CreateAbility(AbilityTarget.Single);
-        var actor = CreateCharacter("actor", CharacterTeam.Player);
-        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
-        actor.Abilities = new List<AbilityDataAsset> { single };
-
-        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, enemy });
-
-        var targets = _battleMenuManager.TargetSelectElements.CurrentValue;
-        Assert.AreEqual(1, targets.Count);
-        Assert.AreSame(enemy, targets[0].Target);
-    }
-
-    // Single指定のアビリティをハイライトすると、対象候補は生存している敵チームのみになる(自チーム・戦闘不能を除外)
-    [Test]
-    public void OnAbilityHighlighted_Single_TargetsAliveEnemiesOnly()
-    {
-        var single = CreateAbility(AbilityTarget.Single);
-        var actor = CreateCharacter("actor", CharacterTeam.Player);
-        var aliveAlly = CreateCharacter("ally", CharacterTeam.Player);
-        var aliveEnemy = CreateCharacter("enemy_alive", CharacterTeam.Enemy);
-        var deadEnemy = CreateCharacter("enemy_dead", CharacterTeam.Enemy, isAlive: false);
-        actor.Abilities = new List<AbilityDataAsset> { single };
-        var characters = new List<CharacterStatus> { actor, aliveAlly, aliveEnemy, deadEnemy };
-
-        _battleMenuManager.StartSelection(actor, characters);
-        _battleMenuManager.OnAbilityHighlighted(0);
-
-        var targets = _battleMenuManager.TargetSelectElements.CurrentValue;
-        Assert.AreEqual(1, targets.Count, "生存している敵は1体のみのため(死亡している敵や味方が混ざっていると失敗する)");
-        Assert.AreSame(aliveEnemy, targets[0].Target);
-    }
-
-    // SingleAlly指定のアビリティをハイライトすると、対象候補は生存している自チームのみになる(敵・戦闘不能を除外)
-    [Test]
-    public void OnAbilityHighlighted_SingleAlly_TargetsAliveAlliesOnly()
-    {
-        var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
-        var actor = CreateCharacter("actor", CharacterTeam.Player);
-        var aliveAlly = CreateCharacter("ally_alive", CharacterTeam.Player);
-        var deadAlly = CreateCharacter("ally_dead", CharacterTeam.Player, isAlive: false);
-        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
-        actor.Abilities = new List<AbilityDataAsset> { singleAlly };
-        var characters = new List<CharacterStatus> { actor, aliveAlly, deadAlly, enemy };
-
-        _battleMenuManager.StartSelection(actor, characters);
-        _battleMenuManager.OnAbilityHighlighted(0);
-
-        var targets = _battleMenuManager.TargetSelectElements.CurrentValue.Select(e => e.Target).ToList();
-        Assert.AreEqual(2, targets.Count, "生存している味方(actor自身含む)は2体のため(死亡している味方や敵が混ざっていると失敗する)");
-        CollectionAssert.Contains(targets, actor);
-        CollectionAssert.Contains(targets, aliveAlly);
-    }
-
-    // All指定(敵全体攻撃)でも、将来の追加効果(吹き飛ばし等)のため対象候補は生存している敵チームになる(空にはならない)
-    [Test]
-    public void OnAbilityHighlighted_All_TargetsAliveEnemiesOnly()
-    {
-        var all = CreateAbility(AbilityTarget.All);
+        var allAlly = CreateAbility(AbilityTarget.AllAlly); // 敵を対象にしないアビリティでも敵ターゲットは必要
         var actor = CreateCharacter("actor", CharacterTeam.Player);
         var aliveEnemy = CreateCharacter("enemy_alive", CharacterTeam.Enemy);
         var deadEnemy = CreateCharacter("enemy_dead", CharacterTeam.Enemy, isAlive: false);
-        actor.Abilities = new List<AbilityDataAsset> { all };
+        actor.Abilities = new List<AbilityDataAsset> { allAlly };
 
         _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, aliveEnemy, deadEnemy });
 
-        var targets = _battleMenuManager.TargetSelectElements.CurrentValue;
+        var targets = _battleMenuManager.EnemyTargetSelectElements.CurrentValue;
         Assert.AreEqual(1, targets.Count, "生存している敵は1体のみのため(死亡している敵が混ざっていると失敗する)");
         Assert.AreSame(aliveEnemy, targets[0].Target);
     }
 
-    // AllAlly指定のアビリティをハイライトすると対象選択が不要なため対象候補は空になる(「単体ターゲット」は敵専用の概念のため)
+    // StartSelectionを呼ぶとState B(味方選択)は解除され、通常状態(State A)に戻る
     [Test]
-    public void OnAbilityHighlighted_AllAlly_ClearsTargetList()
+    public void StartSelection_ResetsIsSelectingAllyToFalse()
     {
-        var allAlly = CreateAbility(AbilityTarget.AllAlly);
+        var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
-        actor.Abilities = new List<AbilityDataAsset> { allAlly };
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
+        actor.Abilities = new List<AbilityDataAsset> { singleAlly };
+        var characters = new List<CharacterStatus> { actor, enemy };
+        _battleMenuManager.StartSelection(actor, characters);
+        _battleMenuManager.Confirm(0, 0);
+        Assert.IsTrue(_battleMenuManager.IsSelectingAlly.CurrentValue, "事前条件としてState Bに入っていないとこのテストの意味がないため");
 
-        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor });
+        _battleMenuManager.StartSelection(actor, characters);
 
-        Assert.AreEqual(0, _battleMenuManager.TargetSelectElements.CurrentValue.Count);
+        Assert.IsFalse(_battleMenuManager.IsSelectingAlly.CurrentValue);
     }
 
-    // Single指定で有効な対象indexを渡すとOnSelectionConfirmedがAbility+Target付きで発火する
+    // Single指定で有効なアビリティ/敵ターゲットindexを渡すと、その場でOnSelectionConfirmedが発火する(AllyTargetはnull)
     [Test]
-    public void Confirm_Single_WithValidTarget_FiresOnSelectionConfirmed()
+    public void Confirm_Single_WithValidTarget_FiresImmediately()
     {
         var single = CreateAbility(AbilityTarget.Single);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
@@ -149,32 +97,13 @@ public class BattleMenuManager_Test
 
         Assert.IsTrue(confirmed.HasValue);
         Assert.AreSame(single, confirmed.Value.Ability);
-        Assert.AreSame(enemy, confirmed.Value.Target);
+        Assert.AreSame(enemy, confirmed.Value.EnemyTarget);
+        Assert.IsNull(confirmed.Value.AllyTarget);
     }
 
-    // SingleAlly指定で有効な対象indexを渡すとOnSelectionConfirmedがAbility+Target付きで発火する
+    // All指定でも有効なアビリティ/敵ターゲットindexを渡すと、その場でOnSelectionConfirmedが発火する(AllyTargetはnull)
     [Test]
-    public void Confirm_SingleAlly_WithValidTarget_FiresOnSelectionConfirmed()
-    {
-        var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
-        var actor = CreateCharacter("actor", CharacterTeam.Player);
-        var ally = CreateCharacter("ally", CharacterTeam.Player);
-        actor.Abilities = new List<AbilityDataAsset> { singleAlly };
-        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, ally });
-
-        BattleAbilitySelection? confirmed = null;
-        using var subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(s => confirmed = s);
-
-        _battleMenuManager.Confirm(0, 1);
-
-        Assert.IsTrue(confirmed.HasValue);
-        Assert.AreSame(singleAlly, confirmed.Value.Ability);
-        Assert.AreSame(ally, confirmed.Value.Target);
-    }
-
-    // All指定でも有効な対象indexを渡すとOnSelectionConfirmedがAbility+Target付きで発火する(対象範囲によらず単体ターゲットを持つ)
-    [Test]
-    public void Confirm_All_WithValidTarget_FiresOnSelectionConfirmed()
+    public void Confirm_All_WithValidTarget_FiresImmediately()
     {
         var all = CreateAbility(AbilityTarget.All);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
@@ -189,49 +118,58 @@ public class BattleMenuManager_Test
 
         Assert.IsTrue(confirmed.HasValue);
         Assert.AreSame(all, confirmed.Value.Ability);
-        Assert.AreSame(enemy, confirmed.Value.Target);
+        Assert.AreSame(enemy, confirmed.Value.EnemyTarget);
+        Assert.IsNull(confirmed.Value.AllyTarget);
     }
 
-    // AllAlly指定の場合、targetIndexが無効(範囲外)でもOnSelectionConfirmedがTarget=nullで発火する(対象不要なアビリティなので対象index自体を見ない)
+    // AllAlly指定でも有効なアビリティ/敵ターゲットindexを渡すと、その場でOnSelectionConfirmedが発火する(味方選択は不要、AllyTargetはnull)
     [Test]
-    public void Confirm_AllAlly_FiresWithNullTarget_EvenWhenTargetIndexIsInvalid()
+    public void Confirm_AllAlly_WithValidTarget_FiresImmediately()
     {
         var allAlly = CreateAbility(AbilityTarget.AllAlly);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
         actor.Abilities = new List<AbilityDataAsset> { allAlly };
-        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor });
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, enemy });
 
         BattleAbilitySelection? confirmed = null;
         using var subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(s => confirmed = s);
 
-        _battleMenuManager.Confirm(0, 99);
+        _battleMenuManager.Confirm(0, 0);
 
         Assert.IsTrue(confirmed.HasValue);
         Assert.AreSame(allAlly, confirmed.Value.Ability);
-        Assert.IsNull(confirmed.Value.Target);
+        Assert.AreSame(enemy, confirmed.Value.EnemyTarget);
+        Assert.IsNull(confirmed.Value.AllyTarget);
     }
 
-    // All指定でも、targetIndexが対象候補に存在しない(範囲外)場合はOnSelectionConfirmedが発火しない
+    // SingleAlly指定の場合、Confirmでは即座に確定せず、味方選択(State B)へ遷移する
     [Test]
-    public void Confirm_All_InvalidTargetIndex_DoesNotFireOnSelectionConfirmed()
+    public void Confirm_SingleAlly_WithValidTarget_EntersAllySelectState_WithoutFiring()
     {
-        var all = CreateAbility(AbilityTarget.All);
+        var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var ally = CreateCharacter("ally", CharacterTeam.Player);
         var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
-        actor.Abilities = new List<AbilityDataAsset> { all };
-        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, enemy });
+        actor.Abilities = new List<AbilityDataAsset> { singleAlly };
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, ally, enemy });
 
         bool fired = false;
         using var subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(_ => fired = true);
 
-        _battleMenuManager.Confirm(0, 99);
+        _battleMenuManager.Confirm(0, 0);
 
-        Assert.IsFalse(fired);
+        Assert.IsFalse(fired, "SingleAllyは味方選択が完了するまで確定してはいけない");
+        Assert.IsTrue(_battleMenuManager.IsSelectingAlly.CurrentValue);
+        var allyTargets = _battleMenuManager.AllyTargetSelectElements.CurrentValue.Select(e => e.Target).ToList();
+        Assert.AreEqual(2, allyTargets.Count, "生存している味方(actor自身とally)2件が対象候補になるべき");
+        CollectionAssert.Contains(allyTargets, actor);
+        CollectionAssert.Contains(allyTargets, ally);
     }
 
-    // abilityIndexが無効(範囲外)な場合はOnSelectionConfirmedが発火しない
+    // abilityIndexが無効(範囲外)な場合、Confirmは何もしない
     [Test]
-    public void Confirm_InvalidAbilityIndex_DoesNotFireOnSelectionConfirmed()
+    public void Confirm_InvalidAbilityIndex_DoesNothing()
     {
         var single = CreateAbility(AbilityTarget.Single);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
@@ -247,14 +185,9 @@ public class BattleMenuManager_Test
         Assert.IsFalse(fired);
     }
 
-    // Confirmは対象必須なアビリティ(Single/SingleAlly/All。AllAllyのみ対象不要)であれば同じガード
-    // (候補リストにtargetIndexが存在するか)を通るため、それぞれについて
-    // 「対象候補に存在しないindexを渡すと発火しない」ことを個別に検証する。
-    // (対象範囲ごとの分岐にいずれかだけガードが抜けるリグレッションが将来起きても検出できるようにするため)
-
-    // Single指定で対象indexが候補リストに存在しない(範囲外)場合はOnSelectionConfirmedが発火しない
+    // enemyTargetIndexが候補リストに存在しない(範囲外)場合、Confirmは何もしない
     [Test]
-    public void Confirm_Single_InvalidTargetIndex_DoesNotFireOnSelectionConfirmed()
+    public void Confirm_InvalidEnemyTargetIndex_DoesNothing()
     {
         var single = CreateAbility(AbilityTarget.Single);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
@@ -270,21 +203,136 @@ public class BattleMenuManager_Test
         Assert.IsFalse(fired);
     }
 
-    // SingleAlly指定で対象indexが候補リストに存在しない(範囲外)場合はOnSelectionConfirmedが発火しない
+    // State B(味方選択中)にConfirmを呼んでも何も起きない(ConfirmAllyを使うべきところのため)
     [Test]
-    public void Confirm_SingleAlly_InvalidTargetIndex_DoesNotFireOnSelectionConfirmed()
+    public void Confirm_WhileSelectingAlly_DoesNothing()
     {
         var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
         actor.Abilities = new List<AbilityDataAsset> { singleAlly };
-        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor });
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, enemy });
+        _battleMenuManager.Confirm(0, 0);
+        Assert.IsTrue(_battleMenuManager.IsSelectingAlly.CurrentValue, "事前条件としてState Bに入っていないとこのテストの意味がないため");
 
         bool fired = false;
         using var subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(_ => fired = true);
 
-        _battleMenuManager.Confirm(0, 99);
+        _battleMenuManager.Confirm(0, 0);
 
         Assert.IsFalse(fired);
+        Assert.IsTrue(_battleMenuManager.IsSelectingAlly.CurrentValue, "State Bのままであるべき");
+    }
+
+    // State B中にConfirmAllyで有効な味方indexを渡すと、State AでPendingだったアビリティ・敵ターゲットと合わせてOnSelectionConfirmedが発火する
+    [Test]
+    public void ConfirmAlly_WithValidTarget_FiresOnSelectionConfirmed_WithPendingAbilityAndEnemyTarget()
+    {
+        var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
+        var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var ally = CreateCharacter("ally", CharacterTeam.Player);
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
+        actor.Abilities = new List<AbilityDataAsset> { singleAlly };
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, ally, enemy });
+        _battleMenuManager.Confirm(0, 0); // State Bへ遷移(pendingAbility=singleAlly, pendingEnemyTarget=enemy)
+
+        BattleAbilitySelection? confirmed = null;
+        using var subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(s => confirmed = s);
+
+        _battleMenuManager.ConfirmAlly(1); // 味方候補[actor(0), ally(1)]からallyを選択
+
+        Assert.IsTrue(confirmed.HasValue);
+        Assert.AreSame(singleAlly, confirmed.Value.Ability);
+        Assert.AreSame(enemy, confirmed.Value.EnemyTarget);
+        Assert.AreSame(ally, confirmed.Value.AllyTarget);
+    }
+
+    // ConfirmAlly成功後はState Bを抜けてState Aに戻る
+    [Test]
+    public void ConfirmAlly_OnSuccess_ExitsAllySelectState()
+    {
+        var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
+        var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
+        actor.Abilities = new List<AbilityDataAsset> { singleAlly };
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, enemy });
+        _battleMenuManager.Confirm(0, 0);
+
+        _battleMenuManager.ConfirmAlly(0);
+
+        Assert.IsFalse(_battleMenuManager.IsSelectingAlly.CurrentValue);
+    }
+
+    // allyTargetIndexが候補リストに存在しない(範囲外)場合、ConfirmAllyは何もしない(State Bのままになる)
+    [Test]
+    public void ConfirmAlly_InvalidTargetIndex_DoesNothing()
+    {
+        var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
+        var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
+        actor.Abilities = new List<AbilityDataAsset> { singleAlly };
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, enemy });
+        _battleMenuManager.Confirm(0, 0);
+
+        bool fired = false;
+        using var subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(_ => fired = true);
+
+        _battleMenuManager.ConfirmAlly(99);
+
+        Assert.IsFalse(fired);
+        Assert.IsTrue(_battleMenuManager.IsSelectingAlly.CurrentValue, "確定できなかった場合はState Bのままであるべき");
+    }
+
+    // State A(通常状態)中にConfirmAllyを呼んでも何も起きない
+    [Test]
+    public void ConfirmAlly_WhileNotSelectingAlly_DoesNothing()
+    {
+        var single = CreateAbility(AbilityTarget.Single);
+        var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
+        actor.Abilities = new List<AbilityDataAsset> { single };
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, enemy });
+
+        bool fired = false;
+        using var subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(_ => fired = true);
+
+        _battleMenuManager.ConfirmAlly(0);
+
+        Assert.IsFalse(fired);
+    }
+
+    // State B中にCancelAllySelectを呼ぶと、確定せずにState Aへ戻る
+    [Test]
+    public void CancelAllySelect_WhileSelectingAlly_ExitsAllySelectState_WithoutFiring()
+    {
+        var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
+        var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
+        actor.Abilities = new List<AbilityDataAsset> { singleAlly };
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, enemy });
+        _battleMenuManager.Confirm(0, 0);
+
+        bool fired = false;
+        using var subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(_ => fired = true);
+
+        _battleMenuManager.CancelAllySelect();
+
+        Assert.IsFalse(fired);
+        Assert.IsFalse(_battleMenuManager.IsSelectingAlly.CurrentValue);
+    }
+
+    // State A(通常状態)中にCancelAllySelectを呼んでも何も起きない
+    [Test]
+    public void CancelAllySelect_WhileNotSelectingAlly_DoesNothing()
+    {
+        var single = CreateAbility(AbilityTarget.Single);
+        var actor = CreateCharacter("actor", CharacterTeam.Player);
+        actor.Abilities = new List<AbilityDataAsset> { single };
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor });
+
+        _battleMenuManager.CancelAllySelect();
+
+        Assert.IsFalse(_battleMenuManager.IsSelectingAlly.CurrentValue);
     }
 
     AbilityDataAsset CreateAbility(AbilityTarget target)
