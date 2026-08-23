@@ -12,6 +12,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<StatusEffectManager>(Lifetime.Singleton);
         builder.Register<SpecialParameterManager>(Lifetime.Singleton);
         builder.Register<BattleInput>(Lifetime.Singleton);
+        builder.Register<BattleMenuManager>(Lifetime.Singleton);
+        builder.Register<BattleCursorSystem>(Lifetime.Singleton);
         builder.Register<BattleLoop>(Lifetime.Singleton);
 
         // --- 2. ViewModels ---
