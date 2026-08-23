@@ -159,14 +159,17 @@ public class BattleCursorSystem_Test : InputTestFixture
         CollectionAssert.DoesNotContain(targets, _enemy0, "Single->SingleAllyへ切り替わったため敵は対象から除外されているべき");
     }
 
-    // 対象不要(All)のアビリティへAbilityカーソルを移動すると対象リストが空になる
+    // All(全体攻撃)のアビリティへAbilityカーソルを移動しても、対象範囲によらず単体ターゲットが必要なため対象リストは空にならない
     [Test]
-    public void MovingAbilityCursor_ToAbilityWithNoTargets_ClearsTargetList()
+    public void MovingAbilityCursor_ToAllAbility_TargetsAliveEnemies()
     {
         PressAndRelease(_keyboard.sKey); // 0(Single) -> 1(SingleAlly)
         PressAndRelease(_keyboard.sKey); // 1(SingleAlly) -> 2(All)
 
-        Assert.AreEqual(0, _battleMenuManager.TargetSelectElements.CurrentValue.Count);
+        var targets = _battleMenuManager.TargetSelectElements.CurrentValue.Select(e => e.Target).ToList();
+        Assert.AreEqual(2, targets.Count, "Allも敵チーム(enemy0, enemy1)の2件が対象候補になるべき");
+        CollectionAssert.Contains(targets, _enemy0);
+        CollectionAssert.Contains(targets, _enemy1);
     }
 
     // Fire入力で現在のAbility/Targetカーソル位置がそのままBattleMenuManager.Confirmに渡される
