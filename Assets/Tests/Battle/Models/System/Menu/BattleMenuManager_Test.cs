@@ -119,20 +119,17 @@ public class BattleMenuManager_Test
         Assert.AreSame(aliveEnemy, targets[0].Target);
     }
 
-    // AllAlly指定(自チーム全体強化等)でも、将来の追加効果のため対象候補は生存している自チームになる(空にはならない)
+    // AllAlly指定のアビリティをハイライトすると対象選択が不要なため対象候補は空になる(「単体ターゲット」は敵専用の概念のため)
     [Test]
-    public void OnAbilityHighlighted_AllAlly_TargetsAliveAlliesOnly()
+    public void OnAbilityHighlighted_AllAlly_ClearsTargetList()
     {
         var allAlly = CreateAbility(AbilityTarget.AllAlly);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
-        var deadAlly = CreateCharacter("ally_dead", CharacterTeam.Player, isAlive: false);
         actor.Abilities = new List<AbilityDataAsset> { allAlly };
 
-        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, deadAlly });
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor });
 
-        var targets = _battleMenuManager.TargetSelectElements.CurrentValue;
-        Assert.AreEqual(1, targets.Count, "生存している味方(actor自身)は1体のみのため(死亡している味方が混ざっていると失敗する)");
-        Assert.AreSame(actor, targets[0].Target);
+        Assert.AreEqual(0, _battleMenuManager.TargetSelectElements.CurrentValue.Count);
     }
 
     // Single指定で有効な対象indexを渡すとOnSelectionConfirmedがAbility+Target付きで発火する
@@ -195,9 +192,9 @@ public class BattleMenuManager_Test
         Assert.AreSame(enemy, confirmed.Value.Target);
     }
 
-    // AllAlly指定でも有効な対象indexを渡すとOnSelectionConfirmedがAbility+Target付きで発火する(対象範囲によらず単体ターゲットを持つ)
+    // AllAlly指定の場合、targetIndexが無効(範囲外)でもOnSelectionConfirmedがTarget=nullで発火する(対象不要なアビリティなので対象index自体を見ない)
     [Test]
-    public void Confirm_AllAlly_WithValidTarget_FiresOnSelectionConfirmed()
+    public void Confirm_AllAlly_FiresWithNullTarget_EvenWhenTargetIndexIsInvalid()
     {
         var allAlly = CreateAbility(AbilityTarget.AllAlly);
         var actor = CreateCharacter("actor", CharacterTeam.Player);
@@ -207,11 +204,11 @@ public class BattleMenuManager_Test
         BattleAbilitySelection? confirmed = null;
         using var subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(s => confirmed = s);
 
-        _battleMenuManager.Confirm(0, 0);
+        _battleMenuManager.Confirm(0, 99);
 
         Assert.IsTrue(confirmed.HasValue);
         Assert.AreSame(allAlly, confirmed.Value.Ability);
-        Assert.AreSame(actor, confirmed.Value.Target);
+        Assert.IsNull(confirmed.Value.Target);
     }
 
     // All指定でも、targetIndexが対象候補に存在しない(範囲外)場合はOnSelectionConfirmedが発火しない
@@ -250,9 +247,10 @@ public class BattleMenuManager_Test
         Assert.IsFalse(fired);
     }
 
-    // Confirmは対象範囲(Single/SingleAlly/All/AllAlly)を問わず同じガード(候補リストにtargetIndexが存在するか)を通るため、
-    // Single/SingleAlly/Allそれぞれについて「対象候補に存在しないindexを渡すと発火しない」ことを個別に検証する。
-    // (対象範囲ごとの分岐が将来復活した際に、いずれかの分岐だけガードが抜けるリグレッションを検出するため)
+    // Confirmは対象必須なアビリティ(Single/SingleAlly/All。AllAllyのみ対象不要)であれば同じガード
+    // (候補リストにtargetIndexが存在するか)を通るため、それぞれについて
+    // 「対象候補に存在しないindexを渡すと発火しない」ことを個別に検証する。
+    // (対象範囲ごとの分岐にいずれかだけガードが抜けるリグレッションが将来起きても検出できるようにするため)
 
     // Single指定で対象indexが候補リストに存在しない(範囲外)場合はOnSelectionConfirmedが発火しない
     [Test]

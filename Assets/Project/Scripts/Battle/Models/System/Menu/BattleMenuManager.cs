@@ -33,16 +33,17 @@ public class BattleMenuManager
     }
 
     // アビリティカーソルが移動するたびにBattleCursorSystemから呼ばれ、対象候補を作り直す。
-    // 攻撃範囲(All/AllAlly)に関わらず、将来の「吹き飛ばし」等の追加効果のために単体ターゲットを必ず持たせる。
+    // 「単体ターゲット」は敵専用の概念(将来の「敵を吹き飛ばす」追加効果向け)のため、
+    // 敵を攻撃するアビリティ(Single/All)は常に単体の敵ターゲットを持つ。AllAllyは対象不要のまま。
     public void OnAbilityHighlighted(int abilityIndex)
     {
         var ability = _abilitySelectElements.CurrentValue.FirstOrDefault(e => e.Index == abilityIndex)?.Ability;
 
         IEnumerable<CharacterStatus> candidates = ability?.Target switch
         {
-            AbilityTarget.SingleAlly or AbilityTarget.AllAlly => _characters.Where(c => c.Team == _actor.Team && c.IsAlive),
+            AbilityTarget.SingleAlly => _characters.Where(c => c.Team == _actor.Team && c.IsAlive),
             AbilityTarget.Single or AbilityTarget.All => _characters.Where(c => c.Team != _actor.Team && c.IsAlive),
-            _ => Enumerable.Empty<CharacterStatus>(),
+            _ => Enumerable.Empty<CharacterStatus>(), // AllAlly、またはability自体が未確定
         };
 
         _targetSelectElements.Value = candidates
@@ -50,14 +51,18 @@ public class BattleMenuManager
             .ToList();
     }
 
-    // Fire時、その瞬間の両カーソル位置を渡して確定する。対象が候補リストに存在しなければ何もしない。
+    // Fire時、その瞬間の両カーソル位置を渡して確定する。対象必須のアビリティ(AllAlly以外)で対象が未確定なら何もしない。
     public void Confirm(int abilityIndex, int targetIndex)
     {
         var ability = _abilitySelectElements.CurrentValue.FirstOrDefault(e => e.Index == abilityIndex)?.Ability;
         if (ability == null) return;
 
-        var target = _targetSelectElements.CurrentValue.FirstOrDefault(e => e.Index == targetIndex)?.Target;
-        if (target == null) return;
+        CharacterStatus target = null;
+        if (ability.Target != AbilityTarget.AllAlly)
+        {
+            target = _targetSelectElements.CurrentValue.FirstOrDefault(e => e.Index == targetIndex)?.Target;
+            if (target == null) return;
+        }
 
         _onSelectionConfirmed.OnNext(new BattleAbilitySelection(ability, target));
     }
@@ -72,5 +77,5 @@ public readonly struct BattleAbilitySelection
     }
 
     public AbilityDataAsset Ability { get; }
-    public CharacterStatus Target { get; }
+    public CharacterStatus Target { get; } // AllAllyの場合はnull
 }
