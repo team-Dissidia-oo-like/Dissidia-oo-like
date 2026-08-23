@@ -3,18 +3,31 @@ using System.Linq;
 using R3;
 
 // 手番キャラのアビリティ選択・対象選択の状態を管理する。
-// アビリティ選択と対象選択は同一画面上の2つのカーソル(BattleCursorSystem)で同時に行うため、
-// Edit側のような画面遷移(MenuType切り替え・Backスタック)は持たない。
+//
+// 「単体の敵ターゲット」はアビリティの種類によらず常に必要(将来の「敵を吹き飛ばす」等の追加効果向け)なため、
+// アビリティ選択と敵ターゲット選択は同一画面上の2つのカーソル(BattleCursorSystem)で同時に行う(State A)。
+// ただしSingleAllyだけは「どの味方を対象にするか」の選択が別途必要なため、
+// State AでFire(確定)した後、SingleAllyの場合のみ味方選択(State B)に遷移する1段階だけの画面遷移を持つ。
 public class BattleMenuManager
 {
     CharacterStatus _actor;
     IReadOnlyList<CharacterStatus> _characters;
 
+    AbilityDataAsset _pendingAbility;
+    CharacterStatus _pendingEnemyTarget;
+
     readonly ReactiveProperty<List<AbilitySelectElement>> _abilitySelectElements = new(new List<AbilitySelectElement>());
     public ReadOnlyReactiveProperty<List<AbilitySelectElement>> AbilitySelectElements => _abilitySelectElements;
 
-    readonly ReactiveProperty<List<TargetSelectElement>> _targetSelectElements = new(new List<TargetSelectElement>());
-    public ReadOnlyReactiveProperty<List<TargetSelectElement>> TargetSelectElements => _targetSelectElements;
+    readonly ReactiveProperty<List<TargetSelectElement>> _enemyTargetSelectElements = new(new List<TargetSelectElement>());
+    public ReadOnlyReactiveProperty<List<TargetSelectElement>> EnemyTargetSelectElements => _enemyTargetSelectElements;
+
+    readonly ReactiveProperty<List<TargetSelectElement>> _allyTargetSelectElements = new(new List<TargetSelectElement>());
+    public ReadOnlyReactiveProperty<List<TargetSelectElement>> AllyTargetSelectElements => _allyTargetSelectElements;
+
+    // true = State B(味方選択中)。falseの間はState A(アビリティ+敵ターゲット選択中)
+    readonly ReactiveProperty<bool> _isSelectingAlly = new(false);
+    public ReadOnlyReactiveProperty<bool> IsSelectingAlly => _isSelectingAlly;
 
     readonly Subject<BattleAbilitySelection> _onSelectionConfirmed = new();
     public Observable<BattleAbilitySelection> OnSelectionConfirmed => _onSelectionConfirmed;
@@ -24,58 +37,75 @@ public class BattleMenuManager
     {
         _actor = actor;
         _characters = characters;
+        _isSelectingAlly.Value = false;
 
         _abilitySelectElements.Value = actor.Abilities
             .Select((ability, index) => new AbilitySelectElement(ability, index))
             .ToList();
 
-        OnAbilityHighlighted(0);
-    }
-
-    // アビリティカーソルが移動するたびにBattleCursorSystemから呼ばれ、対象候補を作り直す。
-    // 「単体ターゲット」は敵専用の概念(将来の「敵を吹き飛ばす」追加効果向け)のため、
-    // 敵を攻撃するアビリティ(Single/All)は常に単体の敵ターゲットを持つ。AllAllyは対象不要のまま。
-    public void OnAbilityHighlighted(int abilityIndex)
-    {
-        var ability = _abilitySelectElements.CurrentValue.FirstOrDefault(e => e.Index == abilityIndex)?.Ability;
-
-        IEnumerable<CharacterStatus> candidates = ability?.Target switch
-        {
-            AbilityTarget.SingleAlly => _characters.Where(c => c.Team == _actor.Team && c.IsAlive),
-            AbilityTarget.Single or AbilityTarget.All => _characters.Where(c => c.Team != _actor.Team && c.IsAlive),
-            _ => Enumerable.Empty<CharacterStatus>(), // AllAlly、またはability自体が未確定
-        };
-
-        _targetSelectElements.Value = candidates
+        _enemyTargetSelectElements.Value = _characters
+            .Where(c => c.Team != _actor.Team && c.IsAlive)
             .Select((target, index) => new TargetSelectElement(target, index))
             .ToList();
     }
 
-    // Fire時、その瞬間の両カーソル位置を渡して確定する。対象必須のアビリティ(AllAlly以外)で対象が未確定なら何もしない。
-    public void Confirm(int abilityIndex, int targetIndex)
+    // State AでFire時、その瞬間の両カーソル位置を渡して確定を試みる。
+    // SingleAllyならState B(味方選択)へ遷移し、それ以外は候補が揃っていればその場で選択を確定する。
+    public void Confirm(int abilityIndex, int enemyTargetIndex)
     {
+        if (_isSelectingAlly.Value) return;
+
         var ability = _abilitySelectElements.CurrentValue.FirstOrDefault(e => e.Index == abilityIndex)?.Ability;
         if (ability == null) return;
 
-        CharacterStatus target = null;
-        if (ability.Target != AbilityTarget.AllAlly)
+        var enemyTarget = _enemyTargetSelectElements.CurrentValue.FirstOrDefault(e => e.Index == enemyTargetIndex)?.Target;
+        if (enemyTarget == null) return;
+
+        if (ability.Target == AbilityTarget.SingleAlly)
         {
-            target = _targetSelectElements.CurrentValue.FirstOrDefault(e => e.Index == targetIndex)?.Target;
-            if (target == null) return;
+            _pendingAbility = ability;
+            _pendingEnemyTarget = enemyTarget;
+            _allyTargetSelectElements.Value = _characters
+                .Where(c => c.Team == _actor.Team && c.IsAlive)
+                .Select((target, index) => new TargetSelectElement(target, index))
+                .ToList();
+            _isSelectingAlly.Value = true;
+            return;
         }
 
-        _onSelectionConfirmed.OnNext(new BattleAbilitySelection(ability, target));
+        _onSelectionConfirmed.OnNext(new BattleAbilitySelection(ability, enemyTarget, null));
+    }
+
+    // State BでFire時、味方ターゲットカーソル位置を渡して選択を確定する
+    public void ConfirmAlly(int allyTargetIndex)
+    {
+        if (!_isSelectingAlly.Value) return;
+
+        var allyTarget = _allyTargetSelectElements.CurrentValue.FirstOrDefault(e => e.Index == allyTargetIndex)?.Target;
+        if (allyTarget == null) return;
+
+        _onSelectionConfirmed.OnNext(new BattleAbilitySelection(_pendingAbility, _pendingEnemyTarget, allyTarget));
+        _isSelectingAlly.Value = false;
+    }
+
+    // State BでCancel時、味方選択をやめてState Aに戻る
+    public void CancelAllySelect()
+    {
+        if (!_isSelectingAlly.Value) return;
+        _isSelectingAlly.Value = false;
     }
 }
 
 public readonly struct BattleAbilitySelection
 {
-    public BattleAbilitySelection(AbilityDataAsset ability, CharacterStatus target)
+    public BattleAbilitySelection(AbilityDataAsset ability, CharacterStatus enemyTarget, CharacterStatus allyTarget)
     {
         Ability = ability;
-        Target = target;
+        EnemyTarget = enemyTarget;
+        AllyTarget = allyTarget;
     }
 
     public AbilityDataAsset Ability { get; }
-    public CharacterStatus Target { get; } // AllAllyの場合はnull
+    public CharacterStatus EnemyTarget { get; }
+    public CharacterStatus AllyTarget { get; } // SingleAlly以外はnull
 }

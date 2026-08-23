@@ -2,9 +2,12 @@ using System;
 using System.Collections.Generic;
 using R3;
 
-// アビリティカーソル・対象カーソルの2つを同時に保持する。
+// State A(アビリティ+敵ターゲット選択中、通常はこちら): アビリティカーソル・敵ターゲットカーソルの2つを同時に保持する。
 // Left/Rightでどちらを操作するか(Focus)を切り替え、Up/DownはFocus中のリストのカーソルを動かす。
-// Fireは両カーソルの現在地をまとめてBattleMenuManager.Confirmに渡す。
+// Fireは両カーソルの現在地をまとめてBattleMenuManager.Confirmに渡す(SingleAllyの場合はState Bへ遷移する)。
+//
+// State B(味方ターゲット選択中、SingleAlly確定後のみ発生): 味方ターゲットカーソルのみが有効になる。
+// Up/Downでカーソル移動、Fireで確定(ConfirmAlly)、CancelでState Aに戻る(CancelAllySelect)。
 public class BattleCursorSystem
 {
     public BattleCursorSystem(BattleInput battleInput, BattleMenuManager battleMenuManager)
@@ -16,14 +19,25 @@ public class BattleCursorSystem
             _abilityMaxIndex = elements.Count - 1;
             _abilityCursorIndex.Value = 0;
         });
-        battleMenuManager.TargetSelectElements.Subscribe(elements =>
+        battleMenuManager.EnemyTargetSelectElements.Subscribe(elements =>
         {
-            _targetMaxIndex = elements.Count - 1;
-            _targetCursorIndex.Value = 0;
+            _enemyTargetMaxIndex = elements.Count - 1;
+            _enemyTargetCursorIndex.Value = 0;
+        });
+        battleMenuManager.AllyTargetSelectElements.Subscribe(elements =>
+        {
+            _allyTargetMaxIndex = elements.Count - 1;
+            _allyTargetCursorIndex.Value = 0;
+        });
+        // State Bから戻った際、Focusを毎回Abilityから始める
+        battleMenuManager.IsSelectingAlly.Subscribe(isSelectingAlly =>
+        {
+            if (!isSelectingAlly) _focus.Value = BattleMenuFocus.Ability;
         });
 
         battleInput.MoveValue.Subscribe(OnMove);
-        battleInput.OnFireEvent.Subscribe(_ => battleMenuManager.Confirm(_abilityCursorIndex.Value, _targetCursorIndex.Value));
+        battleInput.OnFireEvent.Subscribe(_ => OnFire());
+        battleInput.OnCancelEvent.Subscribe(_ => battleMenuManager.CancelAllySelect());
     }
 
     readonly BattleMenuManager _battleMenuManager;
@@ -34,44 +48,65 @@ public class BattleCursorSystem
     readonly ReactiveProperty<int> _abilityCursorIndex = new(0);
     public ReadOnlyReactiveProperty<int> AbilityCursorIndex => _abilityCursorIndex;
 
-    readonly ReactiveProperty<int> _targetCursorIndex = new(0);
-    public ReadOnlyReactiveProperty<int> TargetCursorIndex => _targetCursorIndex;
+    readonly ReactiveProperty<int> _enemyTargetCursorIndex = new(0);
+    public ReadOnlyReactiveProperty<int> EnemyTargetCursorIndex => _enemyTargetCursorIndex;
+
+    readonly ReactiveProperty<int> _allyTargetCursorIndex = new(0);
+    public ReadOnlyReactiveProperty<int> AllyTargetCursorIndex => _allyTargetCursorIndex;
 
     int _abilityMaxIndex = -1;
-    int _targetMaxIndex = -1;
+    int _enemyTargetMaxIndex = -1;
+    int _allyTargetMaxIndex = -1;
 
     void OnMove(Dictionary<Vector, bool> moveVector)
     {
-        if (moveVector[Vector.Left] || moveVector[Vector.Right])
+        int i = 0;
+        if (moveVector[Vector.Up]) i = -1;
+        else if (moveVector[Vector.Down]) i = 1;
+
+        if (_battleMenuManager.IsSelectingAlly.CurrentValue)
         {
-            _focus.Value = _focus.Value == BattleMenuFocus.Ability ? BattleMenuFocus.Target : BattleMenuFocus.Ability;
+            if (i == 0) return;
+            _allyTargetCursorIndex.Value = Clamp(_allyTargetCursorIndex.Value, i, _allyTargetMaxIndex);
             return;
         }
 
-        int i = 0;
-        if (moveVector[Vector.Up]) i--;
-        else if (moveVector[Vector.Down]) i++;
-        else return;
+        if (moveVector[Vector.Left] || moveVector[Vector.Right])
+        {
+            _focus.Value = _focus.Value == BattleMenuFocus.Ability ? BattleMenuFocus.EnemyTarget : BattleMenuFocus.Ability;
+            return;
+        }
+
+        if (i == 0) return;
 
         if (_focus.Value == BattleMenuFocus.Ability)
         {
-            if (_abilityMaxIndex < 0) return;
-            var newIndex = Math.Clamp(_abilityCursorIndex.Value + i, 0, _abilityMaxIndex);
-            if (newIndex == _abilityCursorIndex.Value) return;
-
-            _abilityCursorIndex.Value = newIndex;
-            _battleMenuManager.OnAbilityHighlighted(newIndex);
+            _abilityCursorIndex.Value = Clamp(_abilityCursorIndex.Value, i, _abilityMaxIndex);
         }
         else
         {
-            if (_targetMaxIndex < 0) return;
-            _targetCursorIndex.Value = Math.Clamp(_targetCursorIndex.Value + i, 0, _targetMaxIndex);
+            _enemyTargetCursorIndex.Value = Clamp(_enemyTargetCursorIndex.Value, i, _enemyTargetMaxIndex);
         }
     }
+
+    void OnFire()
+    {
+        if (_battleMenuManager.IsSelectingAlly.CurrentValue)
+        {
+            _battleMenuManager.ConfirmAlly(_allyTargetCursorIndex.Value);
+        }
+        else
+        {
+            _battleMenuManager.Confirm(_abilityCursorIndex.Value, _enemyTargetCursorIndex.Value);
+        }
+    }
+
+    static int Clamp(int current, int delta, int maxIndex) =>
+        maxIndex < 0 ? current : Math.Clamp(current + delta, 0, maxIndex);
 }
 
 public enum BattleMenuFocus
 {
     Ability,
-    Target,
+    EnemyTarget,
 }
