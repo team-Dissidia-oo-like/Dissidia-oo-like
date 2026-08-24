@@ -3,7 +3,7 @@ using UnityEngine;
 using R3;
 using VContainer;
 
-// アビリティリスト・敵ターゲットリストを、BattleMenu_ViewModelの値に合わせて差分更新(Instantiate/Destroy)する。
+// アビリティリスト・敵ターゲットリストを、BattleMenu_ViewModelの値に合わせて数を同期(Instantiate/Destroy)する。
 // 選択状態(SetSelected)はEdit側と同様、ParentViewが一元管理する。
 // 味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
 public class BattleMenu_ParentView : MonoBehaviour
@@ -17,8 +17,8 @@ public class BattleMenu_ParentView : MonoBehaviour
 
     BattleMenu_ViewModel _viewModel;
 
-    readonly Dictionary<int, AbilitySelect_ChildView> _abilityInstances = new();
-    readonly Dictionary<int, Target_ChildView> _enemyTargetInstances = new();
+    readonly List<AbilitySelect_ChildView> _abilityInstances = new();
+    readonly List<Target_ChildView> _enemyTargetInstances = new();
 
     [Inject]
     public void Construct(BattleMenu_ViewModel viewModel)
@@ -39,58 +39,56 @@ public class BattleMenu_ParentView : MonoBehaviour
         bool isAbilityFocused = _viewModel.Focus.CurrentValue == BattleMenuFocus.Ability;
 
         int abilityIndex = _viewModel.AbilityCursorIndex.CurrentValue;
-        foreach (var pair in _abilityInstances)
+        for (int i = 0; i < _abilityInstances.Count; i++)
         {
-            pair.Value.SetSelected(isAbilityFocused && pair.Key == abilityIndex);
+            _abilityInstances[i].SetSelected(isAbilityFocused && i == abilityIndex);
         }
 
         int enemyTargetIndex = _viewModel.EnemyTargetCursorIndex.CurrentValue;
-        foreach (var pair in _enemyTargetInstances)
+        for (int i = 0; i < _enemyTargetInstances.Count; i++)
         {
-            pair.Value.SetSelected(!isAbilityFocused && pair.Key == enemyTargetIndex);
+            _enemyTargetInstances[i].SetSelected(!isAbilityFocused && i == enemyTargetIndex);
         }
     }
 
     void UpdateAbilityElements(List<AbilitySelectElement> elements)
     {
-        var livingIndexes = new HashSet<int>();
+        SyncInstanceCount(_abilityInstances, elements.Count, _abilityElementPrefab, _abilityListRoot, _abilityPositions);
 
-        foreach (var element in elements)
+        for (int i = 0; i < elements.Count; i++)
         {
-            livingIndexes.Add(element.Index);
-
-            if (!_abilityInstances.TryGetValue(element.Index, out var childView))
-            {
-                childView = CreateChildView<AbilitySelect_ChildView>(_abilityElementPrefab, _abilityListRoot, _abilityPositions, element.Index);
-                _abilityInstances[element.Index] = childView;
-            }
-
-            childView.Setup(element);
+            _abilityInstances[i].Setup(elements[i]);
         }
 
-        RemoveMissing(_abilityInstances, livingIndexes);
         UpdateSelection();
     }
 
     void UpdateEnemyTargetElements(List<TargetSelectElement> elements)
     {
-        var livingIndexes = new HashSet<int>();
+        SyncInstanceCount(_enemyTargetInstances, elements.Count, _targetElementPrefab, _enemyTargetListRoot, _enemyTargetPositions);
 
-        foreach (var element in elements)
+        for (int i = 0; i < elements.Count; i++)
         {
-            livingIndexes.Add(element.Index);
-
-            if (!_enemyTargetInstances.TryGetValue(element.Index, out var childView))
-            {
-                childView = CreateChildView<Target_ChildView>(_targetElementPrefab, _enemyTargetListRoot, _enemyTargetPositions, element.Index);
-                _enemyTargetInstances[element.Index] = childView;
-            }
-
-            childView.Setup(element);
+            _enemyTargetInstances[i].Setup(elements[i]);
         }
 
-        RemoveMissing(_enemyTargetInstances, livingIndexes);
         UpdateSelection();
+    }
+
+    // 要素のIndexは常に0始まりの連番のため、Dictionaryは使わずListの過不足をInstantiate/Destroyで足し引きするだけで同期できる
+    void SyncInstanceCount<T>(List<T> instances, int targetCount, GameObject prefab, Transform root, List<Vector2> positions) where T : Component
+    {
+        while (instances.Count > targetCount)
+        {
+            int lastIndex = instances.Count - 1;
+            if (instances[lastIndex] != null) Destroy(instances[lastIndex].gameObject);
+            instances.RemoveAt(lastIndex);
+        }
+
+        while (instances.Count < targetCount)
+        {
+            instances.Add(CreateChildView<T>(prefab, root, positions, instances.Count));
+        }
     }
 
     T CreateChildView<T>(GameObject prefab, Transform root, List<Vector2> positions, int index) where T : Component
@@ -105,20 +103,5 @@ public class BattleMenu_ParentView : MonoBehaviour
         if (childView == null) Debug.LogError($"{prefab.name} に{typeof(T).Name}がアタッチされていません");
 
         return childView;
-    }
-
-    static void RemoveMissing<T>(Dictionary<int, T> instances, HashSet<int> livingIndexes) where T : Component
-    {
-        var missingIndexes = new List<int>();
-        foreach (var index in instances.Keys)
-        {
-            if (!livingIndexes.Contains(index)) missingIndexes.Add(index);
-        }
-
-        foreach (var index in missingIndexes)
-        {
-            if (instances[index] != null) Destroy(instances[index].gameObject);
-            instances.Remove(index);
-        }
     }
 }
