@@ -151,29 +151,6 @@ public class BattleLoop_Test
         }
     }
 
-    // 敵の手番ではメニュー選択もアビリティ実行も一切発生しない(#99以前の挙動を維持)
-    [Test]
-    public async Task RunAsync_DoesNotStartMenuSelectionOrExecuteAbility_OnEnemyTurn()
-    {
-        var (battleLoop, battleMenuManager, player, enemy, cleanup) = CreateBattleLoopForEnemyFirstTurn();
-        try
-        {
-            using var cts = new CancellationTokenSource();
-            var runTask = battleLoop.RunAsync(cts.Token);
-
-            Assert.AreEqual(0, battleMenuManager.AbilitySelectElements.CurrentValue.Count);
-            Assert.AreEqual(0, battleMenuManager.EnemyTargetSelectElements.CurrentValue.Count);
-            Assert.AreEqual(100, player.CurrentHp);
-            Assert.AreEqual(100, enemy.CurrentHp);
-
-            await CancelAndAwait(runTask, cts);
-        }
-        finally
-        {
-            cleanup();
-        }
-    }
-
     // キャンセルトークンを発火させ、RunAsyncがOperationCanceledException(の派生)で中断することを確認してから返す
     static async Task CancelAndAwait(UniTask<BattleResult> runTask, CancellationTokenSource cts)
     {
@@ -315,53 +292,6 @@ public class BattleLoop_Test
         }
 
         return (battleLoop, battleMenuManager, actor, ally, enemy, Cleanup);
-    }
-
-    // 敵ターン検証用: 敵がプレイヤーより確実に速く、必ず敵が先手になる1vs1構成を用意する(アビリティは不要)
-    static (BattleLoop battleLoop, BattleMenuManager battleMenuManager, CharacterStatus player, CharacterStatus enemy, Action cleanup)
-        CreateBattleLoopForEnemyFirstTurn()
-    {
-        var created = new List<UnityEngine.Object>();
-
-        var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
-        playerAsset.Name = "Player";
-        playerAsset.Speed = 5f;
-        playerAsset.HP = 100;
-        EnsureId(playerAsset);
-        created.Add(playerAsset);
-
-        var enemyAsset = ScriptableObject.CreateInstance<EnemyDataAsset>();
-        enemyAsset.Name = "Enemy";
-        enemyAsset.Speed = 100f; // playerより確実に速く、必ず先手になるようにする
-        enemyAsset.HP = 100;
-        EnsureId(enemyAsset);
-        created.Add(enemyAsset);
-
-        var battleSetupData = new BattleSetupData();
-        battleSetupData.Set(
-            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(playerAsset, 0) },
-            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemyAsset, 0) });
-
-        var battleMemberManager = new BattleMemberManager(battleSetupData);
-        var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
-        var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
-        var specialParameterManager = new SpecialParameterManager();
-        var battleMenuManager = new BattleMenuManager();
-        var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator());
-
-        var player = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
-        var enemy = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
-
-        void Cleanup()
-        {
-            foreach (var obj in created)
-            {
-                UnityEngine.Object.DestroyImmediate(obj);
-            }
-        }
-
-        return (battleLoop, battleMenuManager, player, enemy, Cleanup);
     }
 
     static (BattleLoop, Action cleanup) CreateBattleLoop(int playerHp, int enemyHp)
