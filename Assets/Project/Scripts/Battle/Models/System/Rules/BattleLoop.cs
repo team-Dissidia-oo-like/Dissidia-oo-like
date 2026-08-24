@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using R3;
 
 public enum BattleResult
 {
@@ -10,17 +12,32 @@ public enum BattleResult
 }
 
 // TurnManagerを実際に周回させ、いずれかの陣営が全滅するまでターンを進行させる。
-// バフ・デバフの発動やアビリティ実行はまだ無く、ターン進行の骨組みのみを担う。
+// プレイヤーの手番ではBattleMenuManagerにアビリティ選択を開始させ、選択完了を待ってAbilityExecutorを実行する。
+// 敵の手番は現状維持(敵AIは別チケットに委譲、何も実行しない)。
 public class BattleLoop
 {
-    public BattleLoop(TurnManager turnManager, BattleMemberManager battleMemberManager)
+    public BattleLoop(
+        TurnManager turnManager,
+        BattleMemberManager battleMemberManager,
+        BattleMenuManager battleMenuManager,
+        StatusEffectManager statusEffectManager,
+        SpecialParameterManager specialParameterManager,
+        TurnOrderCalculator turnOrderCalculator)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
+        _battleMenuManager = battleMenuManager;
+        _statusEffectManager = statusEffectManager;
+        _specialParameterManager = specialParameterManager;
+        _turnOrderCalculator = turnOrderCalculator;
     }
 
     readonly TurnManager _turnManager;
     readonly IReadOnlyList<CharacterStatus> _characters;
+    readonly BattleMenuManager _battleMenuManager;
+    readonly StatusEffectManager _statusEffectManager;
+    readonly SpecialParameterManager _specialParameterManager;
+    readonly TurnOrderCalculator _turnOrderCalculator;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
     {
@@ -32,10 +49,50 @@ public class BattleLoop
             }
 
             var actor = _turnManager.AdvanceTurn();
+
+            if (actor.Team == CharacterTeam.Player)
+            {
+                await ExecutePlayerTurnAsync(actor, cancellation);
+            }
+
             _turnManager.EndTurn(actor);
 
             await UniTask.Yield(cancellation);
         }
+    }
+
+    async UniTask ExecutePlayerTurnAsync(CharacterStatus actor, CancellationToken cancellation)
+    {
+        _battleMenuManager.StartSelection(actor, _characters);
+        var selection = await WaitForSelectionAsync(cancellation);
+
+        // SingleAllyのみAllyTargetを、それ以外(Single/All/AllAlly)は常設のEnemyTargetを使う
+        var selectedTarget = selection.Ability.Target == AbilityTarget.SingleAlly
+            ? selection.AllyTarget
+            : selection.EnemyTarget;
+
+        AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, selectedTarget);
+    }
+
+    // BattleMenuManager.OnSelectionConfirmedの次の1回の発火をUniTaskとして待つ
+    UniTask<BattleAbilitySelection> WaitForSelectionAsync(CancellationToken cancellation)
+    {
+        var tcs = new UniTaskCompletionSource<BattleAbilitySelection>();
+
+        IDisposable subscription = null;
+        subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(selection =>
+        {
+            subscription?.Dispose();
+            tcs.TrySetResult(selection);
+        });
+
+        cancellation.Register(() =>
+        {
+            subscription?.Dispose();
+            tcs.TrySetCanceled(cancellation);
+        });
+
+        return tcs.Task;
     }
 
     bool TryGetResult(out BattleResult result)
