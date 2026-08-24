@@ -80,7 +80,10 @@ public class BattleLoop_Test
 
         var battleMemberManager = new BattleMemberManager(battleSetupData);
         var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
-        var battleLoop = new BattleLoop(turnManager, battleMemberManager);
+        var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
+        var specialParameterManager = new SpecialParameterManager();
+        var battleLoop = new BattleLoop(
+            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator());
 
         void Cleanup()
         {
