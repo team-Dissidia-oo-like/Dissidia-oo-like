@@ -22,6 +22,7 @@ public class BattleMemberManager
                 AttributeResistance = player._playerData.AttributeResistance,
                 AttackTypeResistance = player._playerData.AttackTypeResistance,
                 Abilities = player._playerData.Abilities,
+                PartyIndex = player._position,
             });
         }
         foreach (var enemy in battleSetupData.Enemies)
@@ -31,6 +32,7 @@ public class BattleMemberManager
                 AttributeResistance = enemy._enemyData.AttributeResistance,
                 AttackTypeResistance = enemy._enemyData.AttackTypeResistance,
                 Abilities = enemy._enemyData.Abilities,
+                PartyIndex = enemy._position,
             });
         }
         return characters;
