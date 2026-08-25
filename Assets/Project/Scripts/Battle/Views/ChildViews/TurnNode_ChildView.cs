@@ -1,3 +1,4 @@
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -18,7 +19,6 @@ public class TurnNode_ChildView : MonoBehaviour
     [SerializeField] Image _playerIconImage;
 
     public RectTransform RectTransform => (RectTransform)transform;
-    public Image Icon => _iconImage;
 
     public void Setup(TurnNode node)
     {
@@ -27,6 +27,16 @@ public class TurnNode_ChildView : MonoBehaviour
         bool isPlayer = node.Actor.Team == CharacterTeam.Player;
         _playerIconImage.gameObject.SetActive(isPlayer);
         if (isPlayer) _playerIconImage.sprite = node.Actor.Icon;
+    }
+
+    // 表示中の全Image(プレイヤーの場合は_playerIconImageも含む)のフェードアウトをsequenceに合流させる
+    public void JoinFadeOut(Sequence sequence, float duration)
+    {
+        sequence.Join(_iconImage.DOFade(0f, duration));
+        if (_playerIconImage.gameObject.activeSelf)
+        {
+            sequence.Join(_playerIconImage.DOFade(0f, duration));
+        }
     }
 
     Sprite ResolveIcon(CharacterStatus actor)

@@ -59,15 +59,23 @@ public class Turn_ParentView : MonoBehaviour
 
     void ShiftNodes(IReadOnlyList<TurnNode> nodes)
     {
-        // 先頭(消化されたターン)は拡大+フェードで退場させてから破棄する
+        // 先頭(消化されたターン)は拡大+フェードで退場させてから破棄する。
+        // このアニメーションが完全に終わるまで、左シフト/新規ノードのスライドインは開始しない。
         var exiting = _instances[0];
         _instances.RemoveAt(0);
 
-        DOTween.Sequence()
-            .Join(exiting.RectTransform.DOScale(_exitScale, _exitDuration))
-            .Join(exiting.Icon.DOFade(0f, _exitDuration))
-            .OnComplete(() => Destroy(exiting.gameObject));
+        var exitSequence = DOTween.Sequence()
+            .Join(exiting.RectTransform.DOScale(_exitScale, _exitDuration));
+        exiting.JoinFadeOut(exitSequence, _exitDuration);
+        exitSequence.OnComplete(() =>
+        {
+            Destroy(exiting.gameObject);
+            ShiftRemainingAndSpawnNewest(nodes);
+        });
+    }
 
+    void ShiftRemainingAndSpawnNewest(IReadOnlyList<TurnNode> nodes)
+    {
         // 残りは1つ左のスロットへスライドしつつ、内容も最新のTurnNodeで更新する
         for (int i = 0; i < _instances.Count; i++)
         {
