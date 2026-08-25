@@ -141,4 +141,80 @@ public class BattleMemberManager_Test
         Object.DestroyImmediate(enemy);
         Object.DestroyImmediate(ability);
     }
+
+    // 複数プレイヤーがそれぞれ異なる非0の配置スロット(_position)を持つ場合、各CharacterStatus.PartyIndexにそのまま引き継がれる
+    [Test]
+    public void Characters_CarryOverPartyIndexFromPosition_ForPlayers()
+    {
+        var player1 = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player1.Name = "Player1";
+
+        var player2 = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player2.Name = "Player2";
+
+        var player3 = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player3.Name = "Player3";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair>
+            {
+                new PlayerDataPositionPair(player1, 2),
+                new PlayerDataPositionPair(player2, 0),
+                new PlayerDataPositionPair(player3, 1),
+            },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+
+        Assert.AreEqual(2, battleMemberManager.Characters.First(c => c.Name == "Player1").PartyIndex);
+        Assert.AreEqual(0, battleMemberManager.Characters.First(c => c.Name == "Player2").PartyIndex);
+        Assert.AreEqual(1, battleMemberManager.Characters.First(c => c.Name == "Player3").PartyIndex);
+
+        Object.DestroyImmediate(player1);
+        Object.DestroyImmediate(player2);
+        Object.DestroyImmediate(player3);
+        Object.DestroyImmediate(enemy);
+    }
+
+    // 複数の敵がそれぞれ異なる非0の配置スロット(_position)を持つ場合、各CharacterStatus.PartyIndexにそのまま引き継がれる
+    [Test]
+    public void Characters_CarryOverPartyIndexFromPosition_ForEnemies()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy1 = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy1.Name = "Enemy1";
+
+        var enemy2 = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy2.Name = "Enemy2";
+
+        var enemy3 = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy3.Name = "Enemy3";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair>
+            {
+                new EnemyDataPositionPair(enemy1, 1),
+                new EnemyDataPositionPair(enemy2, 2),
+                new EnemyDataPositionPair(enemy3, 0),
+            });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+
+        Assert.AreEqual(1, battleMemberManager.Characters.First(c => c.Name == "Enemy1").PartyIndex);
+        Assert.AreEqual(2, battleMemberManager.Characters.First(c => c.Name == "Enemy2").PartyIndex);
+        Assert.AreEqual(0, battleMemberManager.Characters.First(c => c.Name == "Enemy3").PartyIndex);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy1);
+        Object.DestroyImmediate(enemy2);
+        Object.DestroyImmediate(enemy3);
+    }
 }

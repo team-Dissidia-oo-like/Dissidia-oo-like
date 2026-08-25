@@ -33,8 +33,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleMenu_ViewModel>(Lifetime.Singleton);
 
         // --- 3. Views ---
-        // インスペクターで配置済みの Turn_View をコンテナに登録
-        builder.RegisterComponentInHierarchy<Turn_View>();
+        // インスペクターで配置済みの Turn_ParentView をコンテナに登録
+        builder.RegisterComponentInHierarchy<Turn_ParentView>();
         // インスペクターで配置済みの BattleMenu_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<BattleMenu_ParentView>();
 

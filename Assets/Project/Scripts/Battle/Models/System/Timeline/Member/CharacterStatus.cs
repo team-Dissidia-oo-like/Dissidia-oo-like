@@ -21,6 +21,9 @@ public class CharacterStatus
     public string Name { get; }
     public Sprite Icon { get; }
     public CharacterTeam Team { get; }
+
+    // Edit画面での配置スロット(0始まり)。ターン順ノードのアイコン出し分けなど、陣営内での並び順を要する表示に使う
+    public int PartyIndex { get; set; }
     public float NextTurnCount { get; set; }
     public float Speed { get; set; }
     public float Attack { get; set; }
