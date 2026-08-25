@@ -14,12 +14,19 @@ public class TurnNode_ChildView : MonoBehaviour
     [SerializeField] Sprite _enemy2Icon;
     [SerializeField] Sprite _enemy3Icon;
 
+    // プレイヤーの場合のみ、そのキャラクターのDataAsset.Iconを表示する(敵の場合は非表示)
+    [SerializeField] Image _playerIconImage;
+
     public RectTransform RectTransform => (RectTransform)transform;
     public Image Icon => _iconImage;
 
     public void Setup(TurnNode node)
     {
         _iconImage.sprite = ResolveIcon(node.Actor);
+
+        bool isPlayer = node.Actor.Team == CharacterTeam.Player;
+        _playerIconImage.gameObject.SetActive(isPlayer);
+        if (isPlayer) _playerIconImage.sprite = node.Actor.Icon;
     }
 
     Sprite ResolveIcon(CharacterStatus actor)
