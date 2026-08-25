@@ -91,6 +91,84 @@ public class BattleLoop_Test
         }
     }
 
+    // TurnManager.IsTurnDisplayReadyがfalse(ターン順ストリップの演出中)の間は、
+    // AdvanceTurn後の手番処理(プレイヤーならメニュー選択の開始)がまだ始まらないことを検証する
+    [Test]
+    public async Task RunAsync_DoesNotStartMenuSelection_WhileTurnDisplayNotReady()
+    {
+        var (battleLoop, battleMenuManager, turnManager, _, _, cleanup) =
+            CreateBattleLoopForSingleActorTurn(AbilityTarget.Single, enemyCount: 1);
+        try
+        {
+            turnManager.NotifyTurnDisplayReady(false);
+
+            using var cts = new CancellationTokenSource();
+            var runTask = battleLoop.RunAsync(cts.Token);
+
+            Assert.AreEqual(0, battleMenuManager.AbilitySelectElements.CurrentValue.Count, "表示準備ができるまでメニュー選択は開始されないはず");
+
+            await CancelAndAwait(runTask, cts);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    // IsTurnDisplayReadyがfalseの間は待機し、trueに変化した後に手番処理(メニュー選択の開始)が始まることを検証する
+    [Test]
+    public async Task RunAsync_StartsMenuSelection_AfterTurnDisplayReadyNotified()
+    {
+        var (battleLoop, battleMenuManager, turnManager, player, _, cleanup) =
+            CreateBattleLoopForSingleActorTurn(AbilityTarget.Single, enemyCount: 1);
+        try
+        {
+            turnManager.NotifyTurnDisplayReady(false);
+
+            using var cts = new CancellationTokenSource();
+            var runTask = battleLoop.RunAsync(cts.Token);
+            Assert.AreEqual(0, battleMenuManager.AbilitySelectElements.CurrentValue.Count, "事前条件として表示準備待機中はメニュー選択が開始されていないはず");
+
+            turnManager.NotifyTurnDisplayReady(true);
+
+            // IsTurnDisplayReady発火によるBattleLoop側の継続処理(StartSelectionの実行)は
+            // NotifyTurnDisplayReadyの呼び出しと同期的には走らないため、CancelAndAwaitで実行を進めてから検証する
+            await CancelAndAwait(runTask, cts);
+
+            var abilityElements = battleMenuManager.AbilitySelectElements.CurrentValue;
+            Assert.AreEqual(1, abilityElements.Count, "表示準備完了後にメニュー選択が開始されるはず");
+            Assert.AreSame(player.Abilities[0], abilityElements[0].Ability);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    // 表示準備待機中にキャンセルされた場合、待機を抜けてOperationCanceledExceptionで中断し、
+    // メニュー選択は開始されないまま終了することを検証する
+    [Test]
+    public async Task RunAsync_StopsOnCancellation_WhileWaitingForTurnDisplayReady()
+    {
+        var (battleLoop, battleMenuManager, turnManager, _, _, cleanup) =
+            CreateBattleLoopForSingleActorTurn(AbilityTarget.Single, enemyCount: 1);
+        try
+        {
+            turnManager.NotifyTurnDisplayReady(false);
+
+            using var cts = new CancellationTokenSource();
+            var runTask = battleLoop.RunAsync(cts.Token);
+
+            await CancelAndAwait(runTask, cts);
+
+            Assert.AreEqual(0, battleMenuManager.AbilitySelectElements.CurrentValue.Count, "待機中にキャンセルされた場合はメニュー選択が開始されないはず");
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
     // プレイヤーの行動選択が確定するまで(AbilityExecutor実行前)はUpcomingTurnsがリフレッシュされず、
     // Confirm後にEndTurnが呼ばれて初めてリフレッシュされることを検証する(ターン順UIが行動完了前に消化演出を始めてしまう不具合の再発防止)
     [Test]

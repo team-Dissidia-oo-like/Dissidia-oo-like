@@ -10,8 +10,14 @@ public class AbilitySelect_ChildView : MonoBehaviour
     [SerializeField] Sprite _offImage;
     [SerializeField] TMP_Text _nameText;
 
+    public RectTransform RectTransform => (RectTransform)transform;
+
+    // 非表示演出で「選択されたアビリティ」を特定するために公開する
+    public AbilityDataAsset Ability { get; private set; }
+
     public void Setup(AbilitySelectElement element)
     {
+        Ability = element.Ability;
         _nameText.text = element.Ability.Name;
     }
 

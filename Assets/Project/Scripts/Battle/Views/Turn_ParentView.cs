@@ -43,6 +43,7 @@ public class Turn_ParentView : MonoBehaviour
             return;
         }
 
+        _viewModel.NotifyTurnDisplayReady(false);
         _pendingShifts.Enqueue(nodes);
         ProcessNextIfIdle();
     }
@@ -50,7 +51,11 @@ public class Turn_ParentView : MonoBehaviour
     void ProcessNextIfIdle()
     {
         if (_isAnimating) return;
-        if (_pendingShifts.Count == 0) return;
+        if (_pendingShifts.Count == 0)
+        {
+            _viewModel.NotifyTurnDisplayReady(true);
+            return;
+        }
 
         _isAnimating = true;
         ShiftNodes(_pendingShifts.Dequeue());

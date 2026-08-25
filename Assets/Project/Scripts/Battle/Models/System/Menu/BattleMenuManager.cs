@@ -32,6 +32,22 @@ public class BattleMenuManager
     readonly Subject<BattleAbilitySelection> _onSelectionConfirmed = new();
     public Observable<BattleAbilitySelection> OnSelectionConfirmed => _onSelectionConfirmed;
 
+    // アビリティ一覧の非表示演出(選択されたアビリティの退場演出)が完了しているかどうか。
+    // Viewが演出の開始/終了に合わせてNotifyAbilityMenuHiddenを呼び、BattleLoopはこれがtrueになるまで
+    // EndTurn(ターンノードの消化)を待機する。
+    readonly ReactiveProperty<bool> _isAbilityMenuHidden = new(true);
+    public ReadOnlyReactiveProperty<bool> IsAbilityMenuHidden => _isAbilityMenuHidden;
+
+    public void NotifyAbilityMenuHidden(bool isHidden)
+    {
+        _isAbilityMenuHidden.Value = isHidden;
+    }
+
+    // 直近に確定したアビリティ。Viewが非表示演出で「選択されたアビリティ」を判定するために使う。
+    // AbilitySelectElementsをクリアする直前に必ず更新される単純なフィールドのため、
+    // (OnSelectionConfirmedのようなイベント経由とは違い)購読タイミングに依存せず参照時点で必ず最新の値になる。
+    public AbilityDataAsset LastConfirmedAbility { get; private set; }
+
     // 手番キャラのアビリティ選択を開始する(プレイヤー手番開始時に呼ばれる想定)
     public void StartSelection(CharacterStatus actor, IReadOnlyList<CharacterStatus> characters)
     {
@@ -73,6 +89,10 @@ public class BattleMenuManager
             return;
         }
 
+        // OnSelectionConfirmedはBattleLoop側の継続処理(EndTurn等)の引き金になるため、
+        // View側の状態更新(LastConfirmedAbilityの確定→一覧クリアによる非表示演出の開始)を必ず先に完了させる
+        LastConfirmedAbility = ability;
+        _abilitySelectElements.Value = new List<AbilitySelectElement>();
         _onSelectionConfirmed.OnNext(new BattleAbilitySelection(ability, enemyTarget, null));
     }
 
@@ -84,6 +104,10 @@ public class BattleMenuManager
         var allyTarget = _allyTargetSelectElements.CurrentValue.FirstOrDefault(e => e.Index == allyTargetIndex)?.Target;
         if (allyTarget == null) return;
 
+        // OnSelectionConfirmedはBattleLoop側の継続処理(EndTurn等)の引き金になるため、
+        // View側の状態更新(LastConfirmedAbilityの確定→一覧クリアによる非表示演出の開始)を必ず先に完了させる
+        LastConfirmedAbility = _pendingAbility;
+        _abilitySelectElements.Value = new List<AbilitySelectElement>();
         _onSelectionConfirmed.OnNext(new BattleAbilitySelection(_pendingAbility, _pendingEnemyTarget, allyTarget));
         _isSelectingAlly.Value = false;
     }

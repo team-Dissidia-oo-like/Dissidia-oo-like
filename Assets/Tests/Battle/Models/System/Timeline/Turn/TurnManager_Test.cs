@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 
 public class TurnManager_Test
@@ -81,6 +82,84 @@ public class TurnManager_Test
             turnManager.EndTurn(actedCharacter);
 
             Assert.AreEqual(actedCharacter, notified);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Test]
+    // コンストラクタ直後はIsTurnDisplayReadyが初期値trueになっている(演出待ちの状態が無い前提)ことを検証する
+    public void Constructor_IsTurnDisplayReadyDefaultsToTrue()
+    {
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+
+            Assert.IsTrue(turnManager.IsTurnDisplayReady.CurrentValue);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Test]
+    // NotifyTurnDisplayReady(false)を呼ぶとIsTurnDisplayReadyがfalseに変化することを検証する
+    public void NotifyTurnDisplayReady_False_SetsIsTurnDisplayReadyToFalse()
+    {
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+
+            turnManager.NotifyTurnDisplayReady(false);
+
+            Assert.IsFalse(turnManager.IsTurnDisplayReady.CurrentValue);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Test]
+    // false→trueの順で呼び出すと、IsTurnDisplayReadyが最終的にtrueへ戻ることを検証する
+    public void NotifyTurnDisplayReady_True_AfterFalse_RestoresIsTurnDisplayReadyToTrue()
+    {
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+            turnManager.NotifyTurnDisplayReady(false);
+
+            turnManager.NotifyTurnDisplayReady(true);
+
+            Assert.IsTrue(turnManager.IsTurnDisplayReady.CurrentValue);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Test]
+    // NotifyTurnDisplayReadyの呼び出しが購読者に値の変化としてそのまま通知されることを検証する
+    public void NotifyTurnDisplayReady_NotifiesSubscribers()
+    {
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+            var received = new List<bool>();
+            turnManager.IsTurnDisplayReady.Subscribe(v => received.Add(v));
+
+            turnManager.NotifyTurnDisplayReady(false);
+            turnManager.NotifyTurnDisplayReady(true);
+
+            CollectionAssert.AreEqual(new[] { true, false, true }, received);
         }
         finally
         {

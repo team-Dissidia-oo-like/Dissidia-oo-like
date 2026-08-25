@@ -143,6 +143,57 @@ public class BattleMenuManager_Test
         Assert.IsNull(confirmed.Value.AllyTarget);
     }
 
+    // Confirm(即時確定するSingle/All/AllAlly)成功後は、AbilitySelectElementsが空になることを検証する
+    // (Viewが選択終了に合わせて一覧を消すため、確定後は保持しない仕様)
+    [Test]
+    public void Confirm_OnSuccess_ClearsAbilitySelectElements()
+    {
+        var single = CreateAbility(AbilityTarget.Single);
+        var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
+        actor.Abilities = new List<AbilityDataAsset> { single };
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, enemy });
+        Assert.AreEqual(1, _battleMenuManager.AbilitySelectElements.CurrentValue.Count, "事前条件としてアビリティ一覧が構築されていないとこのテストの意味がないため");
+
+        _battleMenuManager.Confirm(0, 0);
+
+        Assert.AreEqual(0, _battleMenuManager.AbilitySelectElements.CurrentValue.Count);
+    }
+
+    // SingleAllyでConfirmがState B(味方選択)へ遷移しただけの段階では、まだAbilitySelectElementsは空にならないことを検証する
+    // (Confirmの即時確定パスとは異なり、実際に確定するのはConfirmAlly成功時のため)
+    [Test]
+    public void Confirm_SingleAlly_EnteringAllySelectState_DoesNotClearAbilitySelectElementsYet()
+    {
+        var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
+        var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var ally = CreateCharacter("ally", CharacterTeam.Player);
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
+        actor.Abilities = new List<AbilityDataAsset> { singleAlly };
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, ally, enemy });
+
+        _battleMenuManager.Confirm(0, 0);
+
+        Assert.AreEqual(1, _battleMenuManager.AbilitySelectElements.CurrentValue.Count, "State Bへ遷移しただけではまだ確定していないため一覧は保持されたままのはず");
+    }
+
+    // SingleAllyでConfirm→ConfirmAllyの2段階確定が完了した後も、AbilitySelectElementsが空になることを検証する
+    [Test]
+    public void ConfirmAlly_OnSuccess_ClearsAbilitySelectElements()
+    {
+        var singleAlly = CreateAbility(AbilityTarget.SingleAlly);
+        var actor = CreateCharacter("actor", CharacterTeam.Player);
+        var ally = CreateCharacter("ally", CharacterTeam.Player);
+        var enemy = CreateCharacter("enemy", CharacterTeam.Enemy);
+        actor.Abilities = new List<AbilityDataAsset> { singleAlly };
+        _battleMenuManager.StartSelection(actor, new List<CharacterStatus> { actor, ally, enemy });
+        _battleMenuManager.Confirm(0, 0);
+
+        _battleMenuManager.ConfirmAlly(1);
+
+        Assert.AreEqual(0, _battleMenuManager.AbilitySelectElements.CurrentValue.Count);
+    }
+
     // SingleAlly指定の場合、Confirmでは即座に確定せず、味方選択(State B)へ遷移する
     [Test]
     public void Confirm_SingleAlly_WithValidTarget_EntersAllySelectState_WithoutFiring()

@@ -332,6 +332,10 @@ MonoBehaviour:
   - {x: 315, y: 50}
   - {x: 315, y: -57}
   - {x: 315, y: -155}
+  _slideOffset: {x: 5000, y: 0}
+  _showDuration: 1
+  _hideDuration: 1
+  _selectedAbilityHideDelay: 1.5
 --- !u!4 &627485038
 Transform:
   m_ObjectHideFlags: 0
