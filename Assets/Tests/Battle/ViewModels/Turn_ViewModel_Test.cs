@@ -93,6 +93,47 @@ public class Turn_ViewModel_Test
         }
     }
 
+    [Test]
+    // NotifyTurnDisplayReady(false)を呼ぶとTurnManager.IsTurnDisplayReadyへそのまま中継されることを検証する
+    public void NotifyTurnDisplayReady_False_RelaysToTurnManager()
+    {
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+            var viewModel = new Turn_ViewModel(turnManager);
+
+            viewModel.NotifyTurnDisplayReady(false);
+
+            Assert.IsFalse(turnManager.IsTurnDisplayReady.CurrentValue);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Test]
+    // false→trueの順でNotifyTurnDisplayReadyを呼ぶと、trueへの復帰もTurnManagerへそのまま中継されることを検証する
+    public void NotifyTurnDisplayReady_True_AfterFalse_RelaysToTurnManager()
+    {
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+            var viewModel = new Turn_ViewModel(turnManager);
+            viewModel.NotifyTurnDisplayReady(false);
+
+            viewModel.NotifyTurnDisplayReady(true);
+
+            Assert.IsTrue(turnManager.IsTurnDisplayReady.CurrentValue);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
     static (BattleMemberManager, System.Action cleanup) CreateBattleMemberManager()
     {
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
