@@ -19,6 +19,12 @@ public class TurnManager
     readonly ReactiveProperty<IReadOnlyList<TurnNode>> _upcomingTurns = new(new List<TurnNode>());
     public ReadOnlyReactiveProperty<IReadOnlyList<TurnNode>> UpcomingTurns => _upcomingTurns;
 
+    // ターン順ストリップ(View側)のノード消化/シフト演出が完了しているかどうか。
+    // Viewが演出の開始/終了に合わせてNotifyTurnDisplayReadyを呼び、BattleLoopはこれがtrueになるまで
+    // 次の手番の処理(アビリティ選択の表示など)を待機する。
+    readonly ReactiveProperty<bool> _isTurnDisplayReady = new(true);
+    public ReadOnlyReactiveProperty<bool> IsTurnDisplayReady => _isTurnDisplayReady;
+
     // 行動キャラ自身の手番が終了したタイミングで発火する(バフ・デバフの持続ターン減算などが購読する)
     public event Action<CharacterStatus> TurnEnded;
 
@@ -41,5 +47,11 @@ public class TurnManager
     void RefreshUpcomingTurns()
     {
         _upcomingTurns.Value = _turnOrderCalculator.Simulate(_characters, DefaultPreviewCount);
+    }
+
+    // ターン順ストリップの演出開始/終了をViewから通知してもらう
+    public void NotifyTurnDisplayReady(bool isReady)
+    {
+        _isTurnDisplayReady.Value = isReady;
     }
 }

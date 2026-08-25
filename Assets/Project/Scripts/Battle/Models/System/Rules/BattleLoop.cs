@@ -49,6 +49,7 @@ public class BattleLoop
             }
 
             var actor = _turnManager.AdvanceTurn();
+            await WaitForTurnDisplayReadyAsync(cancellation);
 
             if (actor.Team == CharacterTeam.Player)
             {
@@ -85,6 +86,28 @@ public class BattleLoop
         if (actor.Abilities.Count == 0) return;
 
         AbilityExecutor.Execute(actor.Abilities[0], actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator);
+    }
+
+    // TurnManager.IsTurnDisplayReadyがtrueになるまで待つ(ターン順ストリップの消化/シフト演出が完了するまで)
+    UniTask WaitForTurnDisplayReadyAsync(CancellationToken cancellation)
+    {
+        var tcs = new UniTaskCompletionSource();
+
+        IDisposable subscription = null;
+        subscription = _turnManager.IsTurnDisplayReady.Subscribe(isReady =>
+        {
+            if (!isReady) return;
+            subscription?.Dispose();
+            tcs.TrySetResult();
+        });
+
+        cancellation.Register(() =>
+        {
+            subscription?.Dispose();
+            tcs.TrySetCanceled(cancellation);
+        });
+
+        return tcs.Task;
     }
 
     // BattleMenuManager.OnSelectionConfirmedの次の1回の発火をUniTaskとして待つ
