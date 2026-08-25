@@ -68,7 +68,7 @@ public class BattleLoop_Test
     [Test]
     public async Task RunAsync_StartsMenuSelection_WhenPlayerTurnBegins()
     {
-        var (battleLoop, battleMenuManager, player, enemies, cleanup) =
+        var (battleLoop, battleMenuManager, _, player, enemies, cleanup) =
             CreateBattleLoopForSingleActorTurn(AbilityTarget.Single, enemyCount: 1);
         try
         {
@@ -91,11 +91,42 @@ public class BattleLoop_Test
         }
     }
 
+    // プレイヤーの行動選択が確定するまで(AbilityExecutor実行前)はUpcomingTurnsがリフレッシュされず、
+    // Confirm後にEndTurnが呼ばれて初めてリフレッシュされることを検証する(ターン順UIが行動完了前に消化演出を始めてしまう不具合の再発防止)
+    [Test]
+    public async Task RunAsync_DoesNotRefreshUpcomingTurns_UntilActorActionCompletes()
+    {
+        var (battleLoop, battleMenuManager, turnManager, _, _, cleanup) =
+            CreateBattleLoopForSingleActorTurn(AbilityTarget.Single, enemyCount: 1);
+        try
+        {
+            var beforeAdvance = turnManager.UpcomingTurns.CurrentValue;
+
+            using var cts = new CancellationTokenSource();
+            var runTask = battleLoop.RunAsync(cts.Token);
+
+            // AdvanceTurn済み・選択待ちの状態だが、まだEndTurnは呼ばれていないためリフレッシュされていないはず
+            Assert.AreSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue);
+
+            battleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
+
+            // OnSelectionConfirmed発火によるBattleLoop側の継続処理(AbilityExecutor実行〜EndTurn)は
+            // Confirmの呼び出しと同期的には走らないため、CancelAndAwaitで実行を進めてから検証する
+            await CancelAndAwait(runTask, cts);
+
+            Assert.AreNotSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue, "行動完了後のEndTurnでリフレッシュされているはず");
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
     // SingleAlly以外(Single/All/AllAlly)のアビリティでは、確定した敵ターゲットの候補indexに対応するキャラだけがAbilityExecutorの対象になる
     [Test]
     public async Task RunAsync_ExecutesAbilityOnConfirmedEnemyTarget_ForSingleTargetAbility()
     {
-        var (battleLoop, battleMenuManager, _, enemies, cleanup) =
+        var (battleLoop, battleMenuManager, _, _, enemies, cleanup) =
             CreateBattleLoopForSingleActorTurn(AbilityTarget.Single, enemyCount: 2);
         try
         {
@@ -217,7 +248,7 @@ public class BattleLoop_Test
     }
 
     // Single/All/AllAlly検証用: 指定したTargetのアビリティを1つ持つ、確実に先手を取る速いプレイヤー1人とenemyCount体の遅い敵を用意する
-    static (BattleLoop battleLoop, BattleMenuManager battleMenuManager, CharacterStatus player, List<CharacterStatus> enemies, Action cleanup)
+    static (BattleLoop battleLoop, BattleMenuManager battleMenuManager, TurnManager turnManager, CharacterStatus player, List<CharacterStatus> enemies, Action cleanup)
         CreateBattleLoopForSingleActorTurn(AbilityTarget abilityTarget, int enemyCount)
     {
         var created = new List<UnityEngine.Object>();
@@ -272,7 +303,7 @@ public class BattleLoop_Test
             }
         }
 
-        return (battleLoop, battleMenuManager, player, enemies, Cleanup);
+        return (battleLoop, battleMenuManager, turnManager, player, enemies, Cleanup);
     }
 
     // SingleAlly検証用: SingleAllyアビリティを持つ確実に先手を取る行動者、その行動者より遅い味方1人、敵1体を用意する

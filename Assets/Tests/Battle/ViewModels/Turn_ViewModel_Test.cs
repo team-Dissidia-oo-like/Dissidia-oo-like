@@ -44,9 +44,10 @@ public class Turn_ViewModel_Test
         }
     }
 
-    // TurnManager.AdvanceTurn()でUpcomingTurnsが更新された際、ViewModel経由の購読者にも同じ更新後の値がそのまま通知されるかを検証する
+    // TurnManager.AdvanceTurn()単体ではUpcomingTurnsの更新が遅延される(EndTurnまで発生しない)ため、
+    // ViewModel経由の購読者にも初期値以外の通知が届かないことを検証する
     [Test]
-    public void UpcomingTurns_Subscriber_ReceivesUpdatedValueAfterAdvanceTurn()
+    public void UpcomingTurns_Subscriber_ReceivesNoNotificationAfterAdvanceTurnAlone()
     {
         var (battleMemberManager, cleanup) = CreateBattleMemberManager();
         try
@@ -58,6 +59,30 @@ public class Turn_ViewModel_Test
             viewModel.UpcomingTurns.Subscribe(value => received.Add(value));
 
             turnManager.AdvanceTurn();
+
+            Assert.AreEqual(1, received.Count);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    // TurnManager.EndTurn()でUpcomingTurnsが更新された際、ViewModel経由の購読者にも同じ更新後の値がそのまま通知されるかを検証する
+    [Test]
+    public void UpcomingTurns_Subscriber_ReceivesUpdatedValueAfterEndTurn()
+    {
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+            var viewModel = new Turn_ViewModel(turnManager);
+
+            var received = new List<IReadOnlyList<TurnNode>>();
+            viewModel.UpcomingTurns.Subscribe(value => received.Add(value));
+
+            var actor = turnManager.AdvanceTurn();
+            turnManager.EndTurn(actor);
 
             Assert.AreEqual(2, received.Count);
             Assert.AreSame(turnManager.UpcomingTurns.CurrentValue, received[1]);

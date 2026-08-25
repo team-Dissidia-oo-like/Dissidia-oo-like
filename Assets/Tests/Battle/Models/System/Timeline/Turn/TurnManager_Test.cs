@@ -6,6 +6,7 @@ using UnityEngine;
 public class TurnManager_Test
 {
     [Test]
+    // コンストラクタ呼び出し時点でUpcomingTurnsが初期状態(DefaultPreviewCount件)まで公開されていることを検証する
     public void Constructor_PublishesInitialUpcomingTurns()
     {
         var (battleMemberManager, cleanup) = CreateBattleMemberManager();
@@ -22,16 +23,41 @@ public class TurnManager_Test
     }
 
     [Test]
-    public void AdvanceTurn_ReturnsFastestCharacterAndRefreshesPreview()
+    // AdvanceTurn()は最速のキャラクターを返すが、UpcomingTurnsの更新はEndTurnまで遅延されるため、
+    // AdvanceTurn単体ではUpcomingTurns.Valueのインスタンスが差し替わらない(=リフレッシュされない)ことを検証する
+    public void AdvanceTurn_ReturnsFastestCharacterButDoesNotRefreshPreview()
     {
         var (battleMemberManager, cleanup) = CreateBattleMemberManager();
         try
         {
             var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+            var beforeAdvance = turnManager.UpcomingTurns.CurrentValue;
 
             var actor = turnManager.AdvanceTurn();
 
             Assert.AreEqual(CharacterTeam.Player, actor.Team);
+            Assert.AreSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    [Test]
+    // AdvanceTurnで遅延されたUpcomingTurnsの更新が、後続のEndTurn呼び出しで実際に行われる(Valueが新しいインスタンスに差し替わる)ことを検証する
+    public void EndTurn_RefreshesUpcomingTurns()
+    {
+        var (battleMemberManager, cleanup) = CreateBattleMemberManager();
+        try
+        {
+            var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+            var actor = turnManager.AdvanceTurn();
+            var beforeEndTurn = turnManager.UpcomingTurns.CurrentValue;
+
+            turnManager.EndTurn(actor);
+
+            Assert.AreNotSame(beforeEndTurn, turnManager.UpcomingTurns.CurrentValue);
             Assert.AreEqual(TurnManager.DefaultPreviewCount, turnManager.UpcomingTurns.CurrentValue.Count);
         }
         finally
@@ -41,6 +67,7 @@ public class TurnManager_Test
     }
 
     [Test]
+    // EndTurnがTurnEndedを引数のactorで正しく発火することを検証する(UpcomingTurnsのリフレッシュ処理をEndTurnへ移設した後も、この通知自体は影響を受けないことの確認)
     public void EndTurn_RaisesTurnEndedWithGivenActor()
     {
         var (battleMemberManager, cleanup) = CreateBattleMemberManager();
