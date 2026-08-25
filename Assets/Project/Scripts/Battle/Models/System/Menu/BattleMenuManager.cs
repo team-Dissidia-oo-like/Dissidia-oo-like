@@ -73,6 +73,7 @@ public class BattleMenuManager
             return;
         }
 
+        _abilitySelectElements.Value = new List<AbilitySelectElement>();
         _onSelectionConfirmed.OnNext(new BattleAbilitySelection(ability, enemyTarget, null));
     }
 
@@ -84,6 +85,7 @@ public class BattleMenuManager
         var allyTarget = _allyTargetSelectElements.CurrentValue.FirstOrDefault(e => e.Index == allyTargetIndex)?.Target;
         if (allyTarget == null) return;
 
+        _abilitySelectElements.Value = new List<AbilitySelectElement>();
         _onSelectionConfirmed.OnNext(new BattleAbilitySelection(_pendingAbility, _pendingEnemyTarget, allyTarget));
         _isSelectingAlly.Value = false;
     }

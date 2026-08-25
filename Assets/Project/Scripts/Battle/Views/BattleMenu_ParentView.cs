@@ -1,9 +1,12 @@
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using R3;
 using VContainer;
 
-// アビリティリストを、BattleMenu_ViewModelの値に合わせて数を同期(Instantiate/Destroy)する。
+// アビリティリストを、BattleMenu_ViewModelの値に合わせて表示/非表示(Instantiate/Destroy)する。
+// 要素数は「0件(非表示)」⇔「actor.Abilities.Count件(表示)」の2値でしか切り替わらない前提のため、
+// 表示演出(スライドイン+フェードイン)/非表示演出(スライドアウト+フェードアウト)のどちらかとして扱う。
 // 選択状態(SetSelected)はEdit側と同様、ParentViewが一元管理する。
 // 敵ターゲットカーソル(敵オブジェクトのフィールド配置が前提)・味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
 public class BattleMenu_ParentView : MonoBehaviour
@@ -11,6 +14,11 @@ public class BattleMenu_ParentView : MonoBehaviour
     [SerializeField] Transform _abilityListRoot;
     [SerializeField] GameObject _abilityElementPrefab;
     [SerializeField] List<Vector2> _abilityPositions;
+    [SerializeField] Vector2 _slideOffset; // 表示/非表示演出で、本来位置からどれだけずらした位置を開始/終了地点にするか
+    [SerializeField] float _showDuration;
+    [SerializeField] Ease _showEase = Ease.OutQuad;
+    [SerializeField] float _hideDuration;
+    [SerializeField] Ease _hideEase = Ease.InQuad;
 
     BattleMenu_ViewModel _viewModel;
 
@@ -41,42 +49,82 @@ public class BattleMenu_ParentView : MonoBehaviour
 
     void UpdateAbilityElements(List<AbilitySelectElement> elements)
     {
-        SyncInstanceCount(_abilityInstances, elements.Count, _abilityElementPrefab, _abilityListRoot, _abilityPositions);
+        if (elements.Count == 0)
+        {
+            HideAbilityElements();
+            return;
+        }
+
+        if (_abilityInstances.Count == 0)
+        {
+            ShowAbilityElements(elements);
+            return;
+        }
+
+        // 表示中に要素の中身だけが変わるケース(0件を経由しない更新)は現状発生しない想定のため、演出無しで塗り直すだけに留める
+        for (int i = 0; i < elements.Count && i < _abilityInstances.Count; i++)
+        {
+            _abilityInstances[i].Setup(elements[i]);
+        }
+        UpdateSelection();
+    }
+
+    void ShowAbilityElements(List<AbilitySelectElement> elements)
+    {
+        var sequence = DOTween.Sequence();
 
         for (int i = 0; i < elements.Count; i++)
         {
-            _abilityInstances[i].Setup(elements[i]);
+            var instance = CreateAbilityChildView();
+            instance.Setup(elements[i]);
+            _abilityInstances.Add(instance);
+
+            if (i >= _abilityPositions.Count) continue;
+
+            var targetPosition = _abilityPositions[i];
+            instance.RectTransform.anchoredPosition = targetPosition + _slideOffset;
+            instance.SetAlpha(0f);
+
+            sequence.Join(instance.RectTransform.DOAnchorPos(targetPosition, _showDuration).SetEase(_showEase));
+            instance.JoinFade(sequence, 1f, _showDuration);
         }
 
         UpdateSelection();
     }
 
-    // 要素のIndexは常に0始まりの連番のため、Dictionaryは使わずListの過不足をInstantiate/Destroyで足し引きするだけで同期できる
-    void SyncInstanceCount<T>(List<T> instances, int targetCount, GameObject prefab, Transform root, List<Vector2> positions) where T : Component
+    void HideAbilityElements()
     {
-        while (instances.Count > targetCount)
+        var instances = new List<AbilitySelect_ChildView>(_abilityInstances);
+        _abilityInstances.Clear();
+
+        if (instances.Count == 0) return;
+
+        var sequence = DOTween.Sequence();
+
+        for (int i = 0; i < instances.Count; i++)
         {
-            int lastIndex = instances.Count - 1;
-            if (instances[lastIndex] != null) Destroy(instances[lastIndex].gameObject);
-            instances.RemoveAt(lastIndex);
+            var instance = instances[i];
+            var basePosition = i < _abilityPositions.Count ? _abilityPositions[i] : instance.RectTransform.anchoredPosition;
+
+            sequence.Join(instance.RectTransform.DOAnchorPos(basePosition + _slideOffset, _hideDuration).SetEase(_hideEase));
+            instance.JoinFade(sequence, 0f, _hideDuration);
         }
 
-        while (instances.Count < targetCount)
+        sequence.OnComplete(() =>
         {
-            instances.Add(CreateChildView<T>(prefab, root, positions, instances.Count));
-        }
+            foreach (var instance in instances)
+            {
+                if (instance != null) Destroy(instance.gameObject);
+            }
+        });
     }
 
-    T CreateChildView<T>(GameObject prefab, Transform root, List<Vector2> positions, int index) where T : Component
+    AbilitySelect_ChildView CreateAbilityChildView()
     {
-        var instance = Instantiate(prefab, root);
+        var instance = Instantiate(_abilityElementPrefab, _abilityListRoot);
 
-        var rectTransform = instance.GetComponent<RectTransform>();
-        if (rectTransform == null) Debug.LogError($"{prefab.name} にRectTransformがアタッチされていません");
-        else if (index < positions.Count) rectTransform.anchoredPosition = positions[index];
-
-        var childView = instance.GetComponent<T>();
-        if (childView == null) Debug.LogError($"{prefab.name} に{typeof(T).Name}がアタッチされていません");
+        var childView = instance.GetComponent<AbilitySelect_ChildView>();
+        if (childView == null) Debug.LogError($"{_abilityElementPrefab.name} にAbilitySelect_ChildViewがアタッチされていません");
 
         return childView;
     }
