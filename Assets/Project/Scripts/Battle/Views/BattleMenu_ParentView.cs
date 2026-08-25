@@ -25,17 +25,12 @@ public class BattleMenu_ParentView : MonoBehaviour
 
     readonly List<AbilitySelect_ChildView> _abilityInstances = new();
 
-    AbilityDataAsset _lastConfirmedAbility;
-
     [Inject]
     public void Construct(BattleMenu_ViewModel viewModel)
     {
         _viewModel = viewModel;
 
         _viewModel.AbilitySelectElements.Subscribe(UpdateAbilityElements).AddTo(this);
-        // AbilitySelectElementsが空になる直前に必ず発火する(BattleMenuManager側で発火順を保証している)ため、
-        // ここで捕まえた値を使って非表示演出開始時に「選択されたアビリティ」を特定できる
-        _viewModel.OnSelectionConfirmed.Subscribe(selection => _lastConfirmedAbility = selection.Ability).AddTo(this);
 
         _viewModel.Focus.Subscribe(_ => UpdateSelection()).AddTo(this);
         _viewModel.AbilityCursorIndex.Subscribe(_ => UpdateSelection()).AddTo(this);
@@ -101,16 +96,25 @@ public class BattleMenu_ParentView : MonoBehaviour
         var instances = new List<AbilitySelect_ChildView>(_abilityInstances);
         _abilityInstances.Clear();
 
+        var confirmedAbility = _viewModel.LastConfirmedAbility;
+
+        // 直前のカーソルリセット(BattleCursorSystemがAbilitySelectElementsのクリアに反応して0へ戻す)により
+        // UpdateSelectionが古いインデックスで塗り直されている可能性があるため、選択状態をアビリティの同一性で再度確定させる
+        bool hasSelectedInstance = instances.Exists(inst => inst.Ability == confirmedAbility);
+        if (hasSelectedInstance) _viewModel.NotifyAbilityMenuHidden(false);
+
         for (int i = 0; i < instances.Count; i++)
         {
             var instance = instances[i];
-            bool isSelected = instance.Ability == _lastConfirmedAbility;
-            HideInstance(instance, i, isSelected ? _selectedAbilityHideDelay : 0f);
+            bool isSelected = instance.Ability == confirmedAbility;
+            instance.SetSelected(isSelected);
+            HideInstance(instance, i, isSelected ? _selectedAbilityHideDelay : 0f, isSelected);
         }
     }
 
-    // 対象のインスタンスをdelay秒待ってから本来位置+_slideOffsetへスライドアウトさせ、完了後に破棄する
-    void HideInstance(AbilitySelect_ChildView instance, int index, float delay)
+    // 対象のインスタンスをdelay秒待ってから本来位置+_slideOffsetへスライドアウトさせ、完了後に破棄する。
+    // isSelectedの場合、退場が完了したタイミングでNotifyAbilityMenuHidden(true)を通知する。
+    void HideInstance(AbilitySelect_ChildView instance, int index, float delay, bool isSelected)
     {
         var basePosition = index < _abilityPositions.Count ? _abilityPositions[index] : instance.RectTransform.anchoredPosition;
 
@@ -120,6 +124,7 @@ public class BattleMenu_ParentView : MonoBehaviour
             .OnComplete(() =>
             {
                 if (instance != null) Destroy(instance.gameObject);
+                if (isSelected) _viewModel.NotifyAbilityMenuHidden(true);
             });
     }
 
