@@ -18,7 +18,15 @@ public class TurnNode_ChildView : MonoBehaviour
     // プレイヤーの場合のみ、そのキャラクターのDataAsset.Iconを表示する(敵の場合は非表示)
     [SerializeField] Image _playerIconImage;
 
+    // このオブジェクト自体に付いているImage(背景枠など)。フェードアウト時のみ触るためInspectorには出さない
+    Image _rootImage;
+
     public RectTransform RectTransform => (RectTransform)transform;
+
+    void Awake()
+    {
+        _rootImage = GetComponent<Image>();
+    }
 
     public void Setup(TurnNode node)
     {
@@ -29,10 +37,11 @@ public class TurnNode_ChildView : MonoBehaviour
         if (isPlayer) _playerIconImage.sprite = node.Actor.Icon;
     }
 
-    // 表示中の全Image(プレイヤーの場合は_playerIconImageも含む)のフェードアウトをsequenceに合流させる
+    // 表示中の全Image(自身のImage、プレイヤーの場合は_playerIconImageも含む)のフェードアウトをsequenceに合流させる
     public void JoinFadeOut(Sequence sequence, float duration)
     {
         sequence.Join(_iconImage.DOFade(0f, duration));
+        sequence.Join(_rootImage.DOFade(0f, duration));
         if (_playerIconImage.gameObject.activeSelf)
         {
             sequence.Join(_playerIconImage.DOFade(0f, duration));
