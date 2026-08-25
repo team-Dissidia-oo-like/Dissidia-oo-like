@@ -73,8 +73,9 @@ public class BattleMenuManager
             return;
         }
 
-        _abilitySelectElements.Value = new List<AbilitySelectElement>();
+        // Viewが「どのアビリティが選択されたか」をOnSelectionConfirmedから判定できるよう、一覧を空にする前に発火する
         _onSelectionConfirmed.OnNext(new BattleAbilitySelection(ability, enemyTarget, null));
+        _abilitySelectElements.Value = new List<AbilitySelectElement>();
     }
 
     // State BでFire時、味方ターゲットカーソル位置を渡して選択を確定する
@@ -85,8 +86,9 @@ public class BattleMenuManager
         var allyTarget = _allyTargetSelectElements.CurrentValue.FirstOrDefault(e => e.Index == allyTargetIndex)?.Target;
         if (allyTarget == null) return;
 
-        _abilitySelectElements.Value = new List<AbilitySelectElement>();
+        // Viewが「どのアビリティが選択されたか」をOnSelectionConfirmedから判定できるよう、一覧を空にする前に発火する
         _onSelectionConfirmed.OnNext(new BattleAbilitySelection(_pendingAbility, _pendingEnemyTarget, allyTarget));
+        _abilitySelectElements.Value = new List<AbilitySelectElement>();
         _isSelectingAlly.Value = false;
     }
 

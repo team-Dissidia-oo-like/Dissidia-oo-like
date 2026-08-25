@@ -7,6 +7,8 @@ using VContainer;
 // アビリティリストを、BattleMenu_ViewModelの値に合わせて表示/非表示(Instantiate/Destroy)する。
 // 要素数は「0件(非表示)」⇔「actor.Abilities.Count件(表示)」の2値でしか切り替わらない前提のため、
 // 表示演出(スライドイン)/非表示演出(スライドアウト)のどちらかとして扱う。等速で動き、目的地に着いたら停止する。
+// 非表示演出では、選択されたアビリティだけその場に残り、それ以外は即座にスライドアウトする。
+// 選択されたアビリティも、一定時間経過後に同じようにスライドアウトする。
 // 選択状態(SetSelected)はEdit側と同様、ParentViewが一元管理する。
 // 敵ターゲットカーソル(敵オブジェクトのフィールド配置が前提)・味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
 public class BattleMenu_ParentView : MonoBehaviour
@@ -17,10 +19,13 @@ public class BattleMenu_ParentView : MonoBehaviour
     [SerializeField] Vector2 _slideOffset; // 表示/非表示演出で、本来位置からどれだけずらした位置を開始/終了地点にするか
     [SerializeField] float _showDuration;
     [SerializeField] float _hideDuration;
+    [SerializeField] float _selectedAbilityHideDelay; // 選択されたアビリティが、残り続けてからスライドアウトを始めるまでの待機時間(秒)
 
     BattleMenu_ViewModel _viewModel;
 
     readonly List<AbilitySelect_ChildView> _abilityInstances = new();
+
+    AbilityDataAsset _lastConfirmedAbility;
 
     [Inject]
     public void Construct(BattleMenu_ViewModel viewModel)
@@ -28,6 +33,9 @@ public class BattleMenu_ParentView : MonoBehaviour
         _viewModel = viewModel;
 
         _viewModel.AbilitySelectElements.Subscribe(UpdateAbilityElements).AddTo(this);
+        // AbilitySelectElementsが空になる直前に必ず発火する(BattleMenuManager側で発火順を保証している)ため、
+        // ここで捕まえた値を使って非表示演出開始時に「選択されたアビリティ」を特定できる
+        _viewModel.OnSelectionConfirmed.Subscribe(selection => _lastConfirmedAbility = selection.Ability).AddTo(this);
 
         _viewModel.Focus.Subscribe(_ => UpdateSelection()).AddTo(this);
         _viewModel.AbilityCursorIndex.Subscribe(_ => UpdateSelection()).AddTo(this);
@@ -93,25 +101,26 @@ public class BattleMenu_ParentView : MonoBehaviour
         var instances = new List<AbilitySelect_ChildView>(_abilityInstances);
         _abilityInstances.Clear();
 
-        if (instances.Count == 0) return;
-
-        var sequence = DOTween.Sequence();
-
         for (int i = 0; i < instances.Count; i++)
         {
             var instance = instances[i];
-            var basePosition = i < _abilityPositions.Count ? _abilityPositions[i] : instance.RectTransform.anchoredPosition;
-
-            sequence.Join(instance.RectTransform.DOAnchorPos(basePosition + _slideOffset, _hideDuration).SetEase(Ease.Linear));
+            bool isSelected = instance.Ability == _lastConfirmedAbility;
+            HideInstance(instance, i, isSelected ? _selectedAbilityHideDelay : 0f);
         }
+    }
 
-        sequence.OnComplete(() =>
-        {
-            foreach (var instance in instances)
+    // 対象のインスタンスをdelay秒待ってから本来位置+_slideOffsetへスライドアウトさせ、完了後に破棄する
+    void HideInstance(AbilitySelect_ChildView instance, int index, float delay)
+    {
+        var basePosition = index < _abilityPositions.Count ? _abilityPositions[index] : instance.RectTransform.anchoredPosition;
+
+        instance.RectTransform.DOAnchorPos(basePosition + _slideOffset, _hideDuration)
+            .SetEase(Ease.Linear)
+            .SetDelay(delay)
+            .OnComplete(() =>
             {
                 if (instance != null) Destroy(instance.gameObject);
-            }
-        });
+            });
     }
 
     AbilitySelect_ChildView CreateAbilityChildView()

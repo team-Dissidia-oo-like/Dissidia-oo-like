@@ -9,12 +9,14 @@ public class BattleMenu_ViewModel
     public BattleMenu_ViewModel(BattleMenuManager battleMenuManager, BattleCursorSystem battleCursorSystem)
     {
         AbilitySelectElements = battleMenuManager.AbilitySelectElements.ToReadOnlyReactiveProperty();
+        OnSelectionConfirmed = battleMenuManager.OnSelectionConfirmed;
 
         Focus = battleCursorSystem.Focus.ToReadOnlyReactiveProperty();
         AbilityCursorIndex = battleCursorSystem.AbilityCursorIndex.ToReadOnlyReactiveProperty();
     }
 
     public ReadOnlyReactiveProperty<List<AbilitySelectElement>> AbilitySelectElements { get; }
+    public Observable<BattleAbilitySelection> OnSelectionConfirmed { get; }
 
     public ReadOnlyReactiveProperty<BattleMenuFocus> Focus { get; }
     public ReadOnlyReactiveProperty<int> AbilityCursorIndex { get; }
