@@ -6,7 +6,7 @@ using VContainer;
 
 // アビリティリストを、BattleMenu_ViewModelの値に合わせて表示/非表示(Instantiate/Destroy)する。
 // 要素数は「0件(非表示)」⇔「actor.Abilities.Count件(表示)」の2値でしか切り替わらない前提のため、
-// 表示演出(スライドイン+フェードイン)/非表示演出(スライドアウト+フェードアウト)のどちらかとして扱う。
+// 表示演出(スライドイン)/非表示演出(スライドアウト)のどちらかとして扱う。等速で動き、目的地に着いたら停止する。
 // 選択状態(SetSelected)はEdit側と同様、ParentViewが一元管理する。
 // 敵ターゲットカーソル(敵オブジェクトのフィールド配置が前提)・味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
 public class BattleMenu_ParentView : MonoBehaviour
@@ -16,9 +16,7 @@ public class BattleMenu_ParentView : MonoBehaviour
     [SerializeField] List<Vector2> _abilityPositions;
     [SerializeField] Vector2 _slideOffset; // 表示/非表示演出で、本来位置からどれだけずらした位置を開始/終了地点にするか
     [SerializeField] float _showDuration;
-    [SerializeField] Ease _showEase = Ease.OutQuad;
     [SerializeField] float _hideDuration;
-    [SerializeField] Ease _hideEase = Ease.InQuad;
 
     BattleMenu_ViewModel _viewModel;
 
@@ -83,10 +81,8 @@ public class BattleMenu_ParentView : MonoBehaviour
 
             var targetPosition = _abilityPositions[i];
             instance.RectTransform.anchoredPosition = targetPosition + _slideOffset;
-            instance.SetAlpha(0f);
 
-            sequence.Join(instance.RectTransform.DOAnchorPos(targetPosition, _showDuration).SetEase(_showEase));
-            instance.JoinFade(sequence, 1f, _showDuration);
+            sequence.Join(instance.RectTransform.DOAnchorPos(targetPosition, _showDuration).SetEase(Ease.Linear));
         }
 
         UpdateSelection();
@@ -106,8 +102,7 @@ public class BattleMenu_ParentView : MonoBehaviour
             var instance = instances[i];
             var basePosition = i < _abilityPositions.Count ? _abilityPositions[i] : instance.RectTransform.anchoredPosition;
 
-            sequence.Join(instance.RectTransform.DOAnchorPos(basePosition + _slideOffset, _hideDuration).SetEase(_hideEase));
-            instance.JoinFade(sequence, 0f, _hideDuration);
+            sequence.Join(instance.RectTransform.DOAnchorPos(basePosition + _slideOffset, _hideDuration).SetEase(Ease.Linear));
         }
 
         sequence.OnComplete(() =>
