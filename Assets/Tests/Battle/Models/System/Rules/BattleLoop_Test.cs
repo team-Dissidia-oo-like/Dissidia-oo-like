@@ -151,6 +151,49 @@ public class BattleLoop_Test
         }
     }
 
+    // 敵の手番になると、先頭のアビリティが対象未指定でAbilityExecutorに渡され、
+    // AbilityExecutor側のフォールバックにより相手(プレイヤー)の先頭にダメージが入る
+    [Test]
+    public async Task RunAsync_ExecutesEnemyFirstAbilityAgainstFirstPlayer_WhenEnemyTurnBegins()
+    {
+        var (battleLoop, players, cleanup) = CreateBattleLoopForEnemyTurn(hasAbility: true);
+        try
+        {
+            using var cts = new CancellationTokenSource();
+            var runTask = battleLoop.RunAsync(cts.Token);
+
+            Assert.AreEqual(90, players[0].CurrentHp, "対象未指定時はAbilityExecutor側のフォールバックでプレイヤー0番目にダメージが入るはず");
+            Assert.AreEqual(100, players[1].CurrentHp, "フォールバック対象ではないプレイヤーにはダメージが入らないはず");
+
+            await CancelAndAwait(runTask, cts);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    // アビリティを持たない敵の手番では、ExecuteEnemyTurn内のAbilities.Count == 0ガードにより何も実行されない
+    [Test]
+    public async Task RunAsync_DoesNothing_WhenEnemyHasNoAbilities()
+    {
+        var (battleLoop, players, cleanup) = CreateBattleLoopForEnemyTurn(hasAbility: false);
+        try
+        {
+            using var cts = new CancellationTokenSource();
+            var runTask = battleLoop.RunAsync(cts.Token);
+
+            Assert.AreEqual(100, players[0].CurrentHp, "アビリティを持たない敵は何も実行しないはず");
+            Assert.AreEqual(100, players[1].CurrentHp, "アビリティを持たない敵は何も実行しないはず");
+
+            await CancelAndAwait(runTask, cts);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
     // キャンセルトークンを発火させ、RunAsyncがOperationCanceledException(の派生)で中断することを確認してから返す
     static async Task CancelAndAwait(UniTask<BattleResult> runTask, CancellationTokenSource cts)
     {
@@ -292,6 +335,71 @@ public class BattleLoop_Test
         }
 
         return (battleLoop, battleMenuManager, actor, ally, enemy, Cleanup);
+    }
+
+    // 敵ターン検証用: 確実に先手を取る速い敵1体(hasAbilityで先頭アビリティの有無を切り替える)と、
+    // フォールバック対象(先頭)かどうかを見分けるための遅いプレイヤー2人を用意する
+    static (BattleLoop battleLoop, List<CharacterStatus> players, Action cleanup)
+        CreateBattleLoopForEnemyTurn(bool hasAbility)
+    {
+        var created = new List<UnityEngine.Object>();
+
+        var enemyAsset = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemyAsset.Name = "Enemy";
+        enemyAsset.Speed = 100f; // プレイヤーより確実に速く、必ず先手になるようにする
+        enemyAsset.HP = 100;
+        EnsureId(enemyAsset);
+        created.Add(enemyAsset);
+
+        if (hasAbility)
+        {
+            var ability = ScriptableObject.CreateInstance<AbilityDataAsset>();
+            ability.Power = 10f;
+            ability.AttackCount = 1;
+            ability.Target = AbilityTarget.Single;
+            created.Add(ability);
+            enemyAsset.Abilities = new List<AbilityDataAsset> { ability };
+        }
+
+        var playerPairs = new List<PlayerDataPositionPair>();
+        for (var i = 0; i < 2; i++)
+        {
+            var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
+            playerAsset.Name = $"Player{i}";
+            playerAsset.Speed = 10f;
+            playerAsset.HP = 100;
+            EnsureId(playerAsset);
+            created.Add(playerAsset);
+            playerPairs.Add(new PlayerDataPositionPair(playerAsset, i));
+        }
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            playerPairs,
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemyAsset, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+        var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
+        var specialParameterManager = new SpecialParameterManager();
+        var battleLoop = new BattleLoop(
+            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator());
+
+        var players = new List<CharacterStatus>
+        {
+            battleMemberManager.Characters.First(c => c.Name == "Player0"),
+            battleMemberManager.Characters.First(c => c.Name == "Player1"),
+        };
+
+        void Cleanup()
+        {
+            foreach (var obj in created)
+            {
+                UnityEngine.Object.DestroyImmediate(obj);
+            }
+        }
+
+        return (battleLoop, players, Cleanup);
     }
 
     static (BattleLoop, Action cleanup) CreateBattleLoop(int playerHp, int enemyHp)
