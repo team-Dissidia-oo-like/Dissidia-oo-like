@@ -4,7 +4,7 @@ using R3;
 
 public class TurnManager
 {
-    public const int DefaultPreviewCount = 8;
+    public const int DefaultPreviewCount = 6;
 
     public TurnManager(BattleMemberManager battleMemberManager, TurnOrderCalculator turnOrderCalculator)
     {
