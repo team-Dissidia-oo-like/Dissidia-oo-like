@@ -12,6 +12,11 @@ public class BattleLifetimeScope : LifetimeScope
 
     protected override void Configure(IContainerBuilder builder)
     {
+        // RegisterBuildCallbackは登録順に実行される単一のコールバックチェーンになっており、
+        // RegisterEntryPoint(→TurnManager構築)より後だとキャラクターが空のままTurnManagerが構築されて例外になる。
+        // 必ず一番先頭で登録し、他の何よりも先にBattleSetupDataへ仮データを投入する。
+        builder.RegisterBuildCallback(SeedDebugBattleSetupDataIfEmpty);
+
         // --- 1. Models ---
         builder.Register<BattleMemberManager>(Lifetime.Singleton);
         builder.Register<TurnOrderCalculator>(Lifetime.Singleton);
@@ -35,9 +40,6 @@ public class BattleLifetimeScope : LifetimeScope
 
         // エントリーポイント（初期化処理などを実行するトリガー）の登録
         builder.RegisterEntryPoint<BattleInitializer>();
-
-        // BattleMemberManagerの生成(エントリーポイントの起動)より前に、必要なら仮データを投入する
-        builder.RegisterBuildCallback(SeedDebugBattleSetupDataIfEmpty);
     }
 
     // Edit画面のSubmitを経由していない(BattleSetupDataが空の)場合のみ、Inspectorで指定した仮データで埋める。
