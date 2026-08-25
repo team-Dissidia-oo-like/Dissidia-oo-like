@@ -22,18 +22,20 @@ public class TurnManager
     // 行動キャラ自身の手番が終了したタイミングで発火する(バフ・デバフの持続ターン減算などが購読する)
     public event Action<CharacterStatus> TurnEnded;
 
-    // 現在のゲージ状態から1手進め、行動するキャラを確定する(アビリティ選択などの処理自体は行わない)
+    // 現在のゲージ状態から1手進め、行動するキャラを確定する(アビリティ選択などの処理自体は行わない)。
+    // UpcomingTurnsの更新(Viewのターンノード消化)はここでは行わず、EndTurnまで遅延させる。
     public CharacterStatus AdvanceTurn()
     {
         var actedNode = _turnOrderCalculator.Advance(_characters);
-        RefreshUpcomingTurns();
         return actedNode.Actor;
     }
 
-    // 行動キャラの手番終了を通知する(呼び出し元は、そのキャラの行動が完全に終わったタイミングで呼ぶ想定)
+    // 行動キャラの手番終了を通知する(呼び出し元は、そのキャラの行動が完全に終わったタイミングで呼ぶ想定)。
+    // UpcomingTurnsの更新もここで行うため、Viewのターンノード消化は「行動が完了した後」に発生する。
     public void EndTurn(CharacterStatus actor)
     {
         TurnEnded?.Invoke(actor);
+        RefreshUpcomingTurns();
     }
 
     void RefreshUpcomingTurns()
