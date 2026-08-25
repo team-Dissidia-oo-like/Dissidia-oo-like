@@ -7,6 +7,8 @@ using VContainer;
 // ターン順ストリップを、Turn_ViewModel.UpcomingTurnsに合わせて更新する。
 // 初回は全スロットをスナップ配置するだけ、以降の更新は必ず「先頭が1件消化されて全体が1つ左へずれた」ことを意味するため、
 // 差分比較はせず毎回シフトアニメーションとして扱う(TurnManagerがAdvanceTurnのたびに1回だけ更新を発火する前提)。
+// 更新が短時間に連続で発火した場合(例: プレイヤーのEndTurn直後に敵のEndTurnが続く)でもシフト演出が重ならないよう、
+// キューに積んで前の演出が完全に終わってから次を開始する。
 public class Turn_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _nodeRoot;
@@ -20,8 +22,10 @@ public class Turn_ParentView : MonoBehaviour
 
     Turn_ViewModel _viewModel;
     bool _isInitialized;
+    bool _isAnimating;
 
     readonly List<TurnNode_ChildView> _instances = new();
+    readonly Queue<IReadOnlyList<TurnNode>> _pendingShifts = new();
 
     [Inject]
     public void Construct(Turn_ViewModel viewModel)
@@ -39,7 +43,17 @@ public class Turn_ParentView : MonoBehaviour
             return;
         }
 
-        ShiftNodes(nodes);
+        _pendingShifts.Enqueue(nodes);
+        ProcessNextIfIdle();
+    }
+
+    void ProcessNextIfIdle()
+    {
+        if (_isAnimating) return;
+        if (_pendingShifts.Count == 0) return;
+
+        _isAnimating = true;
+        ShiftNodes(_pendingShifts.Dequeue());
     }
 
     void SpawnInitial(IReadOnlyList<TurnNode> nodes)
@@ -76,18 +90,27 @@ public class Turn_ParentView : MonoBehaviour
 
     void ShiftRemainingAndSpawnNewest(IReadOnlyList<TurnNode> nodes)
     {
+        var shiftSequence = DOTween.Sequence();
+
         // 残りは1つ左のスロットへスライドしつつ、内容も最新のTurnNodeで更新する
         for (int i = 0; i < _instances.Count; i++)
         {
             _instances[i].Setup(nodes[i]);
-            _instances[i].RectTransform.DOAnchorPos(_slotPositions[i], _shiftDuration).SetEase(_shiftEase);
+            shiftSequence.Join(_instances[i].RectTransform.DOAnchorPos(_slotPositions[i], _shiftDuration).SetEase(_shiftEase));
         }
 
         // 末尾に新しいノードを追加し、末尾スロットへスライドインさせる
         int lastIndex = nodes.Count - 1;
         var newest = CreateNode(nodes[lastIndex], _spawnPosition);
-        newest.RectTransform.DOAnchorPos(_slotPositions[lastIndex], _shiftDuration).SetEase(_shiftEase);
+        shiftSequence.Join(newest.RectTransform.DOAnchorPos(_slotPositions[lastIndex], _shiftDuration).SetEase(_shiftEase));
         _instances.Add(newest);
+
+        // このシフト演出が完全に終わってから、キューに積まれている次のシフトを開始する
+        shiftSequence.OnComplete(() =>
+        {
+            _isAnimating = false;
+            ProcessNextIfIdle();
+        });
     }
 
     TurnNode_ChildView CreateNode(TurnNode node, Vector2 position)
