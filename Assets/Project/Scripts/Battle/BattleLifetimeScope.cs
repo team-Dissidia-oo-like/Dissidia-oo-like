@@ -1,10 +1,22 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
 public class BattleLifetimeScope : LifetimeScope
 {
+    [Header("デバッグ用: BattleSetupDataが空の場合のみ使う仮データ(Edit画面を経由せずbattle系シーン単体Playで動作確認するため)")]
+    [SerializeField] List<PlayerDataAsset> _debugPlayers = new();
+    [SerializeField] List<EnemyDataAsset> _debugEnemies = new();
+
     protected override void Configure(IContainerBuilder builder)
     {
+        // RegisterBuildCallbackは登録順に実行される単一のコールバックチェーンになっており、
+        // RegisterEntryPoint(→TurnManager構築)より後だとキャラクターが空のままTurnManagerが構築されて例外になる。
+        // 必ず一番先頭で登録し、他の何よりも先にBattleSetupDataへ仮データを投入する。
+        builder.RegisterBuildCallback(SeedDebugBattleSetupDataIfEmpty);
+
         // --- 1. Models ---
         builder.Register<BattleMemberManager>(Lifetime.Singleton);
         builder.Register<TurnOrderCalculator>(Lifetime.Singleton);
@@ -18,12 +30,28 @@ public class BattleLifetimeScope : LifetimeScope
 
         // --- 2. ViewModels ---
         builder.Register<Turn_ViewModel>(Lifetime.Singleton);
+        builder.Register<BattleMenu_ViewModel>(Lifetime.Singleton);
 
         // --- 3. Views ---
         // インスペクターで配置済みの Turn_View をコンテナに登録
         builder.RegisterComponentInHierarchy<Turn_View>();
-        
+        // インスペクターで配置済みの BattleMenu_ParentView をコンテナに登録
+        builder.RegisterComponentInHierarchy<BattleMenu_ParentView>();
+
         // エントリーポイント（初期化処理などを実行するトリガー）の登録
         builder.RegisterEntryPoint<BattleInitializer>();
+    }
+
+    // Edit画面のSubmitを経由していない(BattleSetupDataが空の)場合のみ、Inspectorで指定した仮データで埋める。
+    // 通常のEdit→Submitフローでは既にBattleSetupDataが埋まっているため何もしない。
+    void SeedDebugBattleSetupDataIfEmpty(IObjectResolver resolver)
+    {
+        var battleSetupData = resolver.Resolve<BattleSetupData>();
+        if (battleSetupData.Players.Count > 0 || battleSetupData.Enemies.Count > 0) return;
+        if (_debugPlayers.Count == 0 && _debugEnemies.Count == 0) return;
+
+        var playerPairs = _debugPlayers.Select((data, index) => new PlayerDataPositionPair(data, index)).ToList();
+        var enemyPairs = _debugEnemies.Select((data, index) => new EnemyDataPositionPair(data, index)).ToList();
+        battleSetupData.Set(playerPairs, enemyPairs);
     }
 }
