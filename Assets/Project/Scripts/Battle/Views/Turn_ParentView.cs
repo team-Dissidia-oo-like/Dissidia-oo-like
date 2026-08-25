@@ -44,6 +44,12 @@ public class Turn_ParentView : MonoBehaviour
 
     void SpawnInitial(IReadOnlyList<TurnNode> nodes)
     {
+        if (_slotPositions.Count < nodes.Count)
+        {
+            Debug.LogError($"{nameof(Turn_ParentView)}: _slotPositionsが{_slotPositions.Count}件しか設定されていません({nodes.Count}件必要です)。Inspectorで設定してください。");
+            return;
+        }
+
         for (int i = 0; i < nodes.Count; i++)
         {
             _instances.Add(CreateNode(nodes[i], _slotPositions[i]));
