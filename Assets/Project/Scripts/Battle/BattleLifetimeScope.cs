@@ -1,8 +1,15 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
 using VContainer;
 using VContainer.Unity;
 
 public class BattleLifetimeScope : LifetimeScope
 {
+    [Header("デバッグ用: BattleSetupDataが空の場合のみ使う仮データ(Edit画面を経由せずbattle系シーン単体Playで動作確認するため)")]
+    [SerializeField] List<PlayerDataAsset> _debugPlayers = new();
+    [SerializeField] List<EnemyDataAsset> _debugEnemies = new();
+
     protected override void Configure(IContainerBuilder builder)
     {
         // --- 1. Models ---
@@ -28,5 +35,21 @@ public class BattleLifetimeScope : LifetimeScope
 
         // エントリーポイント（初期化処理などを実行するトリガー）の登録
         builder.RegisterEntryPoint<BattleInitializer>();
+
+        // BattleMemberManagerの生成(エントリーポイントの起動)より前に、必要なら仮データを投入する
+        builder.RegisterBuildCallback(SeedDebugBattleSetupDataIfEmpty);
+    }
+
+    // Edit画面のSubmitを経由していない(BattleSetupDataが空の)場合のみ、Inspectorで指定した仮データで埋める。
+    // 通常のEdit→Submitフローでは既にBattleSetupDataが埋まっているため何もしない。
+    void SeedDebugBattleSetupDataIfEmpty(IObjectResolver resolver)
+    {
+        var battleSetupData = resolver.Resolve<BattleSetupData>();
+        if (battleSetupData.Players.Count > 0 || battleSetupData.Enemies.Count > 0) return;
+        if (_debugPlayers.Count == 0 && _debugEnemies.Count == 0) return;
+
+        var playerPairs = _debugPlayers.Select((data, index) => new PlayerDataPositionPair(data, index)).ToList();
+        var enemyPairs = _debugEnemies.Select((data, index) => new EnemyDataPositionPair(data, index)).ToList();
+        battleSetupData.Set(playerPairs, enemyPairs);
     }
 }
