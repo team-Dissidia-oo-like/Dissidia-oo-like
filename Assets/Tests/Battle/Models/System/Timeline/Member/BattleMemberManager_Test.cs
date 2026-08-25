@@ -88,9 +88,9 @@ public class BattleMemberManager_Test
         Object.DestroyImmediate(ability);
     }
 
-    // EnemyDataAssetにはAbilitiesフィールドが無いため、敵のCharacterStatus.Abilitiesは空のまま
+    // EnemyDataAsset.Abilitiesを設定しない場合、敵のCharacterStatus.Abilitiesも空のまま
     [Test]
-    public void Characters_EnemyAbilities_RemainEmpty()
+    public void Characters_EnemyAbilities_RemainEmpty_WhenNotAssigned()
     {
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
         player.Name = "Player";
@@ -110,5 +110,35 @@ public class BattleMemberManager_Test
 
         Object.DestroyImmediate(player);
         Object.DestroyImmediate(enemy);
+    }
+
+    // EnemyDataAsset.AbilitiesがCharacterStatus.Abilitiesにそのまま引き継がれる(プレイヤー側と同じ経路)
+    [Test]
+    public void Characters_CarryOverAbilitiesFromEnemyDataAsset()
+    {
+        var ability = ScriptableObject.CreateInstance<AbilityDataAsset>();
+        ability.Name = "たいあたり";
+
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        enemy.Abilities = new List<AbilityDataAsset> { ability };
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        Assert.AreEqual(1, enemyStatus.Abilities.Count);
+        Assert.AreSame(ability, enemyStatus.Abilities[0]);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+        Object.DestroyImmediate(ability);
     }
 }

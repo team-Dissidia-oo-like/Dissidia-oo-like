@@ -30,6 +30,7 @@ public class BattleMemberManager
             {
                 AttributeResistance = enemy._enemyData.AttributeResistance,
                 AttackTypeResistance = enemy._enemyData.AttackTypeResistance,
+                Abilities = enemy._enemyData.Abilities,
             });
         }
         return characters;

@@ -13,7 +13,7 @@ public enum BattleResult
 
 // TurnManagerを実際に周回させ、いずれかの陣営が全滅するまでターンを進行させる。
 // プレイヤーの手番ではBattleMenuManagerにアビリティ選択を開始させ、選択完了を待ってAbilityExecutorを実行する。
-// 敵の手番は現状維持(敵AIは別チケットに委譲、何も実行しない)。
+// 敵の手番は最小限のAI(常に先頭のアビリティを、対象未指定=AbilityExecutor側のフォールバックで相手0番目に対して実行する)。
 public class BattleLoop
 {
     public BattleLoop(
@@ -54,6 +54,10 @@ public class BattleLoop
             {
                 await ExecutePlayerTurnAsync(actor, cancellation);
             }
+            else
+            {
+                ExecuteEnemyTurn(actor);
+            }
 
             _turnManager.EndTurn(actor);
 
@@ -72,6 +76,15 @@ public class BattleLoop
             : selection.EnemyTarget;
 
         AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, selectedTarget);
+    }
+
+    // 最小限のAI: アビリティを持っていれば常に先頭のものを、対象は指定せずAbilityExecutor側の
+    // フォールバック(相手0番目)に委ねて実行する。アビリティを持たない敵は何もしない。
+    void ExecuteEnemyTurn(CharacterStatus actor)
+    {
+        if (actor.Abilities.Count == 0) return;
+
+        AbilityExecutor.Execute(actor.Abilities[0], actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator);
     }
 
     // BattleMenuManager.OnSelectionConfirmedの次の1回の発火をUniTaskとして待つ
