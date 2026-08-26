@@ -287,7 +287,7 @@ public class BattleCursorSystem_Test : InputTestFixture
         var status = new CharacterStatus(id, id, null, team, speed: 10f, attack: 10f, defense: 0f, maxHp: 100);
         if (!isAlive)
         {
-            status.CurrentHp = 0;
+            status.SetCurrentHp(0);
         }
         return status;
     }

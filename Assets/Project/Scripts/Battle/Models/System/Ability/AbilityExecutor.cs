@@ -34,7 +34,7 @@ public static class AbilityExecutor
         {
             var damagePerHit = CalculateDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute);
             var totalDamage = damagePerHit * attackCount;
-            target.CurrentHp = Math.Max(0, target.CurrentHp - (int)Math.Round(totalDamage));
+            target.ApplyDamage((int)Math.Round(totalDamage));
 
             foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
             {

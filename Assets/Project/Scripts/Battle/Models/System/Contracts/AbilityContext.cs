@@ -52,5 +52,5 @@ public class AbilityContext : IAbilityContext
     public int GetSelfSpecialParameterValue(SpecialParameterDataAsset parameter) =>
         _specialParameterManager.GetValue(_self.Id, parameter);
 
-    public int GetSelfCurrentHp() => _self.CurrentHp;
+    public int GetSelfCurrentHp() => _self.CurrentHp.CurrentValue;
 }

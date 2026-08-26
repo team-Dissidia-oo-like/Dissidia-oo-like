@@ -219,8 +219,8 @@ public class BattleLoop_Test
             // Confirmの呼び出しと同期的には走らないため、CancelAndAwaitで実行を進めてから結果を検証する
             await CancelAndAwait(runTask, cts);
 
-            Assert.AreEqual(100, enemies[0].CurrentHp, "選ばなかった敵にはダメージが入らないはず");
-            Assert.AreEqual(90, enemies[1].CurrentHp, "選んだ敵にダメージが入るはず");
+            Assert.AreEqual(100, enemies[0].CurrentHp.CurrentValue, "選ばなかった敵にはダメージが入らないはず");
+            Assert.AreEqual(90, enemies[1].CurrentHp.CurrentValue, "選んだ敵にダメージが入るはず");
         }
         finally
         {
@@ -240,7 +240,7 @@ public class BattleLoop_Test
 
             battleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
             Assert.IsTrue(battleMenuManager.IsSelectingAlly.CurrentValue, "SingleAllyはConfirmだけでは確定せず味方選択(State B)に遷移するはず");
-            Assert.AreEqual(100, ally.CurrentHp, "味方選択が完了するまではまだAbilityExecutorは実行されていないはず");
+            Assert.AreEqual(100, ally.CurrentHp.CurrentValue, "味方選択が完了するまではまだAbilityExecutorは実行されていないはず");
 
             var allyTargetIndex = battleMenuManager.AllyTargetSelectElements.CurrentValue
                 .First(e => e.Target == ally).Index;
@@ -250,9 +250,9 @@ public class BattleLoop_Test
             // ConfirmAllyの呼び出しと同期的には走らないため、CancelAndAwaitで実行を進めてから結果を検証する
             await CancelAndAwait(runTask, cts);
 
-            Assert.AreEqual(90, ally.CurrentHp, "選んだ味方にダメージが入るはず");
-            Assert.AreEqual(100, actor.CurrentHp, "行動者自身は対象にならないはず");
-            Assert.AreEqual(100, enemy.CurrentHp, "AllyTargetではなくEnemyTargetが使われた場合はここが減るはずなので、敵は対象にならないはず");
+            Assert.AreEqual(90, ally.CurrentHp.CurrentValue, "選んだ味方にダメージが入るはず");
+            Assert.AreEqual(100, actor.CurrentHp.CurrentValue, "行動者自身は対象にならないはず");
+            Assert.AreEqual(100, enemy.CurrentHp.CurrentValue, "AllyTargetではなくEnemyTargetが使われた場合はここが減るはずなので、敵は対象にならないはず");
         }
         finally
         {
@@ -271,8 +271,8 @@ public class BattleLoop_Test
             using var cts = new CancellationTokenSource();
             var runTask = battleLoop.RunAsync(cts.Token);
 
-            Assert.AreEqual(90, players[0].CurrentHp, "対象未指定時はAbilityExecutor側のフォールバックでプレイヤー0番目にダメージが入るはず");
-            Assert.AreEqual(100, players[1].CurrentHp, "フォールバック対象ではないプレイヤーにはダメージが入らないはず");
+            Assert.AreEqual(90, players[0].CurrentHp.CurrentValue, "対象未指定時はAbilityExecutor側のフォールバックでプレイヤー0番目にダメージが入るはず");
+            Assert.AreEqual(100, players[1].CurrentHp.CurrentValue, "フォールバック対象ではないプレイヤーにはダメージが入らないはず");
 
             await CancelAndAwait(runTask, cts);
         }
@@ -292,8 +292,8 @@ public class BattleLoop_Test
             using var cts = new CancellationTokenSource();
             var runTask = battleLoop.RunAsync(cts.Token);
 
-            Assert.AreEqual(100, players[0].CurrentHp, "アビリティを持たない敵は何も実行しないはず");
-            Assert.AreEqual(100, players[1].CurrentHp, "アビリティを持たない敵は何も実行しないはず");
+            Assert.AreEqual(100, players[0].CurrentHp.CurrentValue, "アビリティを持たない敵は何も実行しないはず");
+            Assert.AreEqual(100, players[1].CurrentHp.CurrentValue, "アビリティを持たない敵は何も実行しないはず");
 
             await CancelAndAwait(runTask, cts);
         }
