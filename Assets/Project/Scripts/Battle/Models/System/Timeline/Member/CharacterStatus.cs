@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using R3;
 using UnityEngine;
 
 public class CharacterStatus
@@ -14,7 +16,7 @@ public class CharacterStatus
         Attack = attack;
         Defense = defense;
         MaxHp = maxHp;
-        CurrentHp = maxHp;
+        _currentHp = new ReactiveProperty<int>(maxHp);
     }
 
     public string Id { get; }
@@ -29,8 +31,24 @@ public class CharacterStatus
     public float Attack { get; set; }
     public float Defense { get; set; }
     public int MaxHp { get; }
-    public int CurrentHp { get; set; }
-    public bool IsAlive => CurrentHp > 0;
+
+    readonly ReactiveProperty<int> _currentHp;
+
+    // View側がHPバー表示のために購読する読み取り専用プロパティ
+    public ReadOnlyReactiveProperty<int> CurrentHp => _currentHp;
+    public bool IsAlive => _currentHp.CurrentValue > 0;
+
+    // ダメージ量(正の値)を受け取り、0未満にならないようクランプしてHPへ反映する
+    public void ApplyDamage(int amount)
+    {
+        _currentHp.Value = Math.Max(0, _currentHp.CurrentValue - amount);
+    }
+
+    // HPを直接値で設定する(テストでの初期状態セットアップ用)。0〜MaxHpにクランプする
+    public void SetCurrentHp(int value)
+    {
+        _currentHp.Value = Math.Clamp(value, 0, MaxHp);
+    }
 
     // 未設定(空リスト)なら耐性0%として扱う
     public List<AttributeTypeResistanceEntry> AttributeResistance { get; set; } = new();

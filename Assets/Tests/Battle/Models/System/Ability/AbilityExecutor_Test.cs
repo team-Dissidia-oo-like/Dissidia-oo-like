@@ -17,8 +17,8 @@ public class AbilityExecutor_Test
 
         AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
 
-        Assert.AreEqual(90, enemies[0].CurrentHp);
-        Assert.AreEqual(100, enemies[1].CurrentHp);
+        Assert.AreEqual(90, enemies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(100, enemies[1].CurrentHp.CurrentValue);
 
         DestroyAll(created);
     }
@@ -34,8 +34,8 @@ public class AbilityExecutor_Test
 
         AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
 
-        Assert.AreEqual(90, enemies[0].CurrentHp);
-        Assert.AreEqual(90, enemies[1].CurrentHp);
+        Assert.AreEqual(90, enemies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(90, enemies[1].CurrentHp.CurrentValue);
 
         DestroyAll(created);
     }
@@ -53,7 +53,7 @@ public class AbilityExecutor_Test
         AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
 
         // 1発 = 10 + 5 - 0 = 15、3発で45
-        Assert.AreEqual(55, enemies[0].CurrentHp);
+        Assert.AreEqual(55, enemies[0].CurrentHp.CurrentValue);
 
         DestroyAll(created);
     }
@@ -70,7 +70,7 @@ public class AbilityExecutor_Test
 
         AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
 
-        Assert.AreEqual(100, enemies[0].CurrentHp);
+        Assert.AreEqual(100, enemies[0].CurrentHp.CurrentValue);
 
         DestroyAll(created);
     }
@@ -89,7 +89,7 @@ public class AbilityExecutor_Test
         AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
 
         // 20 × (1 - 0.5) = 10
-        Assert.AreEqual(90, enemies[0].CurrentHp);
+        Assert.AreEqual(90, enemies[0].CurrentHp.CurrentValue);
 
         DestroyAll(created);
     }
@@ -134,8 +134,8 @@ public class AbilityExecutor_Test
             ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator,
             selectedTarget: enemies[1]);
 
-        Assert.AreEqual(100, enemies[0].CurrentHp);
-        Assert.AreEqual(90, enemies[1].CurrentHp);
+        Assert.AreEqual(100, enemies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(90, enemies[1].CurrentHp.CurrentValue);
 
         DestroyAll(created);
     }
@@ -153,8 +153,8 @@ public class AbilityExecutor_Test
             ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator,
             selectedTarget: allies[1]);
 
-        Assert.AreEqual(100, allies[0].CurrentHp);
-        Assert.AreEqual(90, allies[1].CurrentHp);
+        Assert.AreEqual(100, allies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(90, allies[1].CurrentHp.CurrentValue);
 
         DestroyAll(created);
     }
@@ -170,8 +170,8 @@ public class AbilityExecutor_Test
 
         AbilityExecutor.Execute(ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator);
 
-        Assert.AreEqual(90, allies[0].CurrentHp);
-        Assert.AreEqual(100, allies[1].CurrentHp);
+        Assert.AreEqual(90, allies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(100, allies[1].CurrentHp.CurrentValue);
 
         DestroyAll(created);
     }
@@ -228,7 +228,7 @@ public class AbilityExecutor_Test
         var enemies = battleMemberManager.Characters.Where(c => c.Team == CharacterTeam.Enemy).ToList();
         foreach (var enemy in enemies)
         {
-            enemy.CurrentHp = 100;
+            enemy.SetCurrentHp(100);
         }
 
         return (statusEffectManager, specialParameterManager, new TurnOrderCalculator(), user, enemies);
@@ -258,7 +258,7 @@ public class AbilityExecutor_Test
         var allies = battleMemberManager.Characters.Where(c => c.Team == CharacterTeam.Player).ToList();
         foreach (var ally in allies)
         {
-            ally.CurrentHp = 100;
+            ally.SetCurrentHp(100);
         }
         var user = allies[0];
 
