@@ -16,6 +16,9 @@ public class AllyStatus_ChildView : MonoBehaviour
     [SerializeField] Sprite _player2Icon;
     [SerializeField] Sprite _player3Icon;
 
+    static readonly Color AliveIconColor = Color.white;
+    static readonly Color DeadIconColor = new Color32(100, 100, 100, 255);
+
     public void Setup(CharacterStatus character)
     {
         _iconImage.sprite = character.Icon;
@@ -31,6 +34,7 @@ public class AllyStatus_ChildView : MonoBehaviour
     {
         _hpSlider.value = currentHp;
         _hpText.text = $"{currentHp}/{maxHp}";
+        _iconImage.color = currentHp <= 0 ? DeadIconColor : AliveIconColor;
     }
 
     Sprite ResolvePartySlotIcon(int partyIndex) => partyIndex switch
