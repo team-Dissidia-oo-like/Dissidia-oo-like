@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using VContainer;
 
@@ -5,21 +6,33 @@ using VContainer;
 // パーティ構成はバトル中に変化しないため、Turn_ParentViewのような動的な差し替え・アニメーションは不要。
 public class AllyStatus_ParentView : MonoBehaviour
 {
-    [SerializeField] Transform _nodeRoot; // 生成した要素を並べる親(縦並びレイアウト)
+    [SerializeField] Transform _nodeRoot; // 生成した要素の親
     [SerializeField] GameObject _nodePrefab; // 1要素分(アイコン+HPバー)のプレハブ
+    [SerializeField] List<Vector2> _slotPositions; // index 0 = Allies先頭(PartyIndex最小)の配置座標 … 以降順に対応
 
     [Inject]
     public void Construct(AllyStatus_ViewModel viewModel)
     {
-        foreach (var ally in viewModel.Allies)
+        var allies = viewModel.Allies;
+        if (_slotPositions.Count < allies.Count)
         {
-            CreateNode(ally);
+            Debug.LogError($"{nameof(AllyStatus_ParentView)}: _slotPositionsが{_slotPositions.Count}件しか設定されていません({allies.Count}件必要です)。Inspectorで設定してください。");
+            return;
+        }
+
+        for (int i = 0; i < allies.Count; i++)
+        {
+            CreateNode(allies[i], _slotPositions[i]);
         }
     }
 
-    void CreateNode(CharacterStatus ally)
+    void CreateNode(CharacterStatus ally, Vector2 position)
     {
         var instance = Instantiate(_nodePrefab, _nodeRoot);
+
+        var rectTransform = instance.GetComponent<RectTransform>();
+        if (rectTransform == null) Debug.LogError($"{_nodePrefab.name} にRectTransformがアタッチされていません");
+        else rectTransform.anchoredPosition = position;
 
         var childView = instance.GetComponent<AllyStatus_ChildView>();
         if (childView == null) Debug.LogError($"{_nodePrefab.name} にAllyStatus_ChildViewがアタッチされていません");
