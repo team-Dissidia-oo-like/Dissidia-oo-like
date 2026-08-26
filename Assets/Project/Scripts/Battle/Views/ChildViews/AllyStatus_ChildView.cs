@@ -8,7 +8,7 @@ using UnityEngine.UI;
 public class AllyStatus_ChildView : MonoBehaviour
 {
     [SerializeField] Image _iconImage; // キャラクターアイコン
-    [SerializeField] Image _hpFillImage; // HPバーの塗りつぶし(Type: Filled / Fill Method: Horizontal)
+    [SerializeField] Slider _hpSlider; // 現在HPの割合を表示するスライダー(Interactable: OFF)
     [SerializeField] TMP_Text _hpText; // "現在HP/最大HP"の数値表示
 
     [SerializeField] Image _partySlotIconImage; // パーティスロット(1〜3番目)を表すアイコン
@@ -21,12 +21,15 @@ public class AllyStatus_ChildView : MonoBehaviour
         _iconImage.sprite = character.Icon;
         _partySlotIconImage.sprite = ResolvePartySlotIcon(character.PartyIndex);
 
+        _hpSlider.minValue = 0;
+        _hpSlider.maxValue = character.MaxHp;
+
         character.CurrentHp.Subscribe(hp => UpdateHp(hp, character.MaxHp)).AddTo(this);
     }
 
     void UpdateHp(int currentHp, int maxHp)
     {
-        _hpFillImage.fillAmount = maxHp > 0 ? (float)currentHp / maxHp : 0f;
+        _hpSlider.value = currentHp;
         _hpText.text = $"{currentHp}/{maxHp}";
     }
 
