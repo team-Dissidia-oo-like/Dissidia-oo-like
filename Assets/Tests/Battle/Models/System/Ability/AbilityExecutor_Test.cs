@@ -15,7 +15,8 @@ public class AbilityExecutor_Test
             CreateContext(enemyCount: 2, created);
         var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.Single, created);
 
-        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
 
         Assert.AreEqual(90, enemies[0].CurrentHp.CurrentValue);
         Assert.AreEqual(100, enemies[1].CurrentHp.CurrentValue);
@@ -32,7 +33,8 @@ public class AbilityExecutor_Test
             CreateContext(enemyCount: 2, created);
         var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.All, created);
 
-        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
 
         Assert.AreEqual(90, enemies[0].CurrentHp.CurrentValue);
         Assert.AreEqual(90, enemies[1].CurrentHp.CurrentValue);
@@ -50,7 +52,8 @@ public class AbilityExecutor_Test
         user.Attack = 5f;
         var ability = CreateAbility(power: 10f, attackCount: 3, target: AbilityTarget.Single, created);
 
-        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
 
         // 1発 = 10 + 5 - 0 = 15、3発で45
         Assert.AreEqual(55, enemies[0].CurrentHp.CurrentValue);
@@ -68,7 +71,8 @@ public class AbilityExecutor_Test
         enemies[0].Defense = 100f;
         var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.Single, created);
 
-        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
 
         Assert.AreEqual(100, enemies[0].CurrentHp.CurrentValue);
 
@@ -86,7 +90,8 @@ public class AbilityExecutor_Test
         var ability = CreateAbility(power: 20f, attackCount: 1, target: AbilityTarget.Single, created);
         ability.Attribute = AttributeType.Fire;
 
-        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
 
         // 20 × (1 - 0.5) = 10
         Assert.AreEqual(90, enemies[0].CurrentHp.CurrentValue);
@@ -113,7 +118,8 @@ public class AbilityExecutor_Test
         ability.TriggeredBuffs = new[] { buff };
         ability.TriggeredDebuffs = new[] { debuff };
 
-        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
 
         Assert.AreEqual(1, statusEffectManager.GetActiveEffects(user.Id).Count);
         Assert.AreEqual(1, statusEffectManager.GetActiveEffects(enemies[0].Id).Count);
@@ -130,8 +136,9 @@ public class AbilityExecutor_Test
             CreateContext(enemyCount: 2, created);
         var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.Single, created);
 
+        var abilityMotionState = new AbilityMotionState();
         AbilityExecutor.Execute(
-            ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator,
+            ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState,
             selectedTarget: enemies[1]);
 
         Assert.AreEqual(100, enemies[0].CurrentHp.CurrentValue);
@@ -149,8 +156,9 @@ public class AbilityExecutor_Test
             CreateAllyContext(allyCount: 2, created);
         var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.SingleAlly, created);
 
+        var abilityMotionState = new AbilityMotionState();
         AbilityExecutor.Execute(
-            ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator,
+            ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState,
             selectedTarget: allies[1]);
 
         Assert.AreEqual(100, allies[0].CurrentHp.CurrentValue);
@@ -168,7 +176,8 @@ public class AbilityExecutor_Test
             CreateAllyContext(allyCount: 2, created);
         var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.SingleAlly, created);
 
-        AbilityExecutor.Execute(ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
 
         Assert.AreEqual(90, allies[0].CurrentHp.CurrentValue);
         Assert.AreEqual(100, allies[1].CurrentHp.CurrentValue);
@@ -187,7 +196,8 @@ public class AbilityExecutor_Test
         ability.Target = AbilityTarget.All;
         created.Add(ability);
 
-        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
 
         Assert.AreEqual(2, ability.CallCount);
         Assert.IsTrue(ability.CalledWith.Contains((user.Id, enemies[0].Id)));
@@ -208,6 +218,7 @@ public class AbilityExecutor_Test
         {
             var enemyAsset = ScriptableObject.CreateInstance<EnemyDataAsset>();
             enemyAsset.Speed = 10f;
+            enemyAsset.HP = 100;
             EnsureId(enemyAsset);
             created.Add(enemyAsset);
             enemyAssets.Add(enemyAsset);
@@ -242,6 +253,7 @@ public class AbilityExecutor_Test
         {
             var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
             playerAsset.Speed = 10f;
+            playerAsset.HP = 100;
             EnsureId(playerAsset);
             created.Add(playerAsset);
             playerPairs.Add(new PlayerDataPositionPair(playerAsset, i));

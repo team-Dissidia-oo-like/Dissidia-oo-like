@@ -23,7 +23,8 @@ public class BattleLoop
         StatusEffectManager statusEffectManager,
         SpecialParameterManager specialParameterManager,
         TurnOrderCalculator turnOrderCalculator,
-        BattleIntroState battleIntroState)
+        BattleIntroState battleIntroState,
+        AbilityMotionState abilityMotionState)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -32,6 +33,7 @@ public class BattleLoop
         _specialParameterManager = specialParameterManager;
         _turnOrderCalculator = turnOrderCalculator;
         _battleIntroState = battleIntroState;
+        _abilityMotionState = abilityMotionState;
     }
 
     readonly TurnManager _turnManager;
@@ -41,6 +43,7 @@ public class BattleLoop
     readonly SpecialParameterManager _specialParameterManager;
     readonly TurnOrderCalculator _turnOrderCalculator;
     readonly BattleIntroState _battleIntroState;
+    readonly AbilityMotionState _abilityMotionState;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
     {
@@ -62,7 +65,7 @@ public class BattleLoop
             }
             else
             {
-                ExecuteEnemyTurn(actor);
+                await ExecuteEnemyTurnAsync(actor, cancellation);
             }
 
             await WaitForAbilityMenuHiddenAsync(cancellation);
@@ -82,16 +85,39 @@ public class BattleLoop
             ? selection.AllyTarget
             : selection.EnemyTarget;
 
-        AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, selectedTarget);
+        AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
+        await WaitForMotionFinishedAsync(cancellation);
     }
 
     // 最小限のAI: アビリティを持っていれば常に先頭のものを、対象は指定せずAbilityExecutor側の
     // フォールバック(相手0番目)に委ねて実行する。アビリティを持たない敵は何もしない。
-    void ExecuteEnemyTurn(CharacterStatus actor)
+    async UniTask ExecuteEnemyTurnAsync(CharacterStatus actor, CancellationToken cancellation)
     {
         if (actor.Abilities.Count == 0) return;
 
-        AbilityExecutor.Execute(actor.Abilities[0], actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator);
+        AbilityExecutor.Execute(actor.Abilities[0], actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState);
+        await WaitForMotionFinishedAsync(cancellation);
+    }
+
+    // AbilityMotionState.OnMotionFinishedの次の1回の発火をUniTaskとして待つ(モーション再生完了まで次ターンに進まないようにする)
+    UniTask WaitForMotionFinishedAsync(CancellationToken cancellation)
+    {
+        var tcs = new UniTaskCompletionSource();
+
+        IDisposable subscription = null;
+        subscription = _abilityMotionState.OnMotionFinished.Subscribe(_ =>
+        {
+            subscription?.Dispose();
+            tcs.TrySetResult();
+        });
+
+        cancellation.Register(() =>
+        {
+            subscription?.Dispose();
+            tcs.TrySetCanceled(cancellation);
+        });
+
+        return tcs.Task;
     }
 
     // BattleIntroState.IsFinishedがtrueになるまで待つ(戦闘開始演出でキャラクターの配置が完了するまで)

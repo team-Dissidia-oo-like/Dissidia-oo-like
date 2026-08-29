@@ -28,6 +28,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleCursorSystem>(Lifetime.Singleton);
         builder.Register<BattleLoop>(Lifetime.Singleton);
         builder.Register<BattleIntroState>(Lifetime.Singleton);
+        builder.Register<AbilityMotionState>(Lifetime.Singleton);
 
         // --- 2. ViewModels ---
         builder.Register<Turn_ViewModel>(Lifetime.Singleton);
