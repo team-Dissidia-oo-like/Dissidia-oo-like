@@ -317,6 +317,14 @@ public class BattleLoop_Test
         }
     }
 
+    // BattleLoop.RunAsyncが戦闘開始演出の完了待ちで止まらないよう、完了済み状態のBattleIntroStateを用意する
+    static BattleIntroState CreateFinishedIntroState()
+    {
+        var introState = new BattleIntroState();
+        introState.NotifyFinished();
+        return introState;
+    }
+
     // OnValidateはUnity Editor専用のコールバックでCreateInstanceでは自動実行されず、
     // CharacterDataAsset.Idが空のままだとStatusEffectManager内のDictionaryのキーに使えない(nullになる)ため、明示的に呼び出す。
     static void EnsureId(CharacterDataAsset asset)
@@ -368,7 +376,7 @@ public class BattleLoop_Test
         var specialParameterManager = new SpecialParameterManager();
         var battleMenuManager = new BattleMenuManager();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator());
+            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState());
 
         var player = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
         var enemies = battleMemberManager.Characters.Where(c => c.Team == CharacterTeam.Enemy).ToList();
@@ -429,7 +437,7 @@ public class BattleLoop_Test
         var specialParameterManager = new SpecialParameterManager();
         var battleMenuManager = new BattleMenuManager();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator());
+            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState());
 
         var actor = battleMemberManager.Characters.First(c => c.Name == "Actor");
         var ally = battleMemberManager.Characters.First(c => c.Name == "Ally");
@@ -492,7 +500,7 @@ public class BattleLoop_Test
         var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
         var specialParameterManager = new SpecialParameterManager();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator());
+            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState());
 
         var players = new List<CharacterStatus>
         {
@@ -533,7 +541,7 @@ public class BattleLoop_Test
         var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
         var specialParameterManager = new SpecialParameterManager();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator());
+            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState());
 
         void Cleanup()
         {

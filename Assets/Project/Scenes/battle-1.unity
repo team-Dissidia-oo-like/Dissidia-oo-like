@@ -198,6 +198,18 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!225 &438926305
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2071887206}
+  m_Enabled: 1
+  m_Alpha: 0
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
 --- !u!1 &530792058
 GameObject:
   m_ObjectHideFlags: 0
@@ -295,6 +307,41 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!114 &597574993
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 627485036}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ef71fbbf5884862af921eeb16293042, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScriptsAssembly::FieldCharacter_ParentView
+  _nodeRoot: {fileID: 639525773}
+  _allyNodePrefab: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
+  _enemyNodePrefab: {fileID: 5167344529900802411, guid: 6833d31379893ae469a63a45093f9479, type: 3}
+  _allySlotPositions:
+  - {x: -2, y: 0, z: 0}
+  - {x: 0, y: 0, z: 0}
+  - {x: 2, y: 0, z: 0}
+  _enemySlotPositions:
+  - {x: -2, y: 0, z: 4}
+  - {x: 0, y: 0, z: 4}
+  - {x: 2, y: 0, z: 4}
+--- !u!225 &617762863
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 705517942}
+  m_Enabled: 1
+  m_Alpha: 0
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
 --- !u!1 &627485036
 GameObject:
   m_ObjectHideFlags: 0
@@ -307,6 +354,7 @@ GameObject:
   - component: {fileID: 627485037}
   - component: {fileID: 627485039}
   - component: {fileID: 627485040}
+  - component: {fileID: 597574993}
   m_Layer: 0
   m_Name: ParentView
   m_TagString: Untagged
@@ -378,6 +426,7 @@ MonoBehaviour:
   _shiftEase: 6
   _exitScale: 1.5
   _exitDuration: 1.2
+  _canvasGroup: {fileID: 617762863}
 --- !u!114 &627485040
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -396,6 +445,22 @@ MonoBehaviour:
   - {x: 50, y: -110}
   - {x: 37, y: -142}
   - {x: 24, y: -174}
+  _canvasGroup: {fileID: 438926305}
+--- !u!4 &639525773
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 718035314}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &654321001
 GameObject:
   m_ObjectHideFlags: 0
@@ -463,6 +528,7 @@ GameObject:
   - component: {fileID: 705517946}
   - component: {fileID: 705517945}
   - component: {fileID: 705517944}
+  - component: {fileID: 617762863}
   m_Layer: 5
   m_Name: TurnList
   m_TagString: Untagged
@@ -553,6 +619,22 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!1 &718035314
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 639525773}
+  m_Layer: 0
+  m_Name: FieldCharacterRoot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
 --- !u!1 &907553849
 GameObject:
   m_ObjectHideFlags: 0
@@ -788,13 +870,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1923788069}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: -10}
+  m_LocalRotation: {x: 0.17819183, y: 0.16186564, z: -0.045361727, w: 0.9695305}
+  m_LocalPosition: {x: -1.73, y: 2.64, z: -8.57}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 21.113, y: 18.61, z: -1.86}
 --- !u!1 &2071887206
 GameObject:
   m_ObjectHideFlags: 0
@@ -807,6 +889,7 @@ GameObject:
   - component: {fileID: 2071887210}
   - component: {fileID: 2071887209}
   - component: {fileID: 2071887208}
+  - component: {fileID: 438926305}
   m_Layer: 5
   m_Name: AllyStatusList
   m_TagString: Untagged
@@ -910,3 +993,4 @@ SceneRoots:
   - {fileID: 627485038}
   - {fileID: 654321003}
   - {fileID: 907553851}
+  - {fileID: 639525773}
