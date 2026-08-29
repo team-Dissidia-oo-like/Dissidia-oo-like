@@ -19,6 +19,7 @@ public class Turn_ParentView : MonoBehaviour
     [SerializeField] Ease _shiftEase = Ease.OutQuad;
     [SerializeField] float _exitScale; // 消化ノードが拡大していく目標スケール
     [SerializeField] float _exitDuration;
+    [SerializeField] CanvasGroup _canvasGroup; // 戦闘開始演出が完了するまで非表示にしておくためのCanvasGroup(初期値はalpha:0)
 
     Turn_ViewModel _viewModel;
     bool _isInitialized;
@@ -28,11 +29,21 @@ public class Turn_ParentView : MonoBehaviour
     readonly Queue<IReadOnlyList<TurnNode>> _pendingShifts = new();
 
     [Inject]
-    public void Construct(Turn_ViewModel viewModel)
+    public void Construct(Turn_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel)
     {
         _viewModel = viewModel;
 
         _viewModel.UpcomingTurns.Subscribe(UpdateNodes).AddTo(this);
+        battleIntroViewModel.IsIntroFinished.Subscribe(ShowIfIntroFinished).AddTo(this);
+    }
+
+    // 戦闘開始演出(FieldCharacter_ParentView)の完了通知を受けて表示する
+    void ShowIfIntroFinished(bool isFinished)
+    {
+        if (!isFinished) return;
+        _canvasGroup.alpha = 1f;
+        _canvasGroup.interactable = true;
+        _canvasGroup.blocksRaycasts = true;
     }
 
     void UpdateNodes(IReadOnlyList<TurnNode> nodes)

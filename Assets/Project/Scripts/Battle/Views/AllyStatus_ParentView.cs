@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using R3;
 using UnityEngine;
 using VContainer;
 
@@ -9,9 +10,10 @@ public class AllyStatus_ParentView : MonoBehaviour
     [SerializeField] Transform _nodeRoot; // 生成した要素の親
     [SerializeField] GameObject _nodePrefab; // 1要素分(アイコン+HPバー)のプレハブ
     [SerializeField] List<Vector2> _slotPositions; // index 0 = Allies先頭(PartyIndex最小)の配置座標 … 以降順に対応
+    [SerializeField] CanvasGroup _canvasGroup; // 戦闘開始演出が完了するまで非表示にしておくためのCanvasGroup(初期値はalpha:0)
 
     [Inject]
-    public void Construct(AllyStatus_ViewModel viewModel)
+    public void Construct(AllyStatus_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel)
     {
         var allies = viewModel.Allies;
         if (_slotPositions.Count < allies.Count)
@@ -24,6 +26,17 @@ public class AllyStatus_ParentView : MonoBehaviour
         {
             CreateNode(allies[i], _slotPositions[i]);
         }
+
+        battleIntroViewModel.IsIntroFinished.Subscribe(ShowIfIntroFinished).AddTo(this);
+    }
+
+    // 戦闘開始演出(FieldCharacter_ParentView)の完了通知を受けて表示する
+    void ShowIfIntroFinished(bool isFinished)
+    {
+        if (!isFinished) return;
+        _canvasGroup.alpha = 1f;
+        _canvasGroup.interactable = true;
+        _canvasGroup.blocksRaycasts = true;
     }
 
     void CreateNode(CharacterStatus ally, Vector2 position)
