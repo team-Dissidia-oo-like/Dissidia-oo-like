@@ -218,6 +218,7 @@ public class AbilityExecutor_Test
         {
             var enemyAsset = ScriptableObject.CreateInstance<EnemyDataAsset>();
             enemyAsset.Speed = 10f;
+            enemyAsset.HP = 100;
             EnsureId(enemyAsset);
             created.Add(enemyAsset);
             enemyAssets.Add(enemyAsset);
@@ -252,6 +253,7 @@ public class AbilityExecutor_Test
         {
             var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
             playerAsset.Speed = 10f;
+            playerAsset.HP = 100;
             EnsureId(playerAsset);
             created.Add(playerAsset);
             playerPairs.Add(new PlayerDataPositionPair(playerAsset, i));
