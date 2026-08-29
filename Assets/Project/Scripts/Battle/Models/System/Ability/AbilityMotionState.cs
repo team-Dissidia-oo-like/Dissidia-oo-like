@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using R3;
 
 // アビリティ実行時のモーション再生要求と、View側の進行通知を仲介する。
@@ -25,18 +26,16 @@ public class AbilityMotionState
     public void NotifyMotionFinished(int totalDamage) => _onMotionFinished.OnNext(totalDamage);
 }
 
-// モーション再生に必要な最小情報。ヒットごとの威力は常に同一値のため、
-// リストではなく「1発あたりダメージ×回数」で表現する(複数対象の場合は全対象合算値)
+// モーション再生に必要な最小情報。ヒットごとの威力は乱数計算(将来対応予定)により変動しうるため、
+// 都度計算した値をヒットの順にリストで持つ(複数対象の場合は同じヒットindexの値を全対象合算したもの)
 public readonly struct AbilityMotionRequest
 {
     public readonly string MotionStateName;
-    public readonly int DamagePerHit;
-    public readonly int AttackCount;
+    public readonly IReadOnlyList<int> DamagePerHit;
 
-    public AbilityMotionRequest(string motionStateName, int damagePerHit, int attackCount)
+    public AbilityMotionRequest(string motionStateName, IReadOnlyList<int> damagePerHit)
     {
         MotionStateName = motionStateName;
         DamagePerHit = damagePerHit;
-        AttackCount = attackCount;
     }
 }

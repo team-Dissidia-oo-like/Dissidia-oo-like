@@ -33,15 +33,21 @@ public static class AbilityExecutor
             statusEffectManager.TryApply(user.Id, buff);
         }
 
-        // モーション再生中の1ヒットあたり表示演出用に、全対象への1発あたりダメージを合算しておく
-        var totalDamagePerHit = 0;
+        // モーション再生中の表示演出用に、ヒットごとのダメージ(全対象合算)を記録する。
+        // 威力計算は将来的に乱数が入り毎回変動しうるため、1発あたりの値をまとめて算出せず、
+        // ヒットごとにCalculateDamagePerHitを都度呼び出す
+        var damagePerHit = new int[attackCount];
 
         foreach (var target in targets)
         {
-            var damagePerHit = CalculateDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute);
-            var totalDamage = damagePerHit * attackCount;
-            target.ApplyDamage((int)Math.Round(totalDamage));
-            totalDamagePerHit += (int)Math.Round(damagePerHit);
+            var totalDamage = 0;
+            for (var hit = 0; hit < attackCount; hit++)
+            {
+                var hitDamage = (int)Math.Round(CalculateDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute));
+                totalDamage += hitDamage;
+                damagePerHit[hit] += hitDamage;
+            }
+            target.ApplyDamage(totalDamage);
 
             foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
             {
@@ -51,7 +57,7 @@ public static class AbilityExecutor
             ability.ApplyAdditionalEffect(user.Id, target.Id, statusEffectManager, turnOrderCalculator, characters);
         }
 
-        abilityMotionState.RequestMotion(new AbilityMotionRequest(ability.MotionStateName, totalDamagePerHit, attackCount));
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(ability.MotionStateName, damagePerHit));
     }
 
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))
