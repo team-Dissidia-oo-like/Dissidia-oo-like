@@ -1,0 +1,59 @@
+name: Claude Auto Review
+on:
+  pull_request:
+    types: [opened, synchronize]
+
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Extract Notion ticket ID from branch name
+        id: ticket
+        run: |
+          BRANCH="${{ github.head_ref }}"
+          if [[ "$BRANCH" =~ ^ticket/([0-9]+) ]]; then
+            echo "id=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          else
+            echo "id=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            REPO: ${{ github.repository }}
+            PR NUMBER: ${{ github.event.pull_request.number }}
+            NOTION TICKET ID: ${{ steps.ticket.outputs.id }}
+
+            このPull Requestのコード変更をレビューしてください。
+            このリポジトリはUnity(C#)プロジェクトです。以下の観点を重視してください:
+            - ロジックの不具合・境界値の見落とし
+            - 新しく using した名前空間が、そのファイルの属するアセンブリ(.asmdef)の references に含まれているか
+            - テストコードがある場合、各 [Test]/[TestCase] の直前に日本語の検証内容コメントがあるか
+            - 命名・可読性・重複コードなどの一般的な品質観点
+
+            ## Notionチケットの参照
+
+            NOTION TICKET IDが空でない場合、以下の手順でNotionの「チケット管理」DBから対応するチケットを参照し、
+            チケットに書かれた背景・スコープ・実装内容とPRの差分に乖離がないか確認してください。
+            - チケット管理DBのID: `1315414bc8b783c2a84c81954ebdf1e0`
+            - まずデータベースのプロパティ定義を取得し、NOTION TICKET IDに対応するunique_id型プロパティ(表示名「ID」)を確認する
+            - そのプロパティで database query を行い、該当ページを特定する
+            - 該当ページ本文(ブロック)を取得して読む。ただし子ページ「AIとの対話議事録」は開かない(実装セッションの生の思考過程であり、レビューの参考にすべきでないため)
+            - Notionから取得した情報が乏しい、またはNOTION TICKET IDが空の場合はコードの差分のみでレビューして構わない
+
+            Note: The PR branch is already checked out in the current working directory.
+            Use `gh pr comment` for top-level feedback.
+            Use `mcp__github_inline_comment__create_inline_comment` (with `confirmed: true`) to highlight specific code issues.
+            Only post GitHub comments - don't submit review text as messages.
+          claude_args: |
+            --mcp-config '{"mcpServers":{"notion":{"command":"npx","args":["-y","@notionhq/notion-mcp-server"],"env":{"NOTION_TOKEN":"${{ secrets.NOTION_TOKEN }}"}}}}'
+            --allowedTools "mcp__github_inline_comment__create_inline_comment,mcp__notion__*,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
