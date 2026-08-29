@@ -323,13 +323,13 @@ MonoBehaviour:
   _allyNodePrefab: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
   _enemyNodePrefab: {fileID: 5167344529900802411, guid: 6833d31379893ae469a63a45093f9479, type: 3}
   _allySlotPositions:
-  - {x: -2, y: 0, z: 0}
+  - {x: -5, y: 0, z: 0}
   - {x: 0, y: 0, z: 0}
-  - {x: 2, y: 0, z: 0}
+  - {x: 5, y: 0, z: 0}
   _enemySlotPositions:
-  - {x: -2, y: 0, z: 4}
+  - {x: -5, y: 0, z: 4}
   - {x: 0, y: 0, z: 4}
-  - {x: 2, y: 0, z: 4}
+  - {x: 5, y: 0, z: 4}
 --- !u!225 &617762863
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -447,22 +447,6 @@ MonoBehaviour:
   - {x: 37, y: -142}
   - {x: 24, y: -174}
   _canvasGroup: {fileID: 438926305}
---- !u!114 &1001000000000000101
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 627485036}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 68dbf92e2b2f49c2958c3be3d9199173, type: 3}
-  m_Name:
-  m_EditorClassIdentifier: ScriptsAssembly::EnemyStatus_ParentView
-  _nodeRoot: {fileID: 1001000000000000111}
-  _nodePrefab: {fileID: 1001000000000000001, guid: 76a342f4ebd14cfa9f15278206c9ce4e, type: 3}
-  _canvasGroup: {fileID: 1001000000000000115}
-  _headOffset: {x: 0, y: 1.5, z: 0}
 --- !u!4 &639525773
 Transform:
   m_ObjectHideFlags: 0
@@ -997,6 +981,22 @@ Canvas:
   m_SortingLayerID: 0
   m_SortingOrder: 0
   m_TargetDisplay: 0
+--- !u!114 &1001000000000000101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 627485036}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 68dbf92e2b2f49c2958c3be3d9199173, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScriptsAssembly::EnemyStatus_ParentView
+  _nodeRoot: {fileID: 1001000000000000111}
+  _nodePrefab: {fileID: 1001000000000000001, guid: 76a342f4ebd14cfa9f15278206c9ce4e, type: 3}
+  _canvasGroup: {fileID: 1001000000000000115}
+  _headOffset: {x: 0, y: 1.5, z: 0}
 --- !u!1 &1001000000000000110
 GameObject:
   m_ObjectHideFlags: 0
@@ -1046,7 +1046,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
   m_IgnoreReversedGraphics: 1
   m_BlockingObjects: 0
@@ -1063,7 +1063,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
   m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
