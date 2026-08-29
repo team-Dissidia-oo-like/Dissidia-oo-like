@@ -27,11 +27,13 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleMenuManager>(Lifetime.Singleton);
         builder.Register<BattleCursorSystem>(Lifetime.Singleton);
         builder.Register<BattleLoop>(Lifetime.Singleton);
+        builder.Register<BattleIntroState>(Lifetime.Singleton);
 
         // --- 2. ViewModels ---
         builder.Register<Turn_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleMenu_ViewModel>(Lifetime.Singleton);
         builder.Register<AllyStatus_ViewModel>(Lifetime.Singleton);
+        builder.Register<BattleIntro_ViewModel>(Lifetime.Singleton);
 
         // --- 3. Views ---
         // インスペクターで配置済みの Turn_ParentView をコンテナに登録
