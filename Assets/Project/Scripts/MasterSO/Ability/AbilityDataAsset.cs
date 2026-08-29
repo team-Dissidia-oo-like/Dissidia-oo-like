@@ -18,6 +18,9 @@ public class AbilityDataAsset : ScriptableObject
     public BuffDataAsset[] TriggeredBuffs;
     public DebuffDataAsset[] TriggeredDebuffs;
 
+    // 発動時に再生するAnimatorのstate名(Animator.Playで直接指定する)。キャラクターごとに同名のstateを用意する運用とする
+    public string MotionStateName;
+
     public virtual int CalculateAttackCount(IAbilityContext context) => AttackCount;
     public virtual float CalculatePower(IAbilityContext context) => Power;
 
