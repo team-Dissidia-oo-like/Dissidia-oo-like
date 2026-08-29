@@ -461,11 +461,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScriptsAssembly::EnemyStatus_ParentView
   _nodeRoot: {fileID: 1001000000000000111}
   _nodePrefab: {fileID: 1001000000000000001, guid: 76a342f4ebd14cfa9f15278206c9ce4e, type: 3}
-  _slotPositions:
-  - {x: -50, y: -110}
-  - {x: -37, y: -142}
-  - {x: -24, y: -174}
   _canvasGroup: {fileID: 1001000000000000115}
+  _headOffset: {x: 0, y: 1.5, z: 0}
 --- !u!4 &639525773
 Transform:
   m_ObjectHideFlags: 0

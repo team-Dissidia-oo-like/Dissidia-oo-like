@@ -12,6 +12,11 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] List<Vector3> _allySlotPositions; // index 0 = 味方PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
     [SerializeField] List<Vector3> _enemySlotPositions; // index 0 = 敵PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
 
+    readonly List<Transform> _enemyTransforms = new();
+
+    // 生成済みの敵オブジェクトのTransform(PartyIndex順)。EnemyStatus_ParentViewが頭上UIの追従先として参照する
+    public IReadOnlyList<Transform> EnemyTransforms => _enemyTransforms;
+
     [Inject]
     public void Construct(BattleIntro_ViewModel viewModel)
     {
@@ -32,15 +37,16 @@ public class FieldCharacter_ParentView : MonoBehaviour
         }
         for (int i = 0; i < viewModel.EnemyCount; i++)
         {
-            CreateNode(_enemyNodePrefab, _enemySlotPositions[i]);
+            _enemyTransforms.Add(CreateNode(_enemyNodePrefab, _enemySlotPositions[i]));
         }
 
         viewModel.NotifyIntroFinished();
     }
 
-    void CreateNode(GameObject prefab, Vector3 position)
+    Transform CreateNode(GameObject prefab, Vector3 position)
     {
         var instance = Instantiate(prefab, _nodeRoot);
         instance.transform.localPosition = position;
+        return instance.transform;
     }
 }

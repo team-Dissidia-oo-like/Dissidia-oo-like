@@ -15,6 +15,17 @@ public class EnemyStatus_ChildView : MonoBehaviour
     [SerializeField] Slider _hpSlider; // HP割合を表示するスライダー(Interactable: OFF)
     [SerializeField] TMP_Text _hpText; // HP割合の数値表示(例: "80%")
 
+    RectTransform _rectTransform;
+    RectTransform _canvasRectTransform; // 自身が属するCanvasのRectTransform(ScreenPointToLocalPointInRectangle用)
+    Transform _target; // 頭上表示の追従先(敵の3Dオブジェクトのtransform)。未設定の間は追従しない
+    Camera _worldCamera; // _targetのワールド座標をスクリーン座標に変換するためのカメラ
+    Vector3 _headOffset; // _targetのワールド座標からのオフセット(頭上に少し浮かせる)
+
+    void Awake()
+    {
+        _rectTransform = (RectTransform)transform;
+    }
+
     public void Setup(CharacterStatus character)
     {
         _nameText.text = character.Name;
@@ -24,6 +35,24 @@ public class EnemyStatus_ChildView : MonoBehaviour
         _hpSlider.maxValue = character.MaxHp;
 
         character.CurrentHp.Subscribe(hp => UpdateHp(hp, character.MaxHp)).AddTo(this);
+    }
+
+    // 頭上表示の追従先を設定する。敵の3Dオブジェクト配置(FieldCharacter_ParentView)の完了後に呼ばれる
+    public void SetTrackingTarget(Transform target, RectTransform canvasRectTransform, Camera worldCamera, Vector3 headOffset)
+    {
+        _target = target;
+        _canvasRectTransform = canvasRectTransform;
+        _worldCamera = worldCamera;
+        _headOffset = headOffset;
+    }
+
+    void LateUpdate()
+    {
+        if (_target == null) return;
+
+        var screenPoint = _worldCamera.WorldToScreenPoint(_target.position + _headOffset);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRectTransform, screenPoint, null, out var localPoint);
+        _rectTransform.anchoredPosition = localPoint;
     }
 
     void UpdateHp(int currentHp, int maxHp)
