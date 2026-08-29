@@ -33,6 +33,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<Turn_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleMenu_ViewModel>(Lifetime.Singleton);
         builder.Register<AllyStatus_ViewModel>(Lifetime.Singleton);
+        builder.Register<EnemyStatus_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleIntro_ViewModel>(Lifetime.Singleton);
 
         // --- 3. Views ---
@@ -42,6 +43,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<BattleMenu_ParentView>();
         // インスペクターで配置済みの AllyStatus_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<AllyStatus_ParentView>();
+        // インスペクターで配置済みの EnemyStatus_ParentView をコンテナに登録
+        builder.RegisterComponentInHierarchy<EnemyStatus_ParentView>();
         // インスペクターで配置済みの FieldCharacter_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<FieldCharacter_ParentView>();
 
