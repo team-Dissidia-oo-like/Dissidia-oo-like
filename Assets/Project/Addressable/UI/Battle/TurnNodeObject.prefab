@@ -245,9 +245,9 @@ MonoBehaviour:
   _player1Icon: {fileID: 3445674281854026479, guid: b8b8b592608339647b24e46236dfae77, type: 3}
   _player2Icon: {fileID: 5385673603564694379, guid: 1281aad524b203e49bdefb3e4bc25e68, type: 3}
   _player3Icon: {fileID: 8863232473996215911, guid: e1a56865bba8d374f820ffbc3b087efe, type: 3}
-  _enemy1Icon: {fileID: 21300000, guid: d5d9a0ae7481b3e45a7d470d85eca55f, type: 3}
-  _enemy2Icon: {fileID: 21300000, guid: 040a2014caa90f04ea92628c69974073, type: 3}
-  _enemy3Icon: {fileID: 21300000, guid: 87d5b23feb8b8eb4c933031c9110446e, type: 3}
+  _enemyAIcon: {fileID: 21300000, guid: d5d9a0ae7481b3e45a7d470d85eca55f, type: 3}
+  _enemyBIcon: {fileID: 21300000, guid: 040a2014caa90f04ea92628c69974073, type: 3}
+  _enemyCIcon: {fileID: 21300000, guid: 87d5b23feb8b8eb4c933031c9110446e, type: 3}
   _playerIconImage: {fileID: 9119751045731793119}
 --- !u!114 &3764339169406067495
 MonoBehaviour:

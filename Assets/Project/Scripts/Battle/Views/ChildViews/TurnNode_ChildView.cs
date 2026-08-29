@@ -4,6 +4,7 @@ using UnityEngine.UI;
 
 // ターン順ストリップの1ノード。アイコン表示と、Turn_ParentViewから操作される拡大縮小/フェード用の参照を公開する。
 // アイコンはCharacterStatus.Iconではなく、陣営(Team)とパーティ内の並び順(PartyIndex)に応じてここで用意した6種のSpriteから出し分ける。
+// 敵側はEnemyStatus_ChildViewで定義するアルファベットID(A/B/C)の画像(Enemy_A/B/C.png)と同じ素材を参照する。
 public class TurnNode_ChildView : MonoBehaviour
 {
     [SerializeField] Image _iconImage;
@@ -11,9 +12,9 @@ public class TurnNode_ChildView : MonoBehaviour
     [SerializeField] Sprite _player1Icon;
     [SerializeField] Sprite _player2Icon;
     [SerializeField] Sprite _player3Icon;
-    [SerializeField] Sprite _enemy1Icon;
-    [SerializeField] Sprite _enemy2Icon;
-    [SerializeField] Sprite _enemy3Icon;
+    [SerializeField] Sprite _enemyAIcon;
+    [SerializeField] Sprite _enemyBIcon;
+    [SerializeField] Sprite _enemyCIcon;
 
     // プレイヤーの場合のみ、そのキャラクターのDataAsset.Iconを表示する(敵の場合は非表示)
     [SerializeField] Image _playerIconImage;
@@ -62,9 +63,9 @@ public class TurnNode_ChildView : MonoBehaviour
 
         return actor.PartyIndex switch
         {
-            0 => _enemy1Icon,
-            1 => _enemy2Icon,
-            _ => _enemy3Icon,
+            0 => _enemyAIcon,
+            1 => _enemyBIcon,
+            _ => _enemyCIcon,
         };
     }
 }
