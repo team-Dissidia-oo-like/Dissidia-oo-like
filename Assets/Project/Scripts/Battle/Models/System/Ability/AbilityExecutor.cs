@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using System.Linq;
 
 // アビリティ+使用者+対象候補一覧を受け取り、対象解決→ダメージ計算→HP反映→
-// バフ・デバフ付与→ApplyAdditionalEffect呼び出しまでを行う実行エンジン。
+// バフ・デバフ付与→ApplyAdditionalEffect呼び出し→AbilityMotionState.RequestMotion呼び出しまでを行う実行エンジン。
+// ダメージ計算・HP反映は即座に確定させ、モーション再生(見た目の表示演出)は
+// AbilityMotionStateを介してView側に委ねる。
 // Single/SingleAllyの対象はselectedTargetで受け取る。未指定(null)の場合は
 // 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
 public static class AbilityExecutor
@@ -15,6 +17,7 @@ public static class AbilityExecutor
         StatusEffectManager statusEffectManager,
         SpecialParameterManager specialParameterManager,
         TurnOrderCalculator turnOrderCalculator,
+        AbilityMotionState abilityMotionState,
         CharacterStatus selectedTarget = null)
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager);
@@ -30,11 +33,15 @@ public static class AbilityExecutor
             statusEffectManager.TryApply(user.Id, buff);
         }
 
+        // モーション再生中の1ヒットあたり表示演出用に、全対象への1発あたりダメージを合算しておく
+        var totalDamagePerHit = 0;
+
         foreach (var target in targets)
         {
             var damagePerHit = CalculateDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute);
             var totalDamage = damagePerHit * attackCount;
             target.ApplyDamage((int)Math.Round(totalDamage));
+            totalDamagePerHit += (int)Math.Round(damagePerHit);
 
             foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
             {
@@ -43,6 +50,8 @@ public static class AbilityExecutor
 
             ability.ApplyAdditionalEffect(user.Id, target.Id, statusEffectManager, turnOrderCalculator, characters);
         }
+
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(ability.MotionStateName, totalDamagePerHit, attackCount));
     }
 
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))
