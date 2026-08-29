@@ -22,7 +22,8 @@ public class BattleLoop
         BattleMenuManager battleMenuManager,
         StatusEffectManager statusEffectManager,
         SpecialParameterManager specialParameterManager,
-        TurnOrderCalculator turnOrderCalculator)
+        TurnOrderCalculator turnOrderCalculator,
+        BattleIntroState battleIntroState)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -30,6 +31,7 @@ public class BattleLoop
         _statusEffectManager = statusEffectManager;
         _specialParameterManager = specialParameterManager;
         _turnOrderCalculator = turnOrderCalculator;
+        _battleIntroState = battleIntroState;
     }
 
     readonly TurnManager _turnManager;
@@ -38,9 +40,12 @@ public class BattleLoop
     readonly StatusEffectManager _statusEffectManager;
     readonly SpecialParameterManager _specialParameterManager;
     readonly TurnOrderCalculator _turnOrderCalculator;
+    readonly BattleIntroState _battleIntroState;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
     {
+        await WaitForIntroFinishedAsync(cancellation);
+
         while (true)
         {
             if (TryGetResult(out var result))
@@ -87,6 +92,28 @@ public class BattleLoop
         if (actor.Abilities.Count == 0) return;
 
         AbilityExecutor.Execute(actor.Abilities[0], actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator);
+    }
+
+    // BattleIntroState.IsFinishedがtrueになるまで待つ(戦闘開始演出でキャラクターの配置が完了するまで)
+    UniTask WaitForIntroFinishedAsync(CancellationToken cancellation)
+    {
+        var tcs = new UniTaskCompletionSource();
+
+        IDisposable subscription = null;
+        subscription = _battleIntroState.IsFinished.Subscribe(isFinished =>
+        {
+            if (!isFinished) return;
+            subscription?.Dispose();
+            tcs.TrySetResult();
+        });
+
+        cancellation.Register(() =>
+        {
+            subscription?.Dispose();
+            tcs.TrySetCanceled(cancellation);
+        });
+
+        return tcs.Task;
     }
 
     // TurnManager.IsTurnDisplayReadyがtrueになるまで待つ(ターン順ストリップの消化/シフト演出が完了するまで)
