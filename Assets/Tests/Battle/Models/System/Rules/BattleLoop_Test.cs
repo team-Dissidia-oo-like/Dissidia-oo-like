@@ -188,7 +188,7 @@ public class BattleLoop_Test
 
             battleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
             // モーション再生Viewからの完了通知を模擬し、EndTurnまで進めるようにする
-            abilityMotionState.NotifyMotionFinished(0);
+            abilityMotionState.NotifyMotionFinished();
 
             // OnSelectionConfirmed発火によるBattleLoop側の継続処理(AbilityExecutor実行〜EndTurn)は
             // Confirmの呼び出しと同期的には走らないため、CancelAndAwaitで実行を進めてから検証する
@@ -206,7 +206,7 @@ public class BattleLoop_Test
     [Test]
     public async Task RunAsync_ExecutesAbilityOnConfirmedEnemyTarget_ForSingleTargetAbility()
     {
-        var (battleLoop, battleMenuManager, _, _, enemies, _, cleanup) =
+        var (battleLoop, battleMenuManager, _, _, enemies, abilityMotionState, cleanup) =
             CreateBattleLoopForSingleActorTurn(AbilityTarget.Single, enemyCount: 2);
         try
         {
@@ -216,6 +216,8 @@ public class BattleLoop_Test
             var targetIndex = battleMenuManager.EnemyTargetSelectElements.CurrentValue
                 .First(e => e.Target == enemies[1]).Index;
             battleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: targetIndex);
+            // ダメージのHP反映はNotifyHit呼び出し時まで遅延されるため、View完了通知を模擬する
+            abilityMotionState.NotifyHit();
 
             // OnSelectionConfirmed発火によるBattleLoop側の継続処理(AbilityExecutor.Executeの実行)は
             // Confirmの呼び出しと同期的には走らないため、CancelAndAwaitで実行を進めてから結果を検証する
@@ -234,7 +236,7 @@ public class BattleLoop_Test
     [Test]
     public async Task RunAsync_UsesAllyTarget_NotEnemyTargetOrActor_ForSingleAllyAbility()
     {
-        var (battleLoop, battleMenuManager, actor, ally, enemy, cleanup) = CreateBattleLoopForSingleAllyActorTurn();
+        var (battleLoop, battleMenuManager, actor, ally, enemy, abilityMotionState, cleanup) = CreateBattleLoopForSingleAllyActorTurn();
         try
         {
             using var cts = new CancellationTokenSource();
@@ -247,6 +249,8 @@ public class BattleLoop_Test
             var allyTargetIndex = battleMenuManager.AllyTargetSelectElements.CurrentValue
                 .First(e => e.Target == ally).Index;
             battleMenuManager.ConfirmAlly(allyTargetIndex);
+            // ダメージのHP反映はNotifyHit呼び出し時まで遅延されるため、View完了通知を模擬する
+            abilityMotionState.NotifyHit();
 
             // OnSelectionConfirmed発火によるBattleLoop側の継続処理(AbilityExecutor.Executeの実行)は
             // ConfirmAllyの呼び出しと同期的には走らないため、CancelAndAwaitで実行を進めてから結果を検証する
@@ -267,11 +271,13 @@ public class BattleLoop_Test
     [Test]
     public async Task RunAsync_ExecutesEnemyFirstAbilityAgainstFirstPlayer_WhenEnemyTurnBegins()
     {
-        var (battleLoop, players, cleanup) = CreateBattleLoopForEnemyTurn(hasAbility: true);
+        var (battleLoop, players, abilityMotionState, cleanup) = CreateBattleLoopForEnemyTurn(hasAbility: true);
         try
         {
             using var cts = new CancellationTokenSource();
             var runTask = battleLoop.RunAsync(cts.Token);
+            // ダメージのHP反映はNotifyHit呼び出し時まで遅延されるため、View完了通知を模擬する
+            abilityMotionState.NotifyHit();
 
             Assert.AreEqual(90, players[0].CurrentHp.CurrentValue, "対象未指定時はAbilityExecutor側のフォールバックでプレイヤー0番目にダメージが入るはず");
             Assert.AreEqual(100, players[1].CurrentHp.CurrentValue, "フォールバック対象ではないプレイヤーにはダメージが入らないはず");
@@ -288,7 +294,7 @@ public class BattleLoop_Test
     [Test]
     public async Task RunAsync_DoesNothing_WhenEnemyHasNoAbilities()
     {
-        var (battleLoop, players, cleanup) = CreateBattleLoopForEnemyTurn(hasAbility: false);
+        var (battleLoop, players, _, cleanup) = CreateBattleLoopForEnemyTurn(hasAbility: false);
         try
         {
             using var cts = new CancellationTokenSource();
@@ -396,7 +402,7 @@ public class BattleLoop_Test
     }
 
     // SingleAlly検証用: SingleAllyアビリティを持つ確実に先手を取る行動者、その行動者より遅い味方1人、敵1体を用意する
-    static (BattleLoop battleLoop, BattleMenuManager battleMenuManager, CharacterStatus actor, CharacterStatus ally, CharacterStatus enemy, Action cleanup)
+    static (BattleLoop battleLoop, BattleMenuManager battleMenuManager, CharacterStatus actor, CharacterStatus ally, CharacterStatus enemy, AbilityMotionState abilityMotionState, Action cleanup)
         CreateBattleLoopForSingleAllyActorTurn()
     {
         var created = new List<UnityEngine.Object>();
@@ -439,8 +445,9 @@ public class BattleLoop_Test
         var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
         var specialParameterManager = new SpecialParameterManager();
         var battleMenuManager = new BattleMenuManager();
+        var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), new AbilityMotionState());
+            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState);
 
         var actor = battleMemberManager.Characters.First(c => c.Name == "Actor");
         var ally = battleMemberManager.Characters.First(c => c.Name == "Ally");
@@ -454,12 +461,12 @@ public class BattleLoop_Test
             }
         }
 
-        return (battleLoop, battleMenuManager, actor, ally, enemy, Cleanup);
+        return (battleLoop, battleMenuManager, actor, ally, enemy, abilityMotionState, Cleanup);
     }
 
     // 敵ターン検証用: 確実に先手を取る速い敵1体(hasAbilityで先頭アビリティの有無を切り替える)と、
     // フォールバック対象(先頭)かどうかを見分けるための遅いプレイヤー2人を用意する
-    static (BattleLoop battleLoop, List<CharacterStatus> players, Action cleanup)
+    static (BattleLoop battleLoop, List<CharacterStatus> players, AbilityMotionState abilityMotionState, Action cleanup)
         CreateBattleLoopForEnemyTurn(bool hasAbility)
     {
         var created = new List<UnityEngine.Object>();
@@ -502,8 +509,9 @@ public class BattleLoop_Test
         var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
         var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
         var specialParameterManager = new SpecialParameterManager();
+        var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), new AbilityMotionState());
+            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState);
 
         var players = new List<CharacterStatus>
         {
@@ -519,7 +527,7 @@ public class BattleLoop_Test
             }
         }
 
-        return (battleLoop, players, Cleanup);
+        return (battleLoop, players, abilityMotionState, Cleanup);
     }
 
     static (BattleLoop, Action cleanup) CreateBattleLoop(int playerHp, int enemyHp)

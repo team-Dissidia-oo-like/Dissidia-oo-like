@@ -68,7 +68,6 @@ public class BattleLoop
                 await ExecuteEnemyTurnAsync(actor, cancellation);
             }
 
-            await WaitForAbilityMenuHiddenAsync(cancellation);
             _turnManager.EndTurn(actor);
 
             await UniTask.Yield(cancellation);
@@ -85,6 +84,9 @@ public class BattleLoop
             ? selection.AllyTarget
             : selection.EnemyTarget;
 
+        // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
+        await WaitForAbilityMenuHiddenAsync(cancellation);
+
         AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
         await WaitForMotionFinishedAsync(cancellation);
     }
@@ -93,6 +95,9 @@ public class BattleLoop
     // フォールバック(相手0番目)に委ねて実行する。アビリティを持たない敵は何もしない。
     async UniTask ExecuteEnemyTurnAsync(CharacterStatus actor, CancellationToken cancellation)
     {
+        // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
+        await WaitForAbilityMenuHiddenAsync(cancellation);
+
         if (actor.Abilities.Count == 0) return;
 
         AbilityExecutor.Execute(actor.Abilities[0], actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState);
