@@ -31,6 +31,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
 
     BattleMemberManager _battleMemberManager;
     AbilityMotionState _abilityMotionState;
+    GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
 
     [Inject]
     public void Construct(BattleIntro_ViewModel viewModel, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState)
@@ -92,10 +93,17 @@ public class FieldCharacter_ParentView : MonoBehaviour
         ShowAbilityNameAsync(request.AbilityName).Forget();
     }
 
-    // アビリティ名ポップアップを表示し、_abilityNameDisplaySeconds秒後に破棄する
+    // アビリティ名ポップアップを表示し、_abilityNameDisplaySeconds秒後に破棄する。
+    // 表示中に次のアビリティが実行された場合、前回のインスタンスが残ったまま重複表示されないよう即座に破棄してから表示し直す
     async UniTaskVoid ShowAbilityNameAsync(string abilityName)
     {
+        if (_currentAbilityNameInstance != null)
+        {
+            Destroy(_currentAbilityNameInstance);
+        }
+
         var instance = Instantiate(_abilityNameObjectPrefab, _abilityNameUiRoot);
+        _currentAbilityNameInstance = instance;
         ((RectTransform)instance.transform).anchoredPosition = _abilityNameAnchoredPosition;
         instance.GetComponent<AbilityNameObject_View>().Setup(abilityName);
 
@@ -104,6 +112,10 @@ public class FieldCharacter_ParentView : MonoBehaviour
         if (instance != null)
         {
             Destroy(instance);
+            if (_currentAbilityNameInstance == instance)
+            {
+                _currentAbilityNameInstance = null;
+            }
         }
     }
 

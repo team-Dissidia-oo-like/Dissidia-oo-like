@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using R3;
+using UnityEngine;
 
 // アビリティ実行時のモーション再生要求と、View側の進行通知を仲介する。
 // BattleLoopはRequestMotionでモーション再生を要求し、OnMotionFinishedの発火を待ってから次のターンへ進む。
@@ -33,10 +34,16 @@ public class AbilityMotionState
         _onMotionRequested.OnNext(request);
     }
 
-    // モーション再生View側が1ヒットのAnimationEventで呼ぶ。このタイミングで初めて対象のHPへダメージを反映する
+    // モーション再生View側が1ヒットのAnimationEventで呼ぶ。このタイミングで初めて対象のHPへダメージを反映する。
+    // AnimationClip上のOnHitイベント数はAbilityのAttackCountと一致している必要があり、
+    // 一致しない(=想定より多く呼ばれた)場合はダメージが反映されないまま無視されるため警告を出す
     public void NotifyHit()
     {
-        if (_pendingHits.Count == 0) return;
+        if (_pendingHits.Count == 0)
+        {
+            Debug.LogWarning($"{nameof(AbilityMotionState)}: {nameof(NotifyHit)}がAttackCountを超えて呼ばれました。AnimationClip上のOnHitイベント数を確認してください。");
+            return;
+        }
 
         var hit = _pendingHits.Dequeue();
         foreach (var targetDamage in hit.TargetDamages)
@@ -47,8 +54,17 @@ public class AbilityMotionState
         _onHit.OnNext(hit.DisplayDamage);
     }
 
-    // モーション再生View側が再生終了のAnimationEventで呼ぶ
-    public void NotifyMotionFinished() => _onMotionFinished.OnNext(_totalDamage);
+    // モーション再生View側が再生終了のAnimationEventで呼ぶ。
+    // AnimationClip上のOnHitイベント数がAttackCountに満たない場合、未消化のヒットが残ったままになり
+    // 該当分のダメージがHPへ反映されずに消えるため警告を出す
+    public void NotifyMotionFinished()
+    {
+        if (_pendingHits.Count > 0)
+        {
+            Debug.LogWarning($"{nameof(AbilityMotionState)}: {nameof(NotifyMotionFinished)}の時点で未消化のヒットが{_pendingHits.Count}件残っています。AnimationClip上のOnHitイベント数がAttackCountに満たず、ダメージが反映されていません。");
+        }
+        _onMotionFinished.OnNext(_totalDamage);
+    }
 }
 
 // モーション再生に必要な最小情報
