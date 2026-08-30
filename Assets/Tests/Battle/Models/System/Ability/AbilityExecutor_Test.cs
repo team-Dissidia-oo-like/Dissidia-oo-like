@@ -17,6 +17,7 @@ public class AbilityExecutor_Test
 
         var abilityMotionState = new AbilityMotionState();
         AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+        NotifyHits(abilityMotionState, 1);
 
         Assert.AreEqual(90, enemies[0].CurrentHp.CurrentValue);
         Assert.AreEqual(100, enemies[1].CurrentHp.CurrentValue);
@@ -35,6 +36,7 @@ public class AbilityExecutor_Test
 
         var abilityMotionState = new AbilityMotionState();
         AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+        NotifyHits(abilityMotionState, 1);
 
         Assert.AreEqual(90, enemies[0].CurrentHp.CurrentValue);
         Assert.AreEqual(90, enemies[1].CurrentHp.CurrentValue);
@@ -54,6 +56,7 @@ public class AbilityExecutor_Test
 
         var abilityMotionState = new AbilityMotionState();
         AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+        NotifyHits(abilityMotionState, 3);
 
         // 1発 = 10 + 5 - 0 = 15、3発で45
         Assert.AreEqual(55, enemies[0].CurrentHp.CurrentValue);
@@ -73,6 +76,7 @@ public class AbilityExecutor_Test
 
         var abilityMotionState = new AbilityMotionState();
         AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+        NotifyHits(abilityMotionState, 1);
 
         Assert.AreEqual(100, enemies[0].CurrentHp.CurrentValue);
 
@@ -92,6 +96,7 @@ public class AbilityExecutor_Test
 
         var abilityMotionState = new AbilityMotionState();
         AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+        NotifyHits(abilityMotionState, 1);
 
         // 20 × (1 - 0.5) = 10
         Assert.AreEqual(90, enemies[0].CurrentHp.CurrentValue);
@@ -140,6 +145,7 @@ public class AbilityExecutor_Test
         AbilityExecutor.Execute(
             ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState,
             selectedTarget: enemies[1]);
+        NotifyHits(abilityMotionState, 1);
 
         Assert.AreEqual(100, enemies[0].CurrentHp.CurrentValue);
         Assert.AreEqual(90, enemies[1].CurrentHp.CurrentValue);
@@ -160,6 +166,7 @@ public class AbilityExecutor_Test
         AbilityExecutor.Execute(
             ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState,
             selectedTarget: allies[1]);
+        NotifyHits(abilityMotionState, 1);
 
         Assert.AreEqual(100, allies[0].CurrentHp.CurrentValue);
         Assert.AreEqual(90, allies[1].CurrentHp.CurrentValue);
@@ -178,6 +185,7 @@ public class AbilityExecutor_Test
 
         var abilityMotionState = new AbilityMotionState();
         AbilityExecutor.Execute(ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+        NotifyHits(abilityMotionState, 1);
 
         Assert.AreEqual(90, allies[0].CurrentHp.CurrentValue);
         Assert.AreEqual(100, allies[1].CurrentHp.CurrentValue);
@@ -300,6 +308,15 @@ public class AbilityExecutor_Test
     {
         var onValidate = typeof(CharacterDataAsset).GetMethod("OnValidate", BindingFlags.NonPublic | BindingFlags.Instance);
         onValidate.Invoke(asset, null);
+    }
+
+    // ダメージのHP反映はNotifyHit呼び出し時まで遅延されるため、attackCount回分呼んで反映させる
+    static void NotifyHits(AbilityMotionState abilityMotionState, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            abilityMotionState.NotifyHit();
+        }
     }
 
     static void DestroyAll(List<Object> objects)
