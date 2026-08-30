@@ -22,9 +22,15 @@ public class AbilityMotionState
     readonly Queue<AbilityHit> _pendingHits = new();
     int _totalDamage;
 
-    // AbilityExecutorがアビリティ実行後に呼ぶ。この時点ではまだ対象のHPへ反映しない
+    // AbilityExecutorがアビリティ実行後に呼ぶ。この時点ではまだ対象のHPへ反映しない。
+    // 前回のモーションがNotifyMotionFinishedを経ずに未消化のヒットを残したまま次のRequestMotionが呼ばれた場合、
+    // そのヒット分のダメージが警告なくClearされて消えてしまうため警告を出す
     public void RequestMotion(AbilityMotionRequest request)
     {
+        if (_pendingHits.Count > 0)
+        {
+            Debug.LogWarning($"{nameof(AbilityMotionState)}: {nameof(RequestMotion)}の時点で前回モーションの未消化のヒットが{_pendingHits.Count}件残っています。NotifyMotionFinishedを経ずに次のRequestMotionが呼ばれた可能性があります。");
+        }
         _pendingHits.Clear();
         foreach (var hit in request.Hits)
         {

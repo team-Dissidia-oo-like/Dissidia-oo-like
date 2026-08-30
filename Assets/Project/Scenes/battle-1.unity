@@ -998,7 +998,7 @@ GameObject:
   - component: {fileID: 2125394847}
   - component: {fileID: 2125394846}
   m_Layer: 5
-  m_Name: AbilityNamaeCanvas
+  m_Name: AbilityNameCanvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

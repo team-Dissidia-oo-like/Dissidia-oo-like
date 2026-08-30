@@ -187,7 +187,8 @@ public class BattleLoop_Test
             Assert.AreSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue);
 
             battleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
-            // モーション再生Viewからの完了通知を模擬し、EndTurnまで進めるようにする
+            // モーション再生Viewからの完了通知を模擬し、EndTurnまで進めるようにする(ダメージのHP反映はNotifyHit呼び出し時まで遅延されるため、先にNotifyHitを呼ぶ)
+            abilityMotionState.NotifyHit();
             abilityMotionState.NotifyMotionFinished();
 
             // OnSelectionConfirmed発火によるBattleLoop側の継続処理(AbilityExecutor実行〜EndTurn)は
