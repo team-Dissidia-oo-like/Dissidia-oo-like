@@ -1,9 +1,15 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
+using Cysharp.Threading.Tasks;
+using R3;
 using UnityEngine;
 using VContainer;
 
 // 戦闘開始時、味方/敵の仮オブジェクトを指定座標にInstantiateするだけの簡易View。
 // 出現演出そのもの(アニメーション)は本チケットのスコープ外で、配置が終わり次第即座に完了を通知する。
+// また、AbilityMotionState.OnMotionRequestedを購読し、行為者のモーション再生をAbilityMotion_ChildViewへ仲介するほか、
+// モーション再生開始と同時にアビリティ名ポップアップ(AbilityNameObject)を表示する。
 public class FieldCharacter_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _nodeRoot; // 生成した要素の親(3Dフィールド上のTransform)
@@ -12,14 +18,27 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] List<Vector3> _allySlotPositions; // index 0 = 味方PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
     [SerializeField] List<Vector3> _enemySlotPositions; // index 0 = 敵PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
 
+    [SerializeField] Transform _abilityNameUiRoot; // AbilityNameObjectの生成先Canvas(RectTransform)
+    [SerializeField] GameObject _abilityNameObjectPrefab; // アビリティ名ポップアップのプレハブ(AbilityNameObject)
+    [SerializeField] Vector2 _abilityNameAnchoredPosition; // AbilityNameObjectの表示位置(_abilityNameUiRoot基準のanchoredPosition)
+    [SerializeField] float _abilityNameDisplaySeconds = 2.5f; // AbilityNameObjectを表示し続ける秒数
+
+    readonly List<Transform> _allyTransforms = new();
     readonly List<Transform> _enemyTransforms = new();
 
     // 生成済みの敵オブジェクトのTransform(PartyIndex順)。EnemyStatus_ParentViewが頭上UIの追従先として参照する
     public IReadOnlyList<Transform> EnemyTransforms => _enemyTransforms;
 
+    BattleMemberManager _battleMemberManager;
+    AbilityMotionState _abilityMotionState;
+    GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
+
     [Inject]
-    public void Construct(BattleIntro_ViewModel viewModel)
+    public void Construct(BattleIntro_ViewModel viewModel, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState)
     {
+        _battleMemberManager = battleMemberManager;
+        _abilityMotionState = abilityMotionState;
+
         if (_allySlotPositions.Count < viewModel.AllyCount)
         {
             Debug.LogError($"{nameof(FieldCharacter_ParentView)}: _allySlotPositionsが{_allySlotPositions.Count}件しか設定されていません({viewModel.AllyCount}件必要です)。Inspectorで設定してください。");
@@ -33,7 +52,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
 
         for (int i = 0; i < viewModel.AllyCount; i++)
         {
-            CreateNode(_allyNodePrefab, _allySlotPositions[i]);
+            _allyTransforms.Add(CreateNode(_allyNodePrefab, _allySlotPositions[i]));
         }
         for (int i = 0; i < viewModel.EnemyCount; i++)
         {
@@ -41,6 +60,63 @@ public class FieldCharacter_ParentView : MonoBehaviour
         }
 
         viewModel.NotifyIntroFinished();
+
+        abilityMotionState.OnMotionRequested.Subscribe(OnMotionRequested).AddTo(this);
+    }
+
+    // ActorIdから行為者のTeam/PartyIndexを引き、対応するModel子オブジェクトのAbilityMotion_ChildViewへ再生を委ねる
+    void OnMotionRequested(AbilityMotionRequest request)
+    {
+        var actor = _battleMemberManager.Characters.FirstOrDefault(c => c.Id == request.ActorId);
+        if (actor == null)
+        {
+            Debug.LogError($"{nameof(FieldCharacter_ParentView)}: ActorId={request.ActorId} に対応するCharacterStatusが見つかりません。");
+            return;
+        }
+
+        var slotTransforms = actor.Team == CharacterTeam.Enemy ? _enemyTransforms : _allyTransforms;
+        if (actor.PartyIndex >= slotTransforms.Count)
+        {
+            Debug.LogError($"{nameof(FieldCharacter_ParentView)}: PartyIndex={actor.PartyIndex} に対応するTransformがありません。");
+            return;
+        }
+
+        var motionChildView = slotTransforms[actor.PartyIndex].GetComponentInChildren<AbilityMotion_ChildView>();
+        if (motionChildView == null)
+        {
+            Debug.LogError($"{nameof(FieldCharacter_ParentView)}: {slotTransforms[actor.PartyIndex].name} 配下に{nameof(AbilityMotion_ChildView)}が見つかりません。");
+            return;
+        }
+
+        motionChildView.Play(_abilityMotionState, request.MotionStateName);
+
+        ShowAbilityNameAsync(request.AbilityName).Forget();
+    }
+
+    // アビリティ名ポップアップを表示し、_abilityNameDisplaySeconds秒後に破棄する。
+    // 表示中に次のアビリティが実行された場合、前回のインスタンスが残ったまま重複表示されないよう即座に破棄してから表示し直す
+    async UniTaskVoid ShowAbilityNameAsync(string abilityName)
+    {
+        if (_currentAbilityNameInstance != null)
+        {
+            Destroy(_currentAbilityNameInstance);
+        }
+
+        var instance = Instantiate(_abilityNameObjectPrefab, _abilityNameUiRoot);
+        _currentAbilityNameInstance = instance;
+        ((RectTransform)instance.transform).anchoredPosition = _abilityNameAnchoredPosition;
+        instance.GetComponent<AbilityNameObject_View>().Setup(abilityName);
+
+        await UniTask.Delay(TimeSpan.FromSeconds(_abilityNameDisplaySeconds));
+
+        if (instance != null)
+        {
+            Destroy(instance);
+            if (_currentAbilityNameInstance == instance)
+            {
+                _currentAbilityNameInstance = null;
+            }
+        }
     }
 
     Transform CreateNode(GameObject prefab, Vector3 position)

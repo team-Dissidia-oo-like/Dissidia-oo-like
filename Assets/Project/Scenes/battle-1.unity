@@ -330,6 +330,10 @@ MonoBehaviour:
   - {x: -5, y: 0, z: 4}
   - {x: 0, y: 0, z: 4}
   - {x: 5, y: 0, z: 4}
+  _abilityNameUiRoot: {fileID: 2125394845}
+  _abilityNameObjectPrefab: {fileID: 1224830803404469058, guid: 19fef0330515cd7488661db7ab32efa1, type: 3}
+  _abilityNameAnchoredPosition: {x: 0, y: 150}
+  _abilityNameDisplaySeconds: 2.5
 --- !u!225 &617762863
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -395,7 +399,7 @@ Transform:
   m_GameObject: {fileID: 627485036}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 465.79547, y: 267.9319, z: 1.29095}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -531,7 +535,7 @@ GameObject:
   - component: {fileID: 705517944}
   - component: {fileID: 617762863}
   m_Layer: 5
-  m_Name: TurnList
+  m_Name: TurnListCanvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -697,7 +701,7 @@ GameObject:
   - component: {fileID: 1326490984}
   - component: {fileID: 1326490983}
   m_Layer: 5
-  m_Name: AbilityList
+  m_Name: AbilityListCanvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -871,13 +875,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1923788069}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.17819183, y: 0.16186564, z: -0.045361727, w: 0.9695305}
-  m_LocalPosition: {x: -1.73, y: 2.64, z: -8.57}
+  m_LocalRotation: {x: 0.07495197, y: 0.38171887, z: -0.031074472, w: 0.9207102}
+  m_LocalPosition: {x: -8.14, y: 2, z: -6.92}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 21.113, y: 18.61, z: -1.86}
+  m_LocalEulerAnglesHint: {x: 9.308, y: 45.037, z: 0}
 --- !u!1 &2071887206
 GameObject:
   m_ObjectHideFlags: 0
@@ -892,7 +896,7 @@ GameObject:
   - component: {fileID: 2071887208}
   - component: {fileID: 438926305}
   m_Layer: 5
-  m_Name: AllyStatusList
+  m_Name: AllyStatusListCanvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -977,6 +981,108 @@ Canvas:
   m_VertexColorAlwaysGammaSpace: 0
   m_UseReflectionProbes: 0
   m_AdditionalShaderChannelsFlag: 25
+  m_UpdateRectTransformForStandalone: 0
+  m_SortingLayerID: 0
+  m_SortingOrder: 0
+  m_TargetDisplay: 0
+--- !u!1 &2125394844
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2125394845}
+  - component: {fileID: 2125394848}
+  - component: {fileID: 2125394847}
+  - component: {fileID: 2125394846}
+  m_Layer: 5
+  m_Name: AbilityNameCanvas
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &2125394845
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2125394844}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0, y: 0, z: 0}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0, y: 0}
+--- !u!114 &2125394846
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2125394844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc42784cf147c0c48a680349fa168899, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.GraphicRaycaster
+  m_IgnoreReversedGraphics: 1
+  m_BlockingObjects: 0
+  m_BlockingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+--- !u!114 &2125394847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2125394844}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0cd44c1031e13a943bb63640046fad76, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.CanvasScaler
+  m_UiScaleMode: 1
+  m_ReferencePixelsPerUnit: 100
+  m_ScaleFactor: 1
+  m_ReferenceResolution: {x: 800, y: 600}
+  m_ScreenMatchMode: 0
+  m_MatchWidthOrHeight: 0
+  m_PhysicalUnit: 3
+  m_FallbackScreenDPI: 96
+  m_DefaultSpriteDPI: 96
+  m_DynamicPixelsPerUnit: 1
+  m_PresetInfoIsWorld: 0
+--- !u!223 &2125394848
+Canvas:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2125394844}
+  m_Enabled: 1
+  serializedVersion: 3
+  m_RenderMode: 0
+  m_Camera: {fileID: 0}
+  m_PlaneDistance: 100
+  m_PixelPerfect: 0
+  m_ReceivesEvents: 1
+  m_OverrideSorting: 0
+  m_OverridePixelPerfect: 0
+  m_SortingBucketNormalizedSize: 0
+  m_VertexColorAlwaysGammaSpace: 0
+  m_UseReflectionProbes: 0
+  m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 0
@@ -1120,10 +1226,11 @@ SceneRoots:
   - {fileID: 530792060}
   - {fileID: 207178953}
   - {fileID: 1326490982}
+  - {fileID: 2125394845}
   - {fileID: 705517943}
   - {fileID: 2071887207}
-  - {fileID: 627485038}
-  - {fileID: 654321003}
-  - {fileID: 907553851}
   - {fileID: 1001000000000000111}
   - {fileID: 639525773}
+  - {fileID: 654321003}
+  - {fileID: 627485038}
+  - {fileID: 907553851}

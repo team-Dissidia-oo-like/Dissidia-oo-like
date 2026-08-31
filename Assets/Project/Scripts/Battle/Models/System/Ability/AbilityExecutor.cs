@@ -2,10 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-// アビリティ+使用者+対象候補一覧を受け取り、対象解決→ダメージ計算→HP反映→
+// アビリティ+使用者+対象候補一覧を受け取り、対象解決→ヒットごとのダメージ算出→
 // バフ・デバフ付与→ApplyAdditionalEffect呼び出し→AbilityMotionState.RequestMotion呼び出しまでを行う実行エンジン。
-// ダメージ計算・HP反映は即座に確定させ、モーション再生(見た目の表示演出)は
-// AbilityMotionStateを介してView側に委ねる。
+// ダメージのHP反映はここでは行わず、AbilityMotionState側で各ヒットのタイミング(NotifyHit)まで遅延させる
+// (ダメージ表示とHPバーの減少を同じタイミングにするため)。バフ・デバフ付与とApplyAdditionalEffectは
+// 従来通りこの時点で即座に実行する。
 // Single/SingleAllyの対象はselectedTargetで受け取る。未指定(null)の場合は
 // 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
 public static class AbilityExecutor
@@ -33,22 +34,25 @@ public static class AbilityExecutor
             statusEffectManager.TryApply(user.Id, buff);
         }
 
-        // モーション再生中の表示演出用に、ヒットごとのダメージ(全対象合算)を記録する。
-        // 威力計算は将来的に乱数が入り毎回変動しうるため、1発あたりの値をまとめて算出せず、
-        // ヒットごとにCalculateDamagePerHitを都度呼び出す
-        var damagePerHit = new int[attackCount];
+        // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
+        // 威力計算は将来的に乱数が入り毎回変動しうるため、ヒットごとにCalculateDamagePerHitを都度呼び出し、
+        // その結果をHP反映(NotifyHit時)・表示の両方で使い回すことでズレが起きないようにする
+        var hits = new List<AbilityHit>();
+        for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
+        {
+            var targetDamages = new List<AbilityHitTargetDamage>();
+            var displayDamage = 0;
+            foreach (var target in targets)
+            {
+                var hitDamage = (int)Math.Round(CalculateDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute));
+                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage));
+                displayDamage += hitDamage;
+            }
+            hits.Add(new AbilityHit(displayDamage, targetDamages));
+        }
 
         foreach (var target in targets)
         {
-            var totalDamage = 0;
-            for (var hit = 0; hit < attackCount; hit++)
-            {
-                var hitDamage = (int)Math.Round(CalculateDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute));
-                totalDamage += hitDamage;
-                damagePerHit[hit] += hitDamage;
-            }
-            target.ApplyDamage(totalDamage);
-
             foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
             {
                 statusEffectManager.TryApply(target.Id, debuff);
@@ -57,7 +61,7 @@ public static class AbilityExecutor
             ability.ApplyAdditionalEffect(user.Id, target.Id, statusEffectManager, turnOrderCalculator, characters);
         }
 
-        abilityMotionState.RequestMotion(new AbilityMotionRequest(ability.MotionStateName, damagePerHit));
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, ability.MotionStateName, hits));
     }
 
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))
