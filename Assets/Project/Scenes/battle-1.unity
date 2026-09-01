@@ -334,6 +334,22 @@ MonoBehaviour:
   _abilityNameObjectPrefab: {fileID: 1224830803404469058, guid: 19fef0330515cd7488661db7ab32efa1, type: 3}
   _abilityNameAnchoredPosition: {x: 0, y: 150}
   _abilityNameDisplaySeconds: 2.5
+--- !u!114 &287275387
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 627485036}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7ea41997b026a0cd804d958502893bb4, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: ScriptsAssembly::DamagePopup_ParentView
+  _canvasRectTransform: {fileID: 2125394845}
+  _worldCamera: {fileID: 1923788071}
+  _damagePopupPrefab: {fileID: 8103348432186095, guid: bc62e14171dfc7a114db51771eb8457b, type: 3}
+  _headOffset: {x: 0, y: 1.5, z: 0}
 --- !u!225 &617762863
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -360,6 +376,7 @@ GameObject:
   - component: {fileID: 627485040}
   - component: {fileID: 597574993}
   - component: {fileID: 1001000000000000101}
+  - component: {fileID: 287275387}
   m_Layer: 0
   m_Name: ParentView
   m_TagString: Untagged
