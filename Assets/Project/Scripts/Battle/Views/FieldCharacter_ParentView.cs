@@ -29,9 +29,6 @@ public class FieldCharacter_ParentView : MonoBehaviour
     // 生成済みの敵オブジェクトのTransform(PartyIndex順)。EnemyStatus_ParentViewが頭上UIの追従先として参照する
     public IReadOnlyList<Transform> EnemyTransforms => _enemyTransforms;
 
-    // 生成済みの味方オブジェクトのTransform(PartyIndex順)。DamagePopup_ParentViewがダメージポップアップの位置決めに参照する
-    public IReadOnlyList<Transform> AllyTransforms => _allyTransforms;
-
     BattleMemberManager _battleMemberManager;
     AbilityMotionState _abilityMotionState;
     GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
@@ -77,23 +74,36 @@ public class FieldCharacter_ParentView : MonoBehaviour
             return;
         }
 
-        var slotTransforms = actor.Team == CharacterTeam.Enemy ? _enemyTransforms : _allyTransforms;
-        if (actor.PartyIndex >= slotTransforms.Count)
+        if (!TryGetTransform(actor, out var actorTransform))
         {
             Debug.LogError($"{nameof(FieldCharacter_ParentView)}: PartyIndex={actor.PartyIndex} に対応するTransformがありません。");
             return;
         }
 
-        var motionChildView = slotTransforms[actor.PartyIndex].GetComponentInChildren<AbilityMotion_ChildView>();
+        var motionChildView = actorTransform.GetComponentInChildren<AbilityMotion_ChildView>();
         if (motionChildView == null)
         {
-            Debug.LogError($"{nameof(FieldCharacter_ParentView)}: {slotTransforms[actor.PartyIndex].name} 配下に{nameof(AbilityMotion_ChildView)}が見つかりません。");
+            Debug.LogError($"{nameof(FieldCharacter_ParentView)}: {actorTransform.name} 配下に{nameof(AbilityMotion_ChildView)}が見つかりません。");
             return;
         }
 
         motionChildView.Play(_abilityMotionState, request.MotionStateName);
 
         ShowAbilityNameAsync(request.AbilityName).Forget();
+    }
+
+    // CharacterStatusのTeam/PartyIndexから、対応する配置済みTransformを解決する
+    public bool TryGetTransform(CharacterStatus character, out Transform transform)
+    {
+        var slotTransforms = character.Team == CharacterTeam.Enemy ? _enemyTransforms : _allyTransforms;
+        if (character.PartyIndex >= slotTransforms.Count)
+        {
+            transform = null;
+            return false;
+        }
+
+        transform = slotTransforms[character.PartyIndex];
+        return true;
     }
 
     // アビリティ名ポップアップを表示し、_abilityNameDisplaySeconds秒後に破棄する。
