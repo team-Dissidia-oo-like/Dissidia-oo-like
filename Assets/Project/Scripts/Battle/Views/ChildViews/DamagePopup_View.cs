@@ -8,6 +8,7 @@ using UnityEngine;
 public class DamagePopup_View : MonoBehaviour
 {
     [SerializeField] TMP_Text _damageText; // ダメージ数値を表示するテキスト(文字色は赤固定でInspectorに設定する)
+    [SerializeField] string _textFormat = "{0}"; // 表示文言のフォーマット({0}にダメージ数値が入る)。合計ダメージ用プレハブでは"Total Damage\n{0}"等に変更する
     [SerializeField] float _displaySeconds = 1.2f; // 表示し続ける秒数(経過後に自壊)
     [SerializeField] bool _playJumpAnimation = true; // DOJumpで跳ねる演出を再生するかどうか(合計ダメージ表示用プレハブではOFFにする)
     [SerializeField] float _jumpPower = 30f; // DOJumpで跳ねる高さ
@@ -15,7 +16,7 @@ public class DamagePopup_View : MonoBehaviour
 
     public void Setup(int damage)
     {
-        _damageText.text = damage.ToString();
+        _damageText.text = string.Format(_textFormat, damage);
 
         if (_playJumpAnimation)
         {
