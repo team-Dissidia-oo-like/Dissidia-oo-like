@@ -16,7 +16,8 @@ public class DamagePopup_View : MonoBehaviour
         _damageText.text = damage.ToString();
 
         var rectTransform = (RectTransform)transform;
-        rectTransform.DOJumpAnchorPos(rectTransform.anchoredPosition, _jumpPower, 1, _jumpDuration);
+        rectTransform.DOJumpAnchorPos(rectTransform.anchoredPosition, _jumpPower, 1, _jumpDuration)
+            .SetLink(gameObject); // _displaySecondsが_jumpDurationより短く設定された場合でも、自壊時にTweenを確実に止める
 
         Destroy(gameObject, _displaySeconds);
     }
