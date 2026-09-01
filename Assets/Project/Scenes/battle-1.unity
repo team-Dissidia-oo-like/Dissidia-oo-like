@@ -348,8 +348,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScriptsAssembly::DamagePopup_ParentView
   _canvasRectTransform: {fileID: 2125394845}
   _worldCamera: {fileID: 1923788071}
-  _damagePopupPrefab: {fileID: 8103348432186095, guid: bc62e14171dfc7a114db51771eb8457b, type: 3}
-  _headOffset: {x: 0, y: 1.5, z: 0}
+  _hitDamagePopupPrefab: {fileID: 8103348432186095, guid: bc62e14171dfc7a114db51771eb8457b, type: 3}
+  _hitHeadOffset: {x: 0, y: 1.5, z: 0}
+  _hitPositionJitterRange: 0.3
+  _totalDamagePopupPrefab: {fileID: 3635673557118807, guid: 96410a7f3d75fa3a70c384673e6b400c, type: 3}
+  _totalHeadOffset: {x: 0, y: 0, z: 0}
 --- !u!225 &617762863
 CanvasGroup:
   m_ObjectHideFlags: 0

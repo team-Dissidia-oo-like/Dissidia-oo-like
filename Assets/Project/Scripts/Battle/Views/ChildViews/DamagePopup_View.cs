@@ -2,20 +2,22 @@ using DG.Tweening;
 using TMPro;
 using UnityEngine;
 
-// ダメージ数値ポップアップ1件分の表示。DOJumpで跳ねる演出を再生した後、一定時間で自壊する。
+// ダメージ数値ポップアップ1件分の表示。一定時間で自壊する。
 // 全体攻撃時は複数体が同時に生成されうるため、AbilityNameObject_Viewと違い重複破棄の管理はせず自己完結で動く。
+// ヒットごとのダメージ表示用と、終了時の合計ダメージ表示用でプレハブを分けて使う(_playJumpAnimationの値が異なる)。
 public class DamagePopup_View : MonoBehaviour
 {
     [SerializeField] TMP_Text _damageText; // ダメージ数値を表示するテキスト(文字色は赤固定でInspectorに設定する)
     [SerializeField] float _displaySeconds = 1.2f; // 表示し続ける秒数(経過後に自壊)
+    [SerializeField] bool _playJumpAnimation = true; // DOJumpで跳ねる演出を再生するかどうか(合計ダメージ表示用プレハブではOFFにする)
     [SerializeField] float _jumpPower = 30f; // DOJumpで跳ねる高さ
     [SerializeField] float _jumpDuration = 0.3f; // DOJumpの再生時間(秒)
 
-    public void Setup(int damage, bool playJumpAnimation = true)
+    public void Setup(int damage)
     {
         _damageText.text = damage.ToString();
 
-        if (playJumpAnimation)
+        if (_playJumpAnimation)
         {
             var rectTransform = (RectTransform)transform;
             rectTransform.DOJumpAnchorPos(rectTransform.anchoredPosition, _jumpPower, 1, _jumpDuration)
