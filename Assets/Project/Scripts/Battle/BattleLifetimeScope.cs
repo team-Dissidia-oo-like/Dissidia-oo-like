@@ -48,6 +48,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<EnemyStatus_ParentView>();
         // インスペクターで配置済みの FieldCharacter_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<FieldCharacter_ParentView>();
+        // インスペクターで配置済みの DamagePopup_ParentView をコンテナに登録
+        builder.RegisterComponentInHierarchy<DamagePopup_ParentView>();
 
         // エントリーポイント（初期化処理などを実行するトリガー）の登録
         builder.RegisterEntryPoint<BattleInitializer>();
