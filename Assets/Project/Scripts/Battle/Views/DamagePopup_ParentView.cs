@@ -31,7 +31,7 @@ public class DamagePopup_ParentView : MonoBehaviour
     {
         foreach (var targetDamage in targetDamages)
         {
-            SpawnPopup(targetDamage.Target, targetDamage.Damage);
+            SpawnPopup(targetDamage.Target, targetDamage.Damage, playJumpAnimation: true);
         }
     }
 
@@ -41,11 +41,11 @@ public class DamagePopup_ParentView : MonoBehaviour
 
         foreach (var targetDamage in totalByTarget)
         {
-            SpawnPopup(targetDamage.Target, targetDamage.Damage);
+            SpawnPopup(targetDamage.Target, targetDamage.Damage, playJumpAnimation: false);
         }
     }
 
-    void SpawnPopup(CharacterStatus target, int damage)
+    void SpawnPopup(CharacterStatus target, int damage, bool playJumpAnimation)
     {
         var transforms = target.Team == CharacterTeam.Enemy ? _fieldCharacterParentView.EnemyTransforms : _fieldCharacterParentView.AllyTransforms;
         if (target.PartyIndex >= transforms.Count)
@@ -58,6 +58,6 @@ public class DamagePopup_ParentView : MonoBehaviour
 
         var instance = Instantiate(_damagePopupPrefab, _canvasRectTransform);
         ((RectTransform)instance.transform).anchoredPosition = localPoint;
-        instance.GetComponent<DamagePopup_View>().Setup(damage);
+        instance.GetComponent<DamagePopup_View>().Setup(damage, playJumpAnimation);
     }
 }
