@@ -29,6 +29,9 @@ public class FieldCharacter_ParentView : MonoBehaviour
     // 生成済みの敵オブジェクトのTransform(PartyIndex順)。EnemyStatus_ParentViewが頭上UIの追従先として参照する
     public IReadOnlyList<Transform> EnemyTransforms => _enemyTransforms;
 
+    // 生成済みの味方オブジェクトのTransform(PartyIndex順)。DamagePopup_ParentViewがダメージポップアップの位置決めに参照する
+    public IReadOnlyList<Transform> AllyTransforms => _allyTransforms;
+
     BattleMemberManager _battleMemberManager;
     AbilityMotionState _abilityMotionState;
     GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
