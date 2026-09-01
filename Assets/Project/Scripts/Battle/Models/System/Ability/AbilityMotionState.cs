@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using R3;
 using UnityEngine;
 
@@ -13,14 +14,16 @@ public class AbilityMotionState
     readonly Subject<AbilityMotionRequest> _onMotionRequested = new();
     public Observable<AbilityMotionRequest> OnMotionRequested => _onMotionRequested;
 
-    readonly Subject<int> _onHit = new();
-    public Observable<int> OnHit => _onHit;
+    // 1ヒットぶんの、ターゲットごとのダメージ内訳を通知する
+    readonly Subject<IReadOnlyList<AbilityHitTargetDamage>> _onHit = new();
+    public Observable<IReadOnlyList<AbilityHitTargetDamage>> OnHit => _onHit;
 
-    readonly Subject<int> _onMotionFinished = new();
-    public Observable<int> OnMotionFinished => _onMotionFinished;
+    // モーション全体(全ヒット)を通じて対象ごとに与えた合計ダメージを通知する
+    readonly Subject<IReadOnlyList<AbilityHitTargetDamage>> _onMotionFinished = new();
+    public Observable<IReadOnlyList<AbilityHitTargetDamage>> OnMotionFinished => _onMotionFinished;
 
     readonly Queue<AbilityHit> _pendingHits = new();
-    int _totalDamage;
+    readonly Dictionary<CharacterStatus, int> _totalDamageByTarget = new(); // 対象ごとの累積ダメージ(RequestMotion時にクリア)
 
     // AbilityExecutorがアビリティ実行後に呼ぶ。この時点ではまだ対象のHPへ反映しない。
     // 前回のモーションがNotifyMotionFinishedを経ずに未消化のヒットを残したまま次のRequestMotionが呼ばれた場合、
@@ -36,7 +39,7 @@ public class AbilityMotionState
         {
             _pendingHits.Enqueue(hit);
         }
-        _totalDamage = 0;
+        _totalDamageByTarget.Clear();
         _onMotionRequested.OnNext(request);
     }
 
@@ -55,9 +58,9 @@ public class AbilityMotionState
         foreach (var targetDamage in hit.TargetDamages)
         {
             targetDamage.Target.ApplyDamage(targetDamage.Damage);
+            _totalDamageByTarget[targetDamage.Target] = _totalDamageByTarget.GetValueOrDefault(targetDamage.Target) + targetDamage.Damage;
         }
-        _totalDamage += hit.DisplayDamage;
-        _onHit.OnNext(hit.DisplayDamage);
+        _onHit.OnNext(hit.TargetDamages);
     }
 
     // モーション再生View側が再生終了のAnimationEventで呼ぶ。
@@ -69,7 +72,7 @@ public class AbilityMotionState
         {
             Debug.LogWarning($"{nameof(AbilityMotionState)}: {nameof(NotifyMotionFinished)}の時点で未消化のヒットが{_pendingHits.Count}件残っています。AnimationClip上のOnHitイベント数がAttackCountに満たず、ダメージが反映されていません。");
         }
-        _onMotionFinished.OnNext(_totalDamage);
+        _onMotionFinished.OnNext(_totalDamageByTarget.Select(kv => new AbilityHitTargetDamage(kv.Key, kv.Value)).ToList());
     }
 }
 
@@ -91,15 +94,13 @@ public readonly struct AbilityMotionRequest
 }
 
 // 1ヒット分の情報。NotifyHit呼び出し時にTargetDamagesの内容をまとめてHPへ反映し、
-// DisplayDamage(全対象合算値)をOnHitで通知する
+// そのままOnHitで通知する
 public readonly struct AbilityHit
 {
-    public readonly int DisplayDamage;
     public readonly IReadOnlyList<AbilityHitTargetDamage> TargetDamages;
 
-    public AbilityHit(int displayDamage, IReadOnlyList<AbilityHitTargetDamage> targetDamages)
+    public AbilityHit(IReadOnlyList<AbilityHitTargetDamage> targetDamages)
     {
-        DisplayDamage = displayDamage;
         TargetDamages = targetDamages;
     }
 }

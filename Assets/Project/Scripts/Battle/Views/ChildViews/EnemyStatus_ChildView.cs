@@ -50,9 +50,7 @@ public class EnemyStatus_ChildView : MonoBehaviour
     {
         if (_target == null) return;
 
-        var screenPoint = _worldCamera.WorldToScreenPoint(_target.position + _headOffset);
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(_canvasRectTransform, screenPoint, null, out var localPoint);
-        _rectTransform.anchoredPosition = localPoint;
+        _rectTransform.anchoredPosition = WorldToCanvasUtility.Convert(_target.position + _headOffset, _worldCamera, _canvasRectTransform);
     }
 
     void UpdateHp(int currentHp, int maxHp)

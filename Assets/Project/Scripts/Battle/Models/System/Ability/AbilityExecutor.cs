@@ -41,14 +41,12 @@ public static class AbilityExecutor
         for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
         {
             var targetDamages = new List<AbilityHitTargetDamage>();
-            var displayDamage = 0;
             foreach (var target in targets)
             {
                 var hitDamage = (int)Math.Round(CalculateDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute));
                 targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage));
-                displayDamage += hitDamage;
             }
-            hits.Add(new AbilityHit(displayDamage, targetDamages));
+            hits.Add(new AbilityHit(targetDamages));
         }
 
         foreach (var target in targets)
