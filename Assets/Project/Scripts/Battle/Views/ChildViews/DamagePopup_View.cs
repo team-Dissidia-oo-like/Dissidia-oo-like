@@ -14,7 +14,7 @@ public class DamagePopup_View : MonoBehaviour
     public void Setup(int damage)
     {
         _damageText.text = damage.ToString();
-        transform.DOJump(transform.localPosition, _jumpPower, 1, _jumpDuration);
+        transform.DOJump(transform.position, _jumpPower, 1, _jumpDuration);
 
         Destroy(gameObject, _displaySeconds);
     }
