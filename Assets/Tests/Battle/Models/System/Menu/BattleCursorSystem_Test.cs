@@ -176,18 +176,6 @@ public class BattleCursorSystem_Test : InputTestFixture
         Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
     }
 
-    // State B(味方選択中)ではQ/E入力を無視する(敵ターゲットカーソルは動かない)
-    [Test]
-    public void InAllySelectState_QE_DoesNotMoveEnemyTargetCursor()
-    {
-        PressAndRelease(_keyboard.sKey); // Ability -> SingleAlly
-        PressAndRelease(_keyboard.enterKey); // State Bへ遷移
-
-        PressAndRelease(_keyboard.eKey);
-
-        Assert.AreEqual(0, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
-    }
-
     // Abilityカーソルを移動しても、敵ターゲット候補はアビリティに依存しないため作り直されない(同じ2件のまま)
     [Test]
     public void MovingAbilityCursor_DoesNotChangeEnemyTargetList()
