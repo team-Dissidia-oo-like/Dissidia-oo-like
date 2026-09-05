@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using R3;
 using TMPro;
@@ -25,12 +26,21 @@ public class BattlePause_ParentView : MonoBehaviour
 
     [SerializeField] List<GameObject> _questInfoObjects; // クエスト情報表示オブジェクト(座標はシーン上で指定済み)
 
+    [SerializeField] Color _highlightColor = Color.yellow; // 選択中の項目の文字色
+
     BattlePause_ViewModel _viewModel;
+
+    // 非選択時に戻す元の文字色(Inspectorで設定された色をキャッシュしておく)
+    List<Color> _menuItemNormalColors;
+    List<Color> _retireConfirmItemNormalColors;
 
     [Inject]
     public void Construct(BattlePause_ViewModel viewModel)
     {
         _viewModel = viewModel;
+
+        _menuItemNormalColors = _menuItemTexts.Select(t => t.color).ToList();
+        _retireConfirmItemNormalColors = _retireConfirmItemTexts.Select(t => t.color).ToList();
 
         _viewModel.IsPaused.Subscribe(OnPauseChanged).AddTo(this);
         _viewModel.State.Subscribe(UpdateMenuVisibility).AddTo(this);
@@ -69,10 +79,14 @@ public class BattlePause_ParentView : MonoBehaviour
 
     void UpdateCursorHighlight(int cursorIndex)
     {
-        var texts = _viewModel.State.CurrentValue == BattlePauseMenuState.Main ? _menuItemTexts : _retireConfirmItemTexts;
+        var isMain = _viewModel.State.CurrentValue == BattlePauseMenuState.Main;
+        var texts = isMain ? _menuItemTexts : _retireConfirmItemTexts;
+        var normalColors = isMain ? _menuItemNormalColors : _retireConfirmItemNormalColors;
         for (int i = 0; i < texts.Count; i++)
         {
-            texts[i].fontStyle = i == cursorIndex ? FontStyles.Bold : FontStyles.Normal;
+            var isSelected = i == cursorIndex;
+            texts[i].fontStyle = isSelected ? FontStyles.Bold : FontStyles.Normal;
+            texts[i].color = isSelected ? _highlightColor : normalColors[i];
         }
     }
 }
