@@ -108,3 +108,5 @@ Assets/Packages*
 
 # Claude Code local project instructions (not shared via git)
 /CLAUDE.md
+/NOTION_REFERENCE.md
+/GLOSSARY.md
