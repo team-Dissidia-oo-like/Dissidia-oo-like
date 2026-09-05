@@ -140,6 +140,54 @@ public class BattleCursorSystem_Test : InputTestFixture
         Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
     }
 
+    // Eキー入力でFocusの状態に関係なく敵ターゲットカーソルが直接進む(Ability側は変化しない)
+    [Test]
+    public void E_MovesEnemyTargetCursorForward_RegardlessOfFocus()
+    {
+        Assert.AreEqual(BattleMenuFocus.Ability, _battleCursorSystem.Focus.CurrentValue, "初期状態がAbilityでないとこのテストの意味がないため");
+
+        PressAndRelease(_keyboard.eKey);
+
+        Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
+        Assert.AreEqual(0, _battleCursorSystem.AbilityCursorIndex.CurrentValue, "Q/Eショートカットの移動でAbilityカーソルが動いてはいけない");
+        Assert.AreEqual(BattleMenuFocus.Ability, _battleCursorSystem.Focus.CurrentValue, "Q/Eショートカットの操作でFocusが切り替わってはいけない");
+    }
+
+    // Qキー入力で敵ターゲットカーソルが戻る
+    [Test]
+    public void Q_MovesEnemyTargetCursorBackward()
+    {
+        PressAndRelease(_keyboard.eKey); // 0 -> 1
+
+        PressAndRelease(_keyboard.qKey);
+
+        Assert.AreEqual(0, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
+    }
+
+    // Eキー入力で敵ターゲットカーソルが末尾(index1)を超えても末尾のままで先頭へは戻らない(上限クランプであり、ラップしない)
+    [Test]
+    public void E_AtEnemyTargetListEnd_EnemyTargetCursorStaysAtMax_DoesNotWrapToZero()
+    {
+        PressAndRelease(_keyboard.eKey); // 0 -> 1 (末尾。enemy0, enemy1の2件)
+        Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue, "事前条件として末尾に到達していないとこのテストの意味がないため");
+
+        PressAndRelease(_keyboard.eKey); // 末尾を超えるE
+
+        Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
+    }
+
+    // State B(味方選択中)ではQ/E入力を無視する(敵ターゲットカーソルは動かない)
+    [Test]
+    public void InAllySelectState_QE_DoesNotMoveEnemyTargetCursor()
+    {
+        PressAndRelease(_keyboard.sKey); // Ability -> SingleAlly
+        PressAndRelease(_keyboard.enterKey); // State Bへ遷移
+
+        PressAndRelease(_keyboard.eKey);
+
+        Assert.AreEqual(0, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
+    }
+
     // Abilityカーソルを移動しても、敵ターゲット候補はアビリティに依存しないため作り直されない(同じ2件のまま)
     [Test]
     public void MovingAbilityCursor_DoesNotChangeEnemyTargetList()
