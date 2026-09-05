@@ -4,11 +4,12 @@ using R3;
 
 // State A(アビリティ+敵ターゲット選択中、通常はこちら): アビリティカーソル・敵ターゲットカーソルの2つを同時に保持する。
 // Left/Rightでどちらを操作するか(Focus)を切り替え、Up/DownはFocus中のリストのカーソルを動かす。
-// Q/Eは、Focusの状態に関係なく常に敵ターゲットカーソルを直接動かす追加ショートカット。
 // Fireは両カーソルの現在地をまとめてBattleMenuManager.Confirmに渡す(SingleAllyの場合はState Bへ遷移する)。
 //
 // State B(味方ターゲット選択中、SingleAlly確定後のみ発生): 味方ターゲットカーソルのみが有効になる。
 // Up/Downでカーソル移動、Fireで確定(ConfirmAlly)、CancelでState Aに戻る(CancelAllySelect)。
+//
+// Q/Eは、State A/Bのどちらでも、Focusの状態に関係なく常に敵ターゲットカーソルを直接動かす追加ショートカット。
 public class BattleCursorSystem
 {
     public BattleCursorSystem(BattleInput battleInput, BattleMenuManager battleMenuManager)
@@ -105,8 +106,6 @@ public class BattleCursorSystem
 
     void OnEnemyTargetShortcut(int delta)
     {
-        if (_battleMenuManager.IsSelectingAlly.CurrentValue) return;
-
         _enemyTargetCursorIndex.Value = Clamp(_enemyTargetCursorIndex.Value, delta, _enemyTargetMaxIndex);
     }
 
