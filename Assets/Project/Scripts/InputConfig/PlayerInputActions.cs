@@ -230,6 +230,24 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""interactions"": """",
                     ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""EnemyTargetPrev"",
+                    ""type"": ""Button"",
+                    ""id"": ""b4b34d8f-fa75-4a7f-8ed7-0cf165ed65d2"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
+                },
+                {
+                    ""name"": ""EnemyTargetNext"",
+                    ""type"": ""Button"",
+                    ""id"": ""5e9385b5-e778-49d3-b30f-594aa53034cb"",
+                    ""expectedControlType"": """",
+                    ""processors"": """",
+                    ""interactions"": """",
+                    ""initialStateCheck"": false
                 }
             ],
             ""bindings"": [
@@ -241,6 +259,28 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
                     ""processors"": """",
                     ""groups"": """",
                     ""action"": ""Fire"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""16fc1171-ff67-4c2a-9828-e9c0e557e277"",
+                    ""path"": ""<Keyboard>/q"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""EnemyTargetPrev"",
+                    ""isComposite"": false,
+                    ""isPartOfComposite"": false
+                },
+                {
+                    ""name"": """",
+                    ""id"": ""9135c2a6-f52d-4f04-af63-35e41715e40f"",
+                    ""path"": ""<Keyboard>/e"",
+                    ""interactions"": """",
+                    ""processors"": """",
+                    ""groups"": """",
+                    ""action"": ""EnemyTargetNext"",
                     ""isComposite"": false,
                     ""isPartOfComposite"": false
                 },
@@ -325,6 +365,8 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         m_Battle_Fire = m_Battle.FindAction("Fire", throwIfNotFound: true);
         m_Battle_Move = m_Battle.FindAction("Move", throwIfNotFound: true);
         m_Battle_Cancel = m_Battle.FindAction("Cancel", throwIfNotFound: true);
+        m_Battle_EnemyTargetPrev = m_Battle.FindAction("EnemyTargetPrev", throwIfNotFound: true);
+        m_Battle_EnemyTargetNext = m_Battle.FindAction("EnemyTargetNext", throwIfNotFound: true);
     }
 
     ~@PlayerInputActions()
@@ -527,6 +569,8 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
     private readonly InputAction m_Battle_Fire;
     private readonly InputAction m_Battle_Move;
     private readonly InputAction m_Battle_Cancel;
+    private readonly InputAction m_Battle_EnemyTargetPrev;
+    private readonly InputAction m_Battle_EnemyTargetNext;
     /// <summary>
     /// Provides access to input actions defined in input action map "Battle".
     /// </summary>
@@ -550,6 +594,14 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// Provides access to the underlying input action "Battle/Cancel".
         /// </summary>
         public InputAction @Cancel => m_Wrapper.m_Battle_Cancel;
+        /// <summary>
+        /// Provides access to the underlying input action "Battle/EnemyTargetPrev".
+        /// </summary>
+        public InputAction @EnemyTargetPrev => m_Wrapper.m_Battle_EnemyTargetPrev;
+        /// <summary>
+        /// Provides access to the underlying input action "Battle/EnemyTargetNext".
+        /// </summary>
+        public InputAction @EnemyTargetNext => m_Wrapper.m_Battle_EnemyTargetNext;
         /// <summary>
         /// Provides access to the underlying input action map instance.
         /// </summary>
@@ -585,6 +637,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Cancel.started += instance.OnCancel;
             @Cancel.performed += instance.OnCancel;
             @Cancel.canceled += instance.OnCancel;
+            @EnemyTargetPrev.started += instance.OnEnemyTargetPrev;
+            @EnemyTargetPrev.performed += instance.OnEnemyTargetPrev;
+            @EnemyTargetPrev.canceled += instance.OnEnemyTargetPrev;
+            @EnemyTargetNext.started += instance.OnEnemyTargetNext;
+            @EnemyTargetNext.performed += instance.OnEnemyTargetNext;
+            @EnemyTargetNext.canceled += instance.OnEnemyTargetNext;
         }
 
         /// <summary>
@@ -605,6 +663,12 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
             @Cancel.started -= instance.OnCancel;
             @Cancel.performed -= instance.OnCancel;
             @Cancel.canceled -= instance.OnCancel;
+            @EnemyTargetPrev.started -= instance.OnEnemyTargetPrev;
+            @EnemyTargetPrev.performed -= instance.OnEnemyTargetPrev;
+            @EnemyTargetPrev.canceled -= instance.OnEnemyTargetPrev;
+            @EnemyTargetNext.started -= instance.OnEnemyTargetNext;
+            @EnemyTargetNext.performed -= instance.OnEnemyTargetNext;
+            @EnemyTargetNext.canceled -= instance.OnEnemyTargetNext;
         }
 
         /// <summary>
@@ -695,5 +759,19 @@ public partial class @PlayerInputActions: IInputActionCollection2, IDisposable
         /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
         /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
         void OnCancel(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "EnemyTargetPrev" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnEnemyTargetPrev(InputAction.CallbackContext context);
+        /// <summary>
+        /// Method invoked when associated input action "EnemyTargetNext" is either <see cref="UnityEngine.InputSystem.InputAction.started" />, <see cref="UnityEngine.InputSystem.InputAction.performed" /> or <see cref="UnityEngine.InputSystem.InputAction.canceled" />.
+        /// </summary>
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.started" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.performed" />
+        /// <seealso cref="UnityEngine.InputSystem.InputAction.canceled" />
+        void OnEnemyTargetNext(InputAction.CallbackContext context);
     }
 }

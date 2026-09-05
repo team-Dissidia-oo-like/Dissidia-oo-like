@@ -19,6 +19,8 @@ public class BattleInput : IDisposable
     public Observable<Unit> OnFireEvent => _onFire;
     private readonly Subject<Unit> _onCancel = new();
     public Observable<Unit> OnCancelEvent => _onCancel;
+    private readonly Subject<int> _onEnemyTargetShortcut = new();
+    public Observable<int> OnEnemyTargetShortcutEvent => _onEnemyTargetShortcut;
     private readonly CompositeDisposable _disposables = new();
 
     public BattleInput()
@@ -37,12 +39,17 @@ public class BattleInput : IDisposable
         // Cancel (Button)
         _inputActions.Battle.Cancel.performed += OnCancel;
 
+        // 敵ターゲットカーソルショートカット (Button)
+        _inputActions.Battle.EnemyTargetPrev.performed += OnEnemyTargetPrev;
+        _inputActions.Battle.EnemyTargetNext.performed += OnEnemyTargetNext;
+
         // 入力の有効化（これを行わないと入力を検知しません）
         _inputActions.Enable();
 
         _moveValue.AddTo(_disposables);
         _onFire.AddTo(_disposables);
         _onCancel.AddTo(_disposables);
+        _onEnemyTargetShortcut.AddTo(_disposables);
     }
 
     private void OnMove(InputAction.CallbackContext context)
@@ -71,6 +78,18 @@ public class BattleInput : IDisposable
         _onCancel.OnNext(Unit.Default);
     }
 
+    private void OnEnemyTargetPrev(InputAction.CallbackContext context)
+    {
+        // Qキーが押されたことを-1として発行する
+        _onEnemyTargetShortcut.OnNext(-1);
+    }
+
+    private void OnEnemyTargetNext(InputAction.CallbackContext context)
+    {
+        // Eキーが押されたことを+1として発行する
+        _onEnemyTargetShortcut.OnNext(1);
+    }
+
     // Modelが破棄される際のクリーンアップ処理
     public void Dispose()
     {
@@ -81,6 +100,8 @@ public class BattleInput : IDisposable
             _inputActions.Battle.Move.canceled -= OnMove;
             _inputActions.Battle.Fire.performed -= OnFire;
             _inputActions.Battle.Cancel.performed -= OnCancel;
+            _inputActions.Battle.EnemyTargetPrev.performed -= OnEnemyTargetPrev;
+            _inputActions.Battle.EnemyTargetNext.performed -= OnEnemyTargetNext;
 
             // Edit Mode テスト等で Destroy が呼ばれるのを防ぐため、
             // Application.isPlaying の状態で破棄方法を変えるか、Disposeの呼び出しを安全にする
