@@ -46,12 +46,11 @@ public class BattlePause_ParentView : MonoBehaviour
         }
         else
         {
-            _dimOverlay.DOFade(0f, _fadeDuration).SetUpdate(UpdateType.Normal, true).OnComplete(() =>
-            {
-                _menuRoot.SetActive(false);
-                _retireConfirmRoot.SetActive(false);
-                foreach (var questInfoObject in _questInfoObjects) questInfoObject.SetActive(false);
-            });
+            // 戦闘に戻る際は、先にメニュー・クエスト情報を非表示にしてから背景のフェードアウトを始める(レビュー指摘)
+            _menuRoot.SetActive(false);
+            _retireConfirmRoot.SetActive(false);
+            foreach (var questInfoObject in _questInfoObjects) questInfoObject.SetActive(false);
+            _dimOverlay.DOFade(0f, _fadeDuration).SetUpdate(UpdateType.Normal, true);
         }
     }
 
