@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using UnityEngine;
 using R3;
@@ -10,7 +11,11 @@ using VContainer;
 // 非表示演出では、選択されたアビリティだけその場に残り、それ以外は即座にスライドアウトする。
 // 選択されたアビリティも、一定時間経過後に同じようにスライドアウトする。
 // 選択状態(SetSelected)はEdit側と同様、ParentViewが一元管理する。
-// 敵ターゲットカーソル(敵オブジェクトのフィールド配置が前提)・味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
+// ターゲットカーソル(_enemyTargetCursor)は、フィールド上の選択中の敵オブジェクトの位置に重ねて表示する。
+// アビリティリストのように候補ごとに複数生成する一覧ではなく、シーンにあらかじめ1つだけ配置しておいたインスタンスを
+// SetActiveで表示/非表示し、選択が変わるたびにMoveToで位置を合わせ直すだけにする(継続追従はしない)。
+// 表示可否はAbilitySelectElementsのみで判定し、IsSelectingAlly(State B)であっても非表示にはしない。
+// 味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
 public class BattleMenu_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _abilityListRoot;
@@ -21,19 +26,29 @@ public class BattleMenu_ParentView : MonoBehaviour
     [SerializeField] float _hideDuration;
     [SerializeField] float _selectedAbilityHideDelay; // 選択されたアビリティが、残り続けてからスライドアウトを始めるまでの待機時間(秒)
 
+    [SerializeField] Target_ChildView _enemyTargetCursor; // シーンにあらかじめ1つだけ配置しておいたターゲットカーソル(Instantiate/Destroyはしない)
+    [SerializeField] RectTransform _canvasRectTransform; // ターゲットカーソルの位置計算に使うCanvasのRectTransform
+    [SerializeField] Camera _worldCamera; // ワールド→スクリーン座標変換に使うカメラ
+    [SerializeField] Vector3 _enemyTargetHeadOffset; // 敵オブジェクトのワールド座標からのオフセット
+
     BattleMenu_ViewModel _viewModel;
+    FieldCharacter_ParentView _fieldCharacterParentView;
 
     readonly List<AbilitySelect_ChildView> _abilityInstances = new();
 
     [Inject]
-    public void Construct(BattleMenu_ViewModel viewModel)
+    public void Construct(BattleMenu_ViewModel viewModel, FieldCharacter_ParentView fieldCharacterParentView)
     {
         _viewModel = viewModel;
+        _fieldCharacterParentView = fieldCharacterParentView;
 
         _viewModel.AbilitySelectElements.Subscribe(UpdateAbilityElements).AddTo(this);
 
         _viewModel.Focus.Subscribe(_ => UpdateSelection()).AddTo(this);
         _viewModel.AbilityCursorIndex.Subscribe(_ => UpdateSelection()).AddTo(this);
+
+        _viewModel.EnemyTargetSelectElements.Subscribe(_ => UpdateEnemyTargetCursor()).AddTo(this);
+        _viewModel.EnemyTargetCursorIndex.Subscribe(_ => UpdateEnemyTargetCursor()).AddTo(this);
     }
 
     // 差分更新のたびに選択中の要素が入れ替わっている可能性があるため、前回の選択を個別に追跡せず毎回全項目を塗り直す
@@ -89,6 +104,7 @@ public class BattleMenu_ParentView : MonoBehaviour
         }
 
         UpdateSelection();
+        UpdateEnemyTargetCursor();
     }
 
     void HideAbilityElements()
@@ -110,6 +126,8 @@ public class BattleMenu_ParentView : MonoBehaviour
             instance.SetSelected(isSelected);
             HideInstance(instance, i, isSelected ? _selectedAbilityHideDelay : 0f, isSelected);
         }
+
+        _enemyTargetCursor.gameObject.SetActive(false);
     }
 
     // 対象のインスタンスをdelay秒待ってから本来位置+_slideOffsetへスライドアウトさせ、完了後に破棄する。
@@ -126,6 +144,32 @@ public class BattleMenu_ParentView : MonoBehaviour
                 if (instance != null) Destroy(instance.gameObject);
                 if (isSelected) _viewModel.NotifyAbilityMenuHidden(true);
             });
+    }
+
+    // アビリティリストが非表示の間はターゲットカーソルも非表示にする(IsSelectingAlly=State B中であっても非表示にはしない)。
+    // 表示中は、選択中の敵のTransformをFieldCharacter_ParentViewで解決し、その位置へMoveToで合わせ直す。
+    void UpdateEnemyTargetCursor()
+    {
+        if (_abilityInstances.Count == 0)
+        {
+            _enemyTargetCursor.gameObject.SetActive(false);
+            return;
+        }
+
+        _enemyTargetCursor.gameObject.SetActive(true);
+
+        var elements = _viewModel.EnemyTargetSelectElements.CurrentValue;
+        int cursorIndex = _viewModel.EnemyTargetCursorIndex.CurrentValue;
+        var element = elements.FirstOrDefault(e => e.Index == cursorIndex);
+        if (element == null) return;
+
+        if (!_fieldCharacterParentView.TryGetTransform(element.Target, out var transform))
+        {
+            Debug.LogError($"{nameof(BattleMenu_ParentView)}: {element.Target.Name} に対応するTransformが見つかりません。");
+            return;
+        }
+
+        _enemyTargetCursor.MoveTo(transform.position + _enemyTargetHeadOffset, _worldCamera, _canvasRectTransform);
     }
 
     AbilitySelect_ChildView CreateAbilityChildView()
