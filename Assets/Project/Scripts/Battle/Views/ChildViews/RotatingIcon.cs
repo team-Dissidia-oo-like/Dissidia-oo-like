@@ -1,12 +1,20 @@
 using UnityEngine;
 
-// TargetIcon_1/TargetIcon_2それぞれにアタッチし、符号違いのdegreesPerSecondで逆回転させる
+// TargetIcon_1/TargetIcon_2それぞれにアタッチし、方向違いのRotationDirectionで逆回転させる
 public class RotatingIcon : MonoBehaviour
 {
-    [SerializeField] float _degreesPerSecond = 60f;
+    enum RotationDirection
+    {
+        Clockwise,
+        CounterClockwise,
+    }
+
+    [SerializeField] float _degreesPerSecond = 60f; // 回転速度(絶対値)
+    [SerializeField] RotationDirection _direction = RotationDirection.Clockwise; // 回転方向
 
     void Update()
     {
-        transform.Rotate(0f, 0f, _degreesPerSecond * Time.deltaTime);
+        float sign = _direction == RotationDirection.Clockwise ? -1f : 1f;
+        transform.Rotate(0f, 0f, sign * _degreesPerSecond * Time.deltaTime);
     }
 }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DG.Tweening;
 using UnityEngine;
 using R3;
@@ -10,7 +11,12 @@ using VContainer;
 // 非表示演出では、選択されたアビリティだけその場に残り、それ以外は即座にスライドアウトする。
 // 選択されたアビリティも、一定時間経過後に同じようにスライドアウトする。
 // 選択状態(SetSelected)はEdit側と同様、ParentViewが一元管理する。
-// 敵ターゲットカーソル(敵オブジェクトのフィールド配置が前提)・味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
+// ターゲットカーソル(_enemyTargetCursor)は、フィールド上の選択中の敵オブジェクトの位置に重ねて表示する。
+// アビリティリストのように候補ごとに複数生成する一覧ではなく、シーンにあらかじめ1つだけ配置しておいたインスタンスを
+// SetActiveで表示/非表示し、選択が変わるたびにMoveToで位置を合わせ直すだけにする(継続追従はしない)。
+// 表示可否はアビリティリストのスライドインアニメーションが完了しているか否かで判定し(スライドアウト中・完了前は非表示)、
+// IsSelectingAlly(State B)であっても非表示にはしない。
+// 味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
 public class BattleMenu_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _abilityListRoot;
@@ -21,19 +27,32 @@ public class BattleMenu_ParentView : MonoBehaviour
     [SerializeField] float _hideDuration;
     [SerializeField] float _selectedAbilityHideDelay; // 選択されたアビリティが、残り続けてからスライドアウトを始めるまでの待機時間(秒)
 
+    [SerializeField] Target_ChildView _enemyTargetCursor; // シーンにあらかじめ1つだけ配置しておいたターゲットカーソル(Instantiate/Destroyはしない)
+    [SerializeField] RectTransform _canvasRectTransform; // ターゲットカーソルの位置計算に使うCanvasのRectTransform
+    [SerializeField] Camera _worldCamera; // ワールド→スクリーン座標変換に使うカメラ
+    [SerializeField] Vector3 _enemyTargetHeadOffset; // 敵オブジェクトのワールド座標からのオフセット
+
     BattleMenu_ViewModel _viewModel;
+    FieldCharacter_ParentView _fieldCharacterParentView;
 
     readonly List<AbilitySelect_ChildView> _abilityInstances = new();
 
+    // trueになるのはスライドインアニメーション完了時のみ。スライドアウト開始時に即falseへ戻す
+    bool _isAbilityMenuAnimationFinished;
+
     [Inject]
-    public void Construct(BattleMenu_ViewModel viewModel)
+    public void Construct(BattleMenu_ViewModel viewModel, FieldCharacter_ParentView fieldCharacterParentView)
     {
         _viewModel = viewModel;
+        _fieldCharacterParentView = fieldCharacterParentView;
 
         _viewModel.AbilitySelectElements.Subscribe(UpdateAbilityElements).AddTo(this);
 
         _viewModel.Focus.Subscribe(_ => UpdateSelection()).AddTo(this);
         _viewModel.AbilityCursorIndex.Subscribe(_ => UpdateSelection()).AddTo(this);
+
+        _viewModel.EnemyTargetSelectElements.Subscribe(_ => UpdateEnemyTargetCursor()).AddTo(this);
+        _viewModel.EnemyTargetCursorIndex.Subscribe(_ => UpdateEnemyTargetCursor()).AddTo(this);
     }
 
     // 差分更新のたびに選択中の要素が入れ替わっている可能性があるため、前回の選択を個別に追跡せず毎回全項目を塗り直す
@@ -88,6 +107,12 @@ public class BattleMenu_ParentView : MonoBehaviour
             sequence.Join(instance.RectTransform.DOAnchorPos(targetPosition, _showDuration).SetEase(Ease.Linear));
         }
 
+        sequence.OnComplete(() =>
+        {
+            _isAbilityMenuAnimationFinished = true;
+            UpdateEnemyTargetCursor();
+        });
+
         UpdateSelection();
     }
 
@@ -110,22 +135,64 @@ public class BattleMenu_ParentView : MonoBehaviour
             instance.SetSelected(isSelected);
             HideInstance(instance, i, isSelected ? _selectedAbilityHideDelay : 0f, isSelected);
         }
+
+        // 選択されたアビリティのオブジェクトがスライドアウトを開始するタイミング(HideInstanceのisSelected分岐、OnStart)で
+        // ターゲットカーソルも非表示にする。選択されたインスタンスが無い場合(通常発生しない想定)は、
+        // 待つ対象が無いためここで即座に非表示にする
+        if (!hasSelectedInstance) HideEnemyTargetCursor();
     }
 
     // 対象のインスタンスをdelay秒待ってから本来位置+_slideOffsetへスライドアウトさせ、完了後に破棄する。
-    // isSelectedの場合、退場が完了したタイミングでNotifyAbilityMenuHidden(true)を通知する。
+    // isSelectedの場合、delay経過後スライドが始まる瞬間(OnStart)でターゲットカーソルを非表示にし、
+    // 退場が完了したタイミング(OnComplete)でNotifyAbilityMenuHidden(true)を通知する。
     void HideInstance(AbilitySelect_ChildView instance, int index, float delay, bool isSelected)
     {
         var basePosition = index < _abilityPositions.Count ? _abilityPositions[index] : instance.RectTransform.anchoredPosition;
 
-        instance.RectTransform.DOAnchorPos(basePosition + _slideOffset, _hideDuration)
+        var tween = instance.RectTransform.DOAnchorPos(basePosition + _slideOffset, _hideDuration)
             .SetEase(Ease.Linear)
-            .SetDelay(delay)
-            .OnComplete(() =>
-            {
-                if (instance != null) Destroy(instance.gameObject);
-                if (isSelected) _viewModel.NotifyAbilityMenuHidden(true);
-            });
+            .SetDelay(delay);
+
+        if (isSelected) tween.OnStart(HideEnemyTargetCursor);
+
+        tween.OnComplete(() =>
+        {
+            if (instance != null) Destroy(instance.gameObject);
+            if (isSelected) _viewModel.NotifyAbilityMenuHidden(true);
+        });
+    }
+
+    void HideEnemyTargetCursor()
+    {
+        _isAbilityMenuAnimationFinished = false;
+        UpdateEnemyTargetCursor();
+    }
+
+    // アビリティリストのスライドイン完了前・スライドアウト中はターゲットカーソルも非表示にする
+    // (IsSelectingAlly=State B中であっても非表示にはしない)。
+    // 表示中は、選択中の敵のTransformをFieldCharacter_ParentViewで解決し、その位置へMoveToで合わせ直す。
+    void UpdateEnemyTargetCursor()
+    {
+        if (!_isAbilityMenuAnimationFinished)
+        {
+            _enemyTargetCursor.gameObject.SetActive(false);
+            return;
+        }
+
+        _enemyTargetCursor.gameObject.SetActive(true);
+
+        var elements = _viewModel.EnemyTargetSelectElements.CurrentValue;
+        int cursorIndex = _viewModel.EnemyTargetCursorIndex.CurrentValue;
+        var element = elements.FirstOrDefault(e => e.Index == cursorIndex);
+        if (element == null) return;
+
+        if (!_fieldCharacterParentView.TryGetTransform(element.Target, out var transform))
+        {
+            Debug.LogError($"{nameof(BattleMenu_ParentView)}: {element.Target.Name} に対応するTransformが見つかりません。");
+            return;
+        }
+
+        _enemyTargetCursor.MoveTo(transform.position + _enemyTargetHeadOffset, _worldCamera, _canvasRectTransform);
     }
 
     AbilitySelect_ChildView CreateAbilityChildView()
