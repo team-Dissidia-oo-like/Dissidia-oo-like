@@ -14,7 +14,8 @@ using VContainer;
 // ターゲットカーソル(_enemyTargetCursor)は、フィールド上の選択中の敵オブジェクトの位置に重ねて表示する。
 // アビリティリストのように候補ごとに複数生成する一覧ではなく、シーンにあらかじめ1つだけ配置しておいたインスタンスを
 // SetActiveで表示/非表示し、選択が変わるたびにMoveToで位置を合わせ直すだけにする(継続追従はしない)。
-// 表示可否はAbilitySelectElementsのみで判定し、IsSelectingAlly(State B)であっても非表示にはしない。
+// 表示可否はアビリティリストのスライドインアニメーションが完了しているか否かで判定し(スライドアウト中・完了前は非表示)、
+// IsSelectingAlly(State B)であっても非表示にはしない。
 // 味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
 public class BattleMenu_ParentView : MonoBehaviour
 {
@@ -35,6 +36,9 @@ public class BattleMenu_ParentView : MonoBehaviour
     FieldCharacter_ParentView _fieldCharacterParentView;
 
     readonly List<AbilitySelect_ChildView> _abilityInstances = new();
+
+    // trueになるのはスライドインアニメーション完了時のみ。スライドアウト開始時に即falseへ戻す
+    bool _isAbilityMenuAnimationFinished;
 
     [Inject]
     public void Construct(BattleMenu_ViewModel viewModel, FieldCharacter_ParentView fieldCharacterParentView)
@@ -103,8 +107,13 @@ public class BattleMenu_ParentView : MonoBehaviour
             sequence.Join(instance.RectTransform.DOAnchorPos(targetPosition, _showDuration).SetEase(Ease.Linear));
         }
 
+        sequence.OnComplete(() =>
+        {
+            _isAbilityMenuAnimationFinished = true;
+            UpdateEnemyTargetCursor();
+        });
+
         UpdateSelection();
-        UpdateEnemyTargetCursor();
     }
 
     void HideAbilityElements()
@@ -127,7 +136,9 @@ public class BattleMenu_ParentView : MonoBehaviour
             HideInstance(instance, i, isSelected ? _selectedAbilityHideDelay : 0f, isSelected);
         }
 
-        _enemyTargetCursor.gameObject.SetActive(false);
+        // スライドアウトが完了していなくても、開始した時点で即非表示にする(スライドイン完了時のみ表示する方針の裏返し)
+        _isAbilityMenuAnimationFinished = false;
+        UpdateEnemyTargetCursor();
     }
 
     // 対象のインスタンスをdelay秒待ってから本来位置+_slideOffsetへスライドアウトさせ、完了後に破棄する。
@@ -146,11 +157,12 @@ public class BattleMenu_ParentView : MonoBehaviour
             });
     }
 
-    // アビリティリストが非表示の間はターゲットカーソルも非表示にする(IsSelectingAlly=State B中であっても非表示にはしない)。
+    // アビリティリストのスライドイン完了前・スライドアウト中はターゲットカーソルも非表示にする
+    // (IsSelectingAlly=State B中であっても非表示にはしない)。
     // 表示中は、選択中の敵のTransformをFieldCharacter_ParentViewで解決し、その位置へMoveToで合わせ直す。
     void UpdateEnemyTargetCursor()
     {
-        if (_abilityInstances.Count == 0)
+        if (!_isAbilityMenuAnimationFinished)
         {
             _enemyTargetCursor.gameObject.SetActive(false);
             return;
