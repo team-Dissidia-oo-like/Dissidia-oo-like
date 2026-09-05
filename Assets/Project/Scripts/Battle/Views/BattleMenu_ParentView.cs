@@ -136,13 +136,13 @@ public class BattleMenu_ParentView : MonoBehaviour
             HideInstance(instance, i, isSelected ? _selectedAbilityHideDelay : 0f, isSelected);
         }
 
-        // スライドアウトが完了していなくても、開始した時点で即非表示にする(スライドイン完了時のみ表示する方針の裏返し)
-        _isAbilityMenuAnimationFinished = false;
-        UpdateEnemyTargetCursor();
+        // 選択されたアビリティのオブジェクトが消えるタイミング(HideInstanceのisSelected分岐)でターゲットカーソルも非表示にする。
+        // 選択されたインスタンスが無い場合(通常発生しない想定)は、待つ対象が無いためここで即座に非表示にする
+        if (!hasSelectedInstance) HideEnemyTargetCursor();
     }
 
     // 対象のインスタンスをdelay秒待ってから本来位置+_slideOffsetへスライドアウトさせ、完了後に破棄する。
-    // isSelectedの場合、退場が完了したタイミングでNotifyAbilityMenuHidden(true)を通知する。
+    // isSelectedの場合、退場が完了したタイミングでNotifyAbilityMenuHidden(true)を通知し、ターゲットカーソルも非表示にする。
     void HideInstance(AbilitySelect_ChildView instance, int index, float delay, bool isSelected)
     {
         var basePosition = index < _abilityPositions.Count ? _abilityPositions[index] : instance.RectTransform.anchoredPosition;
@@ -153,8 +153,18 @@ public class BattleMenu_ParentView : MonoBehaviour
             .OnComplete(() =>
             {
                 if (instance != null) Destroy(instance.gameObject);
-                if (isSelected) _viewModel.NotifyAbilityMenuHidden(true);
+                if (isSelected)
+                {
+                    _viewModel.NotifyAbilityMenuHidden(true);
+                    HideEnemyTargetCursor();
+                }
             });
+    }
+
+    void HideEnemyTargetCursor()
+    {
+        _isAbilityMenuAnimationFinished = false;
+        UpdateEnemyTargetCursor();
     }
 
     // アビリティリストのスライドイン完了前・スライドアウト中はターゲットカーソルも非表示にする
