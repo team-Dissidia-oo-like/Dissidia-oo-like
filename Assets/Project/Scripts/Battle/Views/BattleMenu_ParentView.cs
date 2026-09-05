@@ -136,29 +136,30 @@ public class BattleMenu_ParentView : MonoBehaviour
             HideInstance(instance, i, isSelected ? _selectedAbilityHideDelay : 0f, isSelected);
         }
 
-        // 選択されたアビリティのオブジェクトが消えるタイミング(HideInstanceのisSelected分岐)でターゲットカーソルも非表示にする。
-        // 選択されたインスタンスが無い場合(通常発生しない想定)は、待つ対象が無いためここで即座に非表示にする
+        // 選択されたアビリティのオブジェクトがスライドアウトを開始するタイミング(HideInstanceのisSelected分岐、OnStart)で
+        // ターゲットカーソルも非表示にする。選択されたインスタンスが無い場合(通常発生しない想定)は、
+        // 待つ対象が無いためここで即座に非表示にする
         if (!hasSelectedInstance) HideEnemyTargetCursor();
     }
 
     // 対象のインスタンスをdelay秒待ってから本来位置+_slideOffsetへスライドアウトさせ、完了後に破棄する。
-    // isSelectedの場合、退場が完了したタイミングでNotifyAbilityMenuHidden(true)を通知し、ターゲットカーソルも非表示にする。
+    // isSelectedの場合、delay経過後スライドが始まる瞬間(OnStart)でターゲットカーソルを非表示にし、
+    // 退場が完了したタイミング(OnComplete)でNotifyAbilityMenuHidden(true)を通知する。
     void HideInstance(AbilitySelect_ChildView instance, int index, float delay, bool isSelected)
     {
         var basePosition = index < _abilityPositions.Count ? _abilityPositions[index] : instance.RectTransform.anchoredPosition;
 
-        instance.RectTransform.DOAnchorPos(basePosition + _slideOffset, _hideDuration)
+        var tween = instance.RectTransform.DOAnchorPos(basePosition + _slideOffset, _hideDuration)
             .SetEase(Ease.Linear)
-            .SetDelay(delay)
-            .OnComplete(() =>
-            {
-                if (instance != null) Destroy(instance.gameObject);
-                if (isSelected)
-                {
-                    _viewModel.NotifyAbilityMenuHidden(true);
-                    HideEnemyTargetCursor();
-                }
-            });
+            .SetDelay(delay);
+
+        if (isSelected) tween.OnStart(HideEnemyTargetCursor);
+
+        tween.OnComplete(() =>
+        {
+            if (instance != null) Destroy(instance.gameObject);
+            if (isSelected) _viewModel.NotifyAbilityMenuHidden(true);
+        });
     }
 
     void HideEnemyTargetCursor()
