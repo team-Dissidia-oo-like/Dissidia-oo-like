@@ -1,0 +1,79 @@
+using System.Collections.Generic;
+using DG.Tweening;
+using R3;
+using TMPro;
+using UnityEngine;
+using VContainer;
+
+// BattlePause_ViewModel.IsPaused/State/CursorIndexの変化に応じて、画面暗転オーバーレイ・
+// ポーズメニュー(Main: リタイア/戻る、RetireConfirm: リタイアの最終確認)・クエスト情報オブジェクトの
+// 表示/非表示を切り替える。Target_ChildViewと同様、シーンにあらかじめ配置した固定インスタンスを
+// SetActiveで出し入れする方式を取り、動的なInstantiate/Destroyはしない。
+// 一時停止中はTime.timeScale = 0になるため、このView自身のフェードだけはSetUpdate(true)で
+// タイムスケールの影響を受けないようにする。
+public class BattlePause_ParentView : MonoBehaviour
+{
+    [SerializeField] CanvasGroup _dimOverlay;
+    [SerializeField] float _dimAlpha;
+    [SerializeField] float _fadeDuration;
+
+    [SerializeField] GameObject _menuRoot; // Main: 「リタイア」「戻る」
+    [SerializeField] List<TMP_Text> _menuItemTexts; // index0=リタイア/index1=戻る
+
+    [SerializeField] GameObject _retireConfirmRoot; // RetireConfirm: 「リタイアする」「戻る」
+    [SerializeField] List<TMP_Text> _retireConfirmItemTexts; // index0=リタイアする/index1=戻る
+
+    [SerializeField] List<GameObject> _questInfoObjects; // クエスト情報表示オブジェクト(座標はシーン上で指定済み)
+
+    BattlePause_ViewModel _viewModel;
+
+    [Inject]
+    public void Construct(BattlePause_ViewModel viewModel)
+    {
+        _viewModel = viewModel;
+
+        _viewModel.IsPaused.Subscribe(OnPauseChanged).AddTo(this);
+        _viewModel.State.Subscribe(UpdateMenuVisibility).AddTo(this);
+        _viewModel.CursorIndex.Subscribe(UpdateCursorHighlight).AddTo(this);
+    }
+
+    void OnPauseChanged(bool isPaused)
+    {
+        if (isPaused)
+        {
+            foreach (var questInfoObject in _questInfoObjects) questInfoObject.SetActive(true);
+            _dimOverlay.DOFade(_dimAlpha, _fadeDuration).SetUpdate(UpdateType.Normal, true);
+        }
+        else
+        {
+            _dimOverlay.DOFade(0f, _fadeDuration).SetUpdate(UpdateType.Normal, true).OnComplete(() =>
+            {
+                _menuRoot.SetActive(false);
+                _retireConfirmRoot.SetActive(false);
+                foreach (var questInfoObject in _questInfoObjects) questInfoObject.SetActive(false);
+            });
+        }
+    }
+
+    void UpdateMenuVisibility(BattlePauseMenuState state)
+    {
+        if (!_viewModel.IsPaused.CurrentValue) return;
+
+        _menuRoot.SetActive(state == BattlePauseMenuState.Main);
+        _retireConfirmRoot.SetActive(state == BattlePauseMenuState.RetireConfirm);
+
+        // 表示するメニューが切り替わった時点のカーソル位置でハイライトを必ず再適用する。
+        // CursorIndexの値自体が変化していない遷移(例: RetireConfirmでカーソル1のまま「戻る」を確定しMainへ戻る)では
+        // CursorIndexの購読側だけに任せると更新されないため、表示切替のたびに明示的に呼び直す
+        UpdateCursorHighlight(_viewModel.CursorIndex.CurrentValue);
+    }
+
+    void UpdateCursorHighlight(int cursorIndex)
+    {
+        var texts = _viewModel.State.CurrentValue == BattlePauseMenuState.Main ? _menuItemTexts : _retireConfirmItemTexts;
+        for (int i = 0; i < texts.Count; i++)
+        {
+            texts[i].fontStyle = i == cursorIndex ? FontStyles.Bold : FontStyles.Normal;
+        }
+    }
+}
