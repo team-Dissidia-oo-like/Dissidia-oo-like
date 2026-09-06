@@ -29,6 +29,10 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleLoop>(Lifetime.Singleton);
         builder.Register<BattleIntroState>(Lifetime.Singleton);
         builder.Register<AbilityMotionState>(Lifetime.Singleton);
+        builder.Register<BattlePauseState>(Lifetime.Singleton);
+        builder.Register<BattleRetireService>(Lifetime.Singleton);
+        builder.Register<BattlePauseMenuManager>(Lifetime.Singleton);
+        builder.Register<BattlePauseCursorSystem>(Lifetime.Singleton);
 
         // --- 2. ViewModels ---
         builder.Register<Turn_ViewModel>(Lifetime.Singleton);
@@ -36,12 +40,15 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<AllyStatus_ViewModel>(Lifetime.Singleton);
         builder.Register<EnemyStatus_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleIntro_ViewModel>(Lifetime.Singleton);
+        builder.Register<BattlePause_ViewModel>(Lifetime.Singleton);
 
         // --- 3. Views ---
         // インスペクターで配置済みの Turn_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<Turn_ParentView>();
         // インスペクターで配置済みの BattleMenu_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<BattleMenu_ParentView>();
+        // インスペクターで配置済みの BattlePause_ParentView をコンテナに登録
+        builder.RegisterComponentInHierarchy<BattlePause_ParentView>();
         // インスペクターで配置済みの AllyStatus_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<AllyStatus_ParentView>();
         // インスペクターで配置済みの EnemyStatus_ParentView をコンテナに登録
@@ -53,6 +60,10 @@ public class BattleLifetimeScope : LifetimeScope
 
         // エントリーポイント（初期化処理などを実行するトリガー）の登録
         builder.RegisterEntryPoint<BattleInitializer>();
+
+        // BattlePauseCursorSystemはコンストラクタで入力購読を行うだけで、他クラスから
+        // 依存注入されない(公開プロパティを持たない)ため、明示的にResolveして構築を強制する
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<BattlePauseCursorSystem>());
     }
 
     // Edit画面のSubmitを経由していない(BattleSetupDataが空の)場合のみ、Inspectorで指定した仮データで埋める。

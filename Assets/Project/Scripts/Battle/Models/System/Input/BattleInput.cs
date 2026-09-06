@@ -21,6 +21,12 @@ public class BattleInput : IDisposable
     public Observable<Unit> OnCancelEvent => _onCancel;
     private readonly Subject<int> _onEnemyTargetShortcut = new();
     public Observable<int> OnEnemyTargetShortcutEvent => _onEnemyTargetShortcut;
+    private readonly Subject<int> _onPauseMove = new();
+    public Observable<int> OnPauseMoveEvent => _onPauseMove;
+    private readonly Subject<Unit> _onPauseConfirm = new();
+    public Observable<Unit> OnPauseConfirmEvent => _onPauseConfirm;
+    private readonly Subject<Unit> _onPauseCancel = new();
+    public Observable<Unit> OnPauseCancelEvent => _onPauseCancel;
     private readonly CompositeDisposable _disposables = new();
 
     public BattleInput()
@@ -43,13 +49,23 @@ public class BattleInput : IDisposable
         _inputActions.Battle.EnemyTargetPrev.performed += OnEnemyTargetPrev;
         _inputActions.Battle.EnemyTargetNext.performed += OnEnemyTargetNext;
 
+        // ポーズメニュー操作 (Pause ActionMap、ポーズ中のみ有効化する)
+        _inputActions.Pause.Move.performed += OnPauseMove;
+        _inputActions.Pause.Confirm.performed += OnPauseConfirm;
+        _inputActions.Pause.Cancel.performed += OnPauseCancel;
+
         // 入力の有効化（これを行わないと入力を検知しません）
         _inputActions.Enable();
+        // Pause ActionMapは一時停止中のみ有効化するため、初期状態では無効化しておく
+        _inputActions.Pause.Disable();
 
         _moveValue.AddTo(_disposables);
         _onFire.AddTo(_disposables);
         _onCancel.AddTo(_disposables);
         _onEnemyTargetShortcut.AddTo(_disposables);
+        _onPauseMove.AddTo(_disposables);
+        _onPauseConfirm.AddTo(_disposables);
+        _onPauseCancel.AddTo(_disposables);
     }
 
     private void OnMove(InputAction.CallbackContext context)
@@ -90,6 +106,41 @@ public class BattleInput : IDisposable
         _onEnemyTargetShortcut.OnNext(1);
     }
 
+    private void OnPauseMove(InputAction.CallbackContext context)
+    {
+        // 上下いずれかの入力を-1(上)/+1(下)として発行する(左右は無視する)
+        var axis = context.ReadValue<Vector2>();
+        if (axis.y > 0) _onPauseMove.OnNext(-1);
+        else if (axis.y < 0) _onPauseMove.OnNext(1);
+    }
+
+    private void OnPauseConfirm(InputAction.CallbackContext context)
+    {
+        // ポーズメニューの確定入力が押されたことをイベントとして発行する
+        _onPauseConfirm.OnNext(Unit.Default);
+    }
+
+    private void OnPauseCancel(InputAction.CallbackContext context)
+    {
+        // ポーズメニューのキャンセル入力が押されたことをイベントとして発行する
+        _onPauseCancel.OnNext(Unit.Default);
+    }
+
+    // BattleActionMap/PauseActionMapを排他的に切り替える(BattlePauseState.Pause/Resumeから呼ばれる)
+    public void SetPaused(bool isPaused)
+    {
+        if (isPaused)
+        {
+            _inputActions.Battle.Disable();
+            _inputActions.Pause.Enable();
+        }
+        else
+        {
+            _inputActions.Pause.Disable();
+            _inputActions.Battle.Enable();
+        }
+    }
+
     // Modelが破棄される際のクリーンアップ処理
     public void Dispose()
     {
@@ -102,6 +153,9 @@ public class BattleInput : IDisposable
             _inputActions.Battle.Cancel.performed -= OnCancel;
             _inputActions.Battle.EnemyTargetPrev.performed -= OnEnemyTargetPrev;
             _inputActions.Battle.EnemyTargetNext.performed -= OnEnemyTargetNext;
+            _inputActions.Pause.Move.performed -= OnPauseMove;
+            _inputActions.Pause.Confirm.performed -= OnPauseConfirm;
+            _inputActions.Pause.Cancel.performed -= OnPauseCancel;
 
             // Edit Mode テスト等で Destroy が呼ばれるのを防ぐため、
             // Application.isPlaying の状態で破棄方法を変えるか、Disposeの呼び出しを安全にする
