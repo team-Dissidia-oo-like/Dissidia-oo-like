@@ -51,6 +51,10 @@ public class BattlePause_ParentView : MonoBehaviour
     {
         if (isPaused)
         {
+            // UpdateMenuVisibility側のガード(IsPaused.CurrentValue参照)がBattlePauseMenuManager経由の
+            // State変化(ForceNotify)に対して古い値を見てしまう懸念(レビュー指摘)を避けるため、
+            // ここではIsPaused自身のコールバック内(=falseでないと保証された状態)から直接呼び出す
+            UpdateMenuVisibility(_viewModel.State.CurrentValue);
             foreach (var questInfoObject in _questInfoObjects) questInfoObject.SetActive(true);
             _dimOverlay.DOFade(_dimAlpha, _fadeDuration).SetUpdate(UpdateType.Normal, true);
         }
