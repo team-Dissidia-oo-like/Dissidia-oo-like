@@ -214,6 +214,135 @@ public class AbilityExecutor_Test
         DestroyAll(created);
     }
 
+    // All指定の場合、戦闘不能(HP0)の敵は対象から除外され、生存している敵のみダメージを受ける
+    [Test]
+    public void Execute_All_ExcludesDeadEnemy()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 2, created);
+        enemies[0].SetCurrentHp(0);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.All, created);
+
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+        NotifyHits(abilityMotionState, 1);
+
+        Assert.AreEqual(0, enemies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(90, enemies[1].CurrentHp.CurrentValue);
+
+        DestroyAll(created);
+    }
+
+    // AllAlly指定の場合、戦闘不能(HP0)の味方は対象から除外され、生存している味方のみ効果を受ける
+    [Test]
+    public void Execute_AllAlly_ExcludesDeadAlly()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, allies) =
+            CreateAllyContext(allyCount: 2, created);
+        allies[1].SetCurrentHp(0);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.AllAlly, created);
+
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+        NotifyHits(abilityMotionState, 1);
+
+        Assert.AreEqual(90, allies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(0, allies[1].CurrentHp.CurrentValue);
+
+        DestroyAll(created);
+    }
+
+    // Single指定でselectedTarget未指定の場合、戦闘不能(HP0)の敵は候補から除外され、次に生存している敵が対象になる
+    [Test]
+    public void Execute_Single_WithoutSelectedTarget_SkipsDeadEnemy_TargetsNextAliveEnemy()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 2, created);
+        enemies[0].SetCurrentHp(0);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.Single, created);
+
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+        NotifyHits(abilityMotionState, 1);
+
+        Assert.AreEqual(0, enemies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(90, enemies[1].CurrentHp.CurrentValue);
+
+        DestroyAll(created);
+    }
+
+    // SingleAlly指定でselectedTarget未指定の場合、戦闘不能(HP0)の味方は候補から除外され、次に生存している味方が対象になる
+    [Test]
+    public void Execute_SingleAlly_WithoutSelectedTarget_SkipsDeadAlly_TargetsNextAliveAlly()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, allies) =
+            CreateAllyContext(allyCount: 2, created);
+        allies[0].SetCurrentHp(0);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.SingleAlly, created);
+
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+        NotifyHits(abilityMotionState, 1);
+
+        Assert.AreEqual(0, allies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(90, allies[1].CurrentHp.CurrentValue);
+
+        DestroyAll(created);
+    }
+
+    // All指定で敵が全員戦闘不能の場合、対象は0件になりApplyAdditionalEffectも呼ばれない
+    [Test]
+    public void Execute_All_WhenAllEnemiesDead_TargetsNoOne()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 2, created);
+        foreach (var enemy in enemies)
+        {
+            enemy.SetCurrentHp(0);
+        }
+        var ability = ScriptableObject.CreateInstance<TrackingAbilityDataAsset>();
+        ability.Target = AbilityTarget.All;
+        created.Add(ability);
+
+        var abilityMotionState = new AbilityMotionState();
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+
+        Assert.AreEqual(0, ability.CallCount);
+
+        DestroyAll(created);
+    }
+
+    // Single指定でselectedTarget未指定かつ敵が全員戦闘不能の場合、対象は0件になりNotifyHitを呼んでも例外にならない
+    [Test]
+    public void Execute_Single_WhenAllEnemiesDead_WithoutSelectedTarget_DoesNotThrowAndTargetsNoOne()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 2, created);
+        foreach (var enemy in enemies)
+        {
+            enemy.SetCurrentHp(0);
+        }
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.Single, created);
+
+        var abilityMotionState = new AbilityMotionState();
+        Assert.DoesNotThrow(() =>
+        {
+            AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+            NotifyHits(abilityMotionState, 1);
+        });
+
+        Assert.AreEqual(0, enemies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(0, enemies[1].CurrentHp.CurrentValue);
+
+        DestroyAll(created);
+    }
+
     static (StatusEffectManager, SpecialParameterManager, TurnOrderCalculator, CharacterStatus user, List<CharacterStatus> enemies) CreateContext(int enemyCount, List<Object> created)
     {
         var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
