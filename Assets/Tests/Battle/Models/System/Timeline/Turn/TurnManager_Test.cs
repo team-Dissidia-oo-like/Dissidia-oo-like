@@ -172,10 +172,12 @@ public class TurnManager_Test
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
         player.Name = "Player";
         player.Speed = 20f;
+        player.HP = 100;
 
         var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy.Name = "Enemy";
         enemy.Speed = 10f;
+        enemy.HP = 100;
 
         var battleSetupData = new BattleSetupData();
         battleSetupData.Set(

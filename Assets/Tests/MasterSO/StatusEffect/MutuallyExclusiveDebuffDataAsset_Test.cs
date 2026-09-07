@@ -56,10 +56,12 @@ public class MutuallyExclusiveDebuffDataAsset_Test
     {
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
         player.Speed = 10f;
+        player.HP = 100;
         EnsureId(player);
         created.Add(player);
         var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy.Speed = 10f;
+        enemy.HP = 100;
         EnsureId(enemy);
         created.Add(enemy);
 

@@ -381,12 +381,14 @@ public class StatusEffectManager_Test
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
         player.Name = "Player";
         player.Speed = 10f;
+        player.HP = 100;
         EnsureId(player);
         created.Add(player);
 
         var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy.Name = "Enemy";
         enemy.Speed = 10f;
+        enemy.HP = 100;
         EnsureId(enemy);
         created.Add(enemy);
 
