@@ -9,7 +9,7 @@ Notion「機能」ページ・「クラス設計DB」に代わり、設計内容
 
 ## リポジトリ概要
 
-- ローカルクローン: `C:\Users\ozu12\gitclone\Spec-Documents`
+- ローカルクローン: `Dissidia-oo-like`と同じ親ディレクトリ配下の`Spec-Documents`(例: `Dissidia-oo-like`が`C:\Users\<user>\gitclone\Dissidia-oo-like`なら`C:\Users\<user>\gitclone\Spec-Documents`)。存在しない場合はクローンする。
 - リモート: https://github.com/team-Dissidia-oo-like/Spec-Documents
 - ディレクトリ構成:
   - `機能/` — ユーザー視点の機能単位の設計記事(旧Notion「設計書トップ/機能」配下の子ページに相当)
