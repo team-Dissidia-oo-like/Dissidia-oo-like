@@ -9,6 +9,10 @@ using VContainer;
 // 差分比較はせず毎回シフトアニメーションとして扱う(TurnManagerがAdvanceTurnのたびに1回だけ更新を発火する前提)。
 // 更新が短時間に連続で発火した場合(例: プレイヤーのEndTurn直後に敵のEndTurnが続く)でもシフト演出が重ならないよう、
 // キューに積んで前の演出が完全に終わってから次を開始する。
+//
+// 上記のUpcomingTurns経由の更新とは別に、各ノード(TurnNode_ChildView)がActorDiedを発火した場合は
+// OnActorDiedが即座にそのノードだけを退場させ、後続を詰める(#106)。これはUpcomingTurns自体の
+// 再計算を待たない見た目上の近似的な詰め直しであり、正式な並び順は次のEndTurnで補正される。
 public class Turn_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _nodeRoot;
@@ -94,14 +98,45 @@ public class Turn_ParentView : MonoBehaviour
         var exiting = _instances[0];
         _instances.RemoveAt(0);
 
-        var exitSequence = DOTween.Sequence()
-            .Join(exiting.RectTransform.DOScale(_exitScale, _exitDuration));
-        exiting.JoinFadeOut(exitSequence, _exitDuration);
+        var exitSequence = BuildExitSequence(exiting);
         exitSequence.OnComplete(() =>
         {
             Destroy(exiting.gameObject);
             ShiftRemainingAndSpawnNewest(nodes);
         });
+    }
+
+    // ターン消化時の退場演出(拡大+フェードアウト)を組み立てる。ShiftNodes(通常の消化)と
+    // OnActorDied(戦闘不能による即時退場)の両方から、同じ見た目を再生するために共有する
+    Sequence BuildExitSequence(TurnNode_ChildView view)
+    {
+        var sequence = DOTween.Sequence().Join(view.RectTransform.DOScale(_exitScale, _exitDuration));
+        view.JoinFadeOut(sequence, _exitDuration);
+        return sequence;
+    }
+
+    // 担当キャラが戦闘不能になった瞬間に呼ばれる(CreateNodeで購読)。ターン消化時と同じ退場アニメーションを
+    // 再生した後、このノードだけをその場で除去して後続を1枠ずつ左へ詰める。詰め直した後の並び順は
+    // 次のEndTurnでUpcomingTurnsが再計算されるまでの近似値だが、戦闘不能キャラが実際に行動することは
+    // TurnOrderCalculator側で保証済みのため、見た目上の順序に多少の誤差があっても実害はない
+    void OnActorDied(TurnNode_ChildView view)
+    {
+        var exitSequence = BuildExitSequence(view);
+        exitSequence.OnComplete(() => RemoveAndCloseGap(view));
+    }
+
+    void RemoveAndCloseGap(TurnNode_ChildView view)
+    {
+        int index = _instances.IndexOf(view);
+        if (index < 0) return; // 通常のシフト処理で既に除去済み
+
+        _instances.RemoveAt(index);
+        Destroy(view.gameObject);
+
+        for (int i = index; i < _instances.Count; i++)
+        {
+            _instances[i].RectTransform.DOAnchorPos(_slotPositions[i], _shiftDuration).SetEase(_shiftEase);
+        }
     }
 
     void ShiftRemainingAndSpawnNewest(IReadOnlyList<TurnNode> nodes)
@@ -115,11 +150,14 @@ public class Turn_ParentView : MonoBehaviour
             shiftSequence.Join(_instances[i].RectTransform.DOAnchorPos(_slotPositions[i], _shiftDuration).SetEase(_shiftEase));
         }
 
-        // 末尾に新しいノードを追加し、末尾スロットへスライドインさせる
-        int lastIndex = nodes.Count - 1;
-        var newest = CreateNode(nodes[lastIndex], _spawnPosition);
-        shiftSequence.Join(newest.RectTransform.DOAnchorPos(_slotPositions[lastIndex], _shiftDuration).SetEase(_shiftEase));
-        _instances.Add(newest);
+        // 末尾に不足している分だけ新しいノードを追加し、それぞれの末尾スロットへスライドインさせる。
+        // 通常は1件だが、戦闘不能による即時除去(OnActorDied)で事前に_instancesが減っている場合は複数件になる
+        for (int i = _instances.Count; i < nodes.Count; i++)
+        {
+            var newest = CreateNode(nodes[i], _spawnPosition);
+            shiftSequence.Join(newest.RectTransform.DOAnchorPos(_slotPositions[i], _shiftDuration).SetEase(_shiftEase));
+            _instances.Add(newest);
+        }
 
         // このシフト演出が完全に終わってから、キューに積まれている次のシフトを開始する
         shiftSequence.OnComplete(() =>
@@ -138,8 +176,15 @@ public class Turn_ParentView : MonoBehaviour
         else rectTransform.anchoredPosition = position;
 
         var childView = instance.GetComponent<TurnNode_ChildView>();
-        if (childView == null) Debug.LogError($"{_nodePrefab.name} にTurnNode_ChildViewがアタッチされていません");
-        else childView.Setup(node);
+        if (childView == null)
+        {
+            Debug.LogError($"{_nodePrefab.name} にTurnNode_ChildViewがアタッチされていません");
+        }
+        else
+        {
+            childView.Setup(node);
+            childView.ActorDied += () => OnActorDied(childView);
+        }
 
         return childView;
     }
