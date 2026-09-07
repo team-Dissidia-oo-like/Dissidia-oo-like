@@ -77,14 +77,14 @@ public static class AbilityExecutor
         switch (target)
         {
             case AbilityTarget.All:
-                return characters.Where(c => c.Team != user.Team).ToList();
+                return characters.Where(c => c.Team != user.Team && c.IsAlive).ToList();
             case AbilityTarget.AllAlly:
-                return characters.Where(c => c.Team == user.Team).ToList();
+                return characters.Where(c => c.Team == user.Team && c.IsAlive).ToList();
             case AbilityTarget.SingleAlly:
-                return ToSingleList(selectedTarget ?? characters.FirstOrDefault(c => c.Team == user.Team));
+                return ToSingleList(selectedTarget ?? characters.FirstOrDefault(c => c.Team == user.Team && c.IsAlive));
             default:
-                // Single: 選択結果が無ければ暫定的に敵側の先頭(0番目)を対象にする
-                return ToSingleList(selectedTarget ?? characters.FirstOrDefault(c => c.Team != user.Team));
+                // Single: 選択結果が無ければ暫定的に敵側の生存者の先頭を対象にする
+                return ToSingleList(selectedTarget ?? characters.FirstOrDefault(c => c.Team != user.Team && c.IsAlive));
         }
     }
 
