@@ -48,7 +48,6 @@ public class BattleMenu_ParentView : MonoBehaviour
 
         _viewModel.AbilitySelectElements.Subscribe(UpdateAbilityElements).AddTo(this);
 
-        _viewModel.Focus.Subscribe(_ => UpdateSelection()).AddTo(this);
         _viewModel.AbilityCursorIndex.Subscribe(_ => UpdateSelection()).AddTo(this);
 
         _viewModel.EnemyTargetSelectElements.Subscribe(_ => UpdateEnemyTargetCursor()).AddTo(this);
@@ -58,12 +57,10 @@ public class BattleMenu_ParentView : MonoBehaviour
     // 差分更新のたびに選択中の要素が入れ替わっている可能性があるため、前回の選択を個別に追跡せず毎回全項目を塗り直す
     void UpdateSelection()
     {
-        bool isAbilityFocused = _viewModel.Focus.CurrentValue == BattleMenuFocus.Ability;
-
         int abilityIndex = _viewModel.AbilityCursorIndex.CurrentValue;
         for (int i = 0; i < _abilityInstances.Count; i++)
         {
-            _abilityInstances[i].SetSelected(isAbilityFocused && i == abilityIndex);
+            _abilityInstances[i].SetSelected(i == abilityIndex);
         }
     }
 
