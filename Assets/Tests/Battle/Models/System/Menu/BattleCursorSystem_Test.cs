@@ -59,29 +59,6 @@ public class BattleCursorSystem_Test : InputTestFixture
         base.TearDown();
     }
 
-    // Left入力でFocusがAbilityからEnemyTargetへ切り替わる
-    [Test]
-    public void Left_TogglesFocus_FromAbilityToEnemyTarget()
-    {
-        Assert.AreEqual(BattleMenuFocus.Ability, _battleCursorSystem.Focus.CurrentValue, "初期状態がAbilityでないとこのテストの意味がないため");
-
-        PressAndRelease(_keyboard.aKey);
-
-        Assert.AreEqual(BattleMenuFocus.EnemyTarget, _battleCursorSystem.Focus.CurrentValue);
-    }
-
-    // Right入力でFocusがEnemyTargetからAbilityへ切り替わる
-    [Test]
-    public void Right_TogglesFocus_FromEnemyTargetBackToAbility()
-    {
-        PressAndRelease(_keyboard.aKey); // Ability -> EnemyTarget
-        Assert.AreEqual(BattleMenuFocus.EnemyTarget, _battleCursorSystem.Focus.CurrentValue, "事前条件としてEnemyTargetに切り替わっていないとこのテストの意味がないため");
-
-        PressAndRelease(_keyboard.dKey);
-
-        Assert.AreEqual(BattleMenuFocus.Ability, _battleCursorSystem.Focus.CurrentValue);
-    }
-
     // Ability側カーソルが先頭(index0)のときUp入力してもカーソルは0のまま(下限クランプ)
     [Test]
     public void Up_AtAbilityListStart_AbilityCursorStaysAtZero()
@@ -115,42 +92,25 @@ public class BattleCursorSystem_Test : InputTestFixture
         Assert.AreEqual(2, _battleCursorSystem.AbilityCursorIndex.CurrentValue);
     }
 
-    // Focus=EnemyTargetのときDown入力するとEnemyTargetカーソルが進み、Abilityカーソルは変化しない
+    // State AでLeft/Right入力しても、Ability/EnemyTargetいずれのカーソルも動かない(Focus機構削除後は予約枠であり何もしない)
     [Test]
-    public void Down_MovesEnemyTargetCursor_WhenFocusIsEnemyTarget()
+    public void LeftRight_DoesNothing_ToAbilityOrEnemyTargetCursor()
     {
-        PressAndRelease(_keyboard.aKey); // Focus -> EnemyTarget
+        PressAndRelease(_keyboard.aKey); // Left
+        PressAndRelease(_keyboard.dKey); // Right
 
-        PressAndRelease(_keyboard.sKey);
-
-        Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
-        Assert.AreEqual(0, _battleCursorSystem.AbilityCursorIndex.CurrentValue, "EnemyTarget側の移動でAbilityカーソルが動いてはいけない");
+        Assert.AreEqual(0, _battleCursorSystem.AbilityCursorIndex.CurrentValue);
+        Assert.AreEqual(0, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
     }
 
-    // EnemyTarget側カーソルが末尾(index1)を超えてDownしても末尾のままで先頭へは戻らない(上限クランプであり、ラップしない)
+    // Down入力によるAbilityカーソル移動は、EnemyTargetカーソルに影響しない(Up/DownはAbility専用)
     [Test]
-    public void Down_AtEnemyTargetListEnd_EnemyTargetCursorStaysAtMax_DoesNotWrapToZero()
+    public void Down_MovesAbilityCursor_DoesNotAffectEnemyTargetCursor()
     {
-        PressAndRelease(_keyboard.aKey); // Focus -> EnemyTarget
-        PressAndRelease(_keyboard.sKey); // 0 -> 1 (末尾。enemy0, enemy1の2件)
-        Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue, "事前条件として末尾に到達していないとこのテストの意味がないため");
+        PressAndRelease(_keyboard.sKey); // Ability 0 -> 1
 
-        PressAndRelease(_keyboard.sKey); // 末尾を超えるDown
-
-        Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
-    }
-
-    // Eキー入力でFocusの状態に関係なく敵ターゲットカーソルが直接進む(Ability側は変化しない)
-    [Test]
-    public void E_MovesEnemyTargetCursorForward_RegardlessOfFocus()
-    {
-        Assert.AreEqual(BattleMenuFocus.Ability, _battleCursorSystem.Focus.CurrentValue, "初期状態がAbilityでないとこのテストの意味がないため");
-
-        PressAndRelease(_keyboard.eKey);
-
-        Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
-        Assert.AreEqual(0, _battleCursorSystem.AbilityCursorIndex.CurrentValue, "Q/Eショートカットの移動でAbilityカーソルが動いてはいけない");
-        Assert.AreEqual(BattleMenuFocus.Ability, _battleCursorSystem.Focus.CurrentValue, "Q/Eショートカットの操作でFocusが切り替わってはいけない");
+        Assert.AreEqual(1, _battleCursorSystem.AbilityCursorIndex.CurrentValue);
+        Assert.AreEqual(0, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
     }
 
     // Qキー入力で敵ターゲットカーソルが戻る
@@ -176,6 +136,16 @@ public class BattleCursorSystem_Test : InputTestFixture
         Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
     }
 
+    // Q/EショートカットによるEnemyTargetカーソル移動は、Abilityカーソルに影響しない
+    [Test]
+    public void EnemyTargetShortcut_DoesNotAffectAbilityCursor()
+    {
+        PressAndRelease(_keyboard.eKey); // EnemyTarget 0 -> 1
+
+        Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue);
+        Assert.AreEqual(0, _battleCursorSystem.AbilityCursorIndex.CurrentValue);
+    }
+
     // Abilityカーソルを移動しても、敵ターゲット候補はアビリティに依存しないため作り直されない(同じ2件のまま)
     [Test]
     public void MovingAbilityCursor_DoesNotChangeEnemyTargetList()
@@ -192,9 +162,8 @@ public class BattleCursorSystem_Test : InputTestFixture
     [Test]
     public void Fire_Single_FiresOnSelectionConfirmed_Immediately()
     {
-        // Ability(Single, index0) / EnemyTarget(enemy1, index1)を選択
-        PressAndRelease(_keyboard.aKey); // Focus -> EnemyTarget
-        PressAndRelease(_keyboard.sKey); // EnemyTarget 0(enemy0) -> 1(enemy1)
+        // Ability(Single, index0) / EnemyTarget(enemy1, index1)を選択(Q/Eショートカットで直接動かす)
+        PressAndRelease(_keyboard.eKey); // EnemyTarget 0(enemy0) -> 1(enemy1)
 
         BattleAbilitySelection? confirmed = null;
         using var subscription = _battleMenuManager.OnSelectionConfirmed.Subscribe(s => confirmed = s);
@@ -240,17 +209,17 @@ public class BattleCursorSystem_Test : InputTestFixture
         Assert.AreEqual(1, _battleCursorSystem.AllyTargetCursorIndex.CurrentValue);
     }
 
-    // State B中はLeft/Rightを入力してもFocusは切り替わらない(Ability/EnemyTargetの操作は凍結される)
+    // State B中はLeft/Rightを入力してもAllyTargetカーソルは動かない(Focus機構削除後も予約枠として無視される)
     [Test]
-    public void InAllySelectState_LeftRight_DoesNotToggleFocus()
+    public void InAllySelectState_LeftRight_DoesNotMoveAllyCursor()
     {
         PressAndRelease(_keyboard.sKey); // Ability -> SingleAlly
         PressAndRelease(_keyboard.enterKey); // State Bへ遷移
 
-        PressAndRelease(_keyboard.aKey);
-        PressAndRelease(_keyboard.dKey);
+        PressAndRelease(_keyboard.aKey); // Left
+        PressAndRelease(_keyboard.dKey); // Right
 
-        Assert.AreEqual(BattleMenuFocus.Ability, _battleCursorSystem.Focus.CurrentValue);
+        Assert.AreEqual(0, _battleCursorSystem.AllyTargetCursorIndex.CurrentValue);
     }
 
     // State B中にFireすると、選択していた味方でOnSelectionConfirmedが発火する
@@ -293,8 +262,7 @@ public class BattleCursorSystem_Test : InputTestFixture
     public void StartSelectionCalledAgain_ResetsCursorIndicesToZero()
     {
         PressAndRelease(_keyboard.sKey); // Ability 0 -> 1
-        PressAndRelease(_keyboard.aKey); // Focus -> EnemyTarget
-        PressAndRelease(_keyboard.sKey); // EnemyTarget 0 -> 1
+        PressAndRelease(_keyboard.eKey); // EnemyTarget 0 -> 1
         Assert.AreEqual(1, _battleCursorSystem.AbilityCursorIndex.CurrentValue, "事前条件としてAbilityカーソルが動いていないとこのテストの意味がないため");
         Assert.AreEqual(1, _battleCursorSystem.EnemyTargetCursorIndex.CurrentValue, "事前条件としてEnemyTargetカーソルが動いていないとこのテストの意味がないため");
 

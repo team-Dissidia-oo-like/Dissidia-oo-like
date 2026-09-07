@@ -14,7 +14,6 @@ public class BattleMenu_ViewModel
         AbilitySelectElements = battleMenuManager.AbilitySelectElements.ToReadOnlyReactiveProperty();
         EnemyTargetSelectElements = battleMenuManager.EnemyTargetSelectElements.ToReadOnlyReactiveProperty();
 
-        Focus = battleCursorSystem.Focus.ToReadOnlyReactiveProperty();
         AbilityCursorIndex = battleCursorSystem.AbilityCursorIndex.ToReadOnlyReactiveProperty();
         EnemyTargetCursorIndex = battleCursorSystem.EnemyTargetCursorIndex.ToReadOnlyReactiveProperty();
     }
@@ -22,7 +21,6 @@ public class BattleMenu_ViewModel
     public ReadOnlyReactiveProperty<List<AbilitySelectElement>> AbilitySelectElements { get; }
     public ReadOnlyReactiveProperty<List<TargetSelectElement>> EnemyTargetSelectElements { get; }
 
-    public ReadOnlyReactiveProperty<BattleMenuFocus> Focus { get; }
     public ReadOnlyReactiveProperty<int> AbilityCursorIndex { get; }
     public ReadOnlyReactiveProperty<int> EnemyTargetCursorIndex { get; }
 
