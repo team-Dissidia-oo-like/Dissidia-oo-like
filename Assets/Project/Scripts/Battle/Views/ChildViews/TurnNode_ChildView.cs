@@ -1,10 +1,17 @@
+using System;
 using DG.Tweening;
+using R3;
 using UnityEngine;
 using UnityEngine.UI;
 
 // ターン順ストリップの1ノード。アイコン表示と、Turn_ParentViewから操作される拡大縮小/フェード用の参照を公開する。
 // アイコンはCharacterStatus.Iconではなく、陣営(Team)とパーティ内の並び順(PartyIndex)に応じてここで用意した6種のSpriteから出し分ける。
 // 敵側はEnemyStatus_ChildViewで定義するアルファベットID(A/B/C)の画像(Enemy_A/B/C.png)と同じ素材を参照する。
+//
+// 担当キャラ(Actor)のCurrentHpを直接購読し、0になった瞬間にActorDiedを発火する(#106)。
+// このイベントはUpcomingTurns自体の更新(EndTurn時にのみ発生する、キューの詰め直し)とは独立しており、
+// Turn_ParentViewが「ターン消化時と同じ拡大+フェードアウト」を即座に再生するために使う。
+// 実際のノード除去・詰め直しは従来通り次のEndTurnでTurn_ParentViewが処理する。
 public class TurnNode_ChildView : MonoBehaviour
 {
     [SerializeField] Image _iconImage;
@@ -22,6 +29,13 @@ public class TurnNode_ChildView : MonoBehaviour
     // このオブジェクト自体に付いているImage(背景枠など)。フェードアウト時のみ触るためInspectorには出さない
     Image _rootImage;
 
+    // Setupのたびに購読し直す、担当キャラのCurrentHp購読(使い回されるインスタンスが別キャラを担当するため)
+    IDisposable _currentHpSubscription;
+
+    // 担当キャラのCurrentHpが0になった瞬間に発火する。Turn_ParentViewがCreateNode時に1回だけ購読し、
+    // 実際にどのアニメーションを再生するか(ターン消化時と同じ拡大+フェードアウト)を決定する
+    public event Action ActorDied;
+
     public RectTransform RectTransform => (RectTransform)transform;
 
     void Awake()
@@ -31,11 +45,42 @@ public class TurnNode_ChildView : MonoBehaviour
 
     public void Setup(TurnNode node)
     {
+        _currentHpSubscription?.Dispose();
+
         _iconImage.sprite = ResolveIcon(node.Actor);
+        ResetVisualState();
 
         bool isPlayer = node.Actor.Team == CharacterTeam.Player;
         _playerIconImage.gameObject.SetActive(isPlayer);
         if (isPlayer) _playerIconImage.sprite = node.Actor.Icon;
+
+        _currentHpSubscription = node.Actor.CurrentHp.Subscribe(hp =>
+        {
+            if (hp <= 0) ActorDied?.Invoke();
+        });
+    }
+
+    void OnDestroy()
+    {
+        _currentHpSubscription?.Dispose();
+    }
+
+    // このインスタンスは詰め直しのたびに別キャラ担当として使い回されるため、
+    // 前の担当キャラの退場アニメーション(拡大+フェードアウト)が残っていた場合に備えて
+    // スケール・不透明度を初期状態へ戻す
+    void ResetVisualState()
+    {
+        RectTransform.localScale = Vector3.one;
+        SetAlpha(_iconImage, 1f);
+        SetAlpha(_rootImage, 1f);
+        SetAlpha(_playerIconImage, 1f);
+    }
+
+    static void SetAlpha(Image image, float alpha)
+    {
+        var color = image.color;
+        color.a = alpha;
+        image.color = color;
     }
 
     // 表示中の全Image(自身のImage、プレイヤーの場合は_playerIconImageも含む)のフェードアウトをsequenceに合流させる

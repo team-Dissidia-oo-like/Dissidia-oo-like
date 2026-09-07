@@ -83,17 +83,22 @@ public class TurnOrderCalculator
         return gauges;
     }
 
-    // gauges を閾値到達まで進め、最初に到達したキャラのインデックスを返す(同時到達時はSpeedが高い方を優先)
+    // gauges を閾値到達まで進め、最初に到達したキャラのインデックスを返す(同時到達時はSpeedが高い方を優先)。
+    // 戦闘不能(IsAlive == false)のキャラは行動者候補から除外する。呼び出し元がターン進行前に
+    // 両陣営とも全滅していないことを確認しているため、生存キャラが1体もいない状態では呼ばれない。
     static int AdvanceToNextActor(IReadOnlyList<CharacterStatus> characters, float[] gauges)
     {
-        int actorIndex = 0;
-        float minTicks = TicksToThreshold(characters[0].Speed, gauges[0]);
-        for (int i = 1; i < characters.Count; i++)
+        int actorIndex = -1;
+        float minTicks = 0f;
+        for (int i = 0; i < characters.Count; i++)
         {
+            if (!characters[i].IsAlive) continue;
+
             float ticks = TicksToThreshold(characters[i].Speed, gauges[i]);
+            bool isFirstCandidate = actorIndex < 0;
             bool isFaster = ticks < minTicks;
             bool isTieButHigherSpeed = ticks == minTicks && characters[i].Speed > characters[actorIndex].Speed;
-            if (isFaster || isTieButHigherSpeed)
+            if (isFirstCandidate || isFaster || isTieButHigherSpeed)
             {
                 minTicks = ticks;
                 actorIndex = i;
