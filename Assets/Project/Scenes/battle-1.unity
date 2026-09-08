@@ -3294,9 +3294,9 @@ MonoBehaviour:
   _victoryColor: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
   _defeatColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   _victoryFadeDuration: 0.5
-  _victoryEase: 27
+  _victoryEase: 2
   _defeatFadeDuration: 0.8
-  _defeatEase: 2
+  _defeatEase: 1
   _hideOnVictoryObjects:
   - {fileID: 705517942}
   - {fileID: 2071887206}
