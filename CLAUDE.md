@@ -28,6 +28,7 @@ Notion側の各ページ/DBの実際の構造(URL・プロパティ一覧・テ�
 
 - リポジトリ: https://github.com/team-Dissidia-oo-like/Dissidia-oo-like(2026-09-01付でOzuAkira/Dissidia-oo-likeから移動)
 - `gh` CLIが実行環境に存在しない場合、環境変数`GITHUB_TOKEN`が利用可能。`curl -H "Authorization: token $GITHUB_TOKEN" ...`でGitHub REST APIを直接叩き、PR作成やコメント投稿などの代替手段として使ってよい。
+  - **`body`等の複数行テキストを含むJSONペイロードは、シェルコマンド(`printf`/`echo`など)で直接組み立てない。** `printf`はフォーマット文字列内の`\n`をエスケープシーケンスとして解釈し実際の改行文字に変換してしまうため、JSON文字列値の中の`\n`(本来は「改行」を表すJSONエスケープ)が消えて前後の行がくっついてしまう(2026-09-08、PR #168・#169・Spec-Documents PR #19でMarkdownの`##`見出しと箇条書きが直結する形で崩れて発生)。正しくは、本文をいったん通常のテキストファイル(実際の改行コード入り)として書き出し、`node -e "fs.writeFileSync('payload.json', JSON.stringify({body: fs.readFileSync('body.md','utf8')}))"`のようにNode.js(または同等にJSON文字列化を行える処理系)で改行を`\n`へ正しくエスケープしたJSONファイルを生成してから、`curl --data-binary @payload.json ...`で送信する。
 - ブランチ命名規則: 下記「Notion チケット管理」参照(`ticket/<ID>`)。
   - チケットが複数の独立した機能に分割できる規模の場合は、`ticket/<ID>-<機能名>`のようなブランチ名でのハイフン分割ではなく、そのチケットを親チケットとし、機能ごとに子チケットを発行する(下記「Notion チケット管理」参照)。ブランチは各子チケットのIDを使い`ticket/<子チケットID>`とする。
   - `ticket/<ID>-<機能名>`(例: `ticket/73-di-registration`)は、子チケットを立てるほどではない軽微なコードレベルの分割(同一機能内でのコミット・PR分割)にのみ使う。
