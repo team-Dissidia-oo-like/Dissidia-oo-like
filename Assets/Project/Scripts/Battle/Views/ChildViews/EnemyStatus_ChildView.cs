@@ -20,6 +20,8 @@ public class EnemyStatus_ChildView : MonoBehaviour
     Transform _target; // 頭上表示の追従先(敵の3Dオブジェクトのtransform)。未設定の間は追従しない
     Camera _worldCamera; // _targetのワールド座標をスクリーン座標に変換するためのカメラ
     Vector3 _headOffset; // _targetのワールド座標からのオフセット(頭上に少し浮かせる)
+    int _lastCameraPixelWidth = -1; // 直近の座標計算時点のカメラ解像度(画面サイズ変化の検知用)
+    int _lastCameraPixelHeight = -1;
 
     void Awake()
     {
@@ -44,13 +46,27 @@ public class EnemyStatus_ChildView : MonoBehaviour
         _canvasRectTransform = canvasRectTransform;
         _worldCamera = worldCamera;
         _headOffset = headOffset;
+
+        UpdateTrackingPosition();
     }
 
+    // 敵オブジェクト・カメラのワールド座標は戦闘中に変化しないため、
+    // 座標変換(WorldToCanvasUtility.Convert)自体は画面解像度(カメラのピクセルサイズ)が
+    // 前回計算時から変化した場合のみ行う(ウィンドウリサイズ・解像度変更・画面回転などへの追従のため)。
+    // 変化が無いフレームは軽量な整数比較のみで済ませる
     void LateUpdate()
     {
         if (_target == null) return;
+        if (_worldCamera.pixelWidth == _lastCameraPixelWidth && _worldCamera.pixelHeight == _lastCameraPixelHeight) return;
 
+        UpdateTrackingPosition();
+    }
+
+    void UpdateTrackingPosition()
+    {
         _rectTransform.anchoredPosition = WorldToCanvasUtility.Convert(_target.position + _headOffset, _worldCamera, _canvasRectTransform);
+        _lastCameraPixelWidth = _worldCamera.pixelWidth;
+        _lastCameraPixelHeight = _worldCamera.pixelHeight;
     }
 
     void UpdateHp(int currentHp, int maxHp)
