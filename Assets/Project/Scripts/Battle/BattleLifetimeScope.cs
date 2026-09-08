@@ -33,6 +33,9 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleRetireService>(Lifetime.Singleton);
         builder.Register<BattlePauseMenuManager>(Lifetime.Singleton);
         builder.Register<BattlePauseCursorSystem>(Lifetime.Singleton);
+        builder.Register<BattleResultState>(Lifetime.Singleton);
+        builder.Register<BattleResultService>(Lifetime.Singleton);
+        builder.Register<BattleResultManager>(Lifetime.Singleton);
 
         // --- 2. ViewModels ---
         builder.Register<Turn_ViewModel>(Lifetime.Singleton);
@@ -41,6 +44,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<EnemyStatus_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleIntro_ViewModel>(Lifetime.Singleton);
         builder.Register<BattlePause_ViewModel>(Lifetime.Singleton);
+        builder.Register<BattleResult_ViewModel>(Lifetime.Singleton);
 
         // --- 3. Views ---
         // インスペクターで配置済みの Turn_ParentView をコンテナに登録
@@ -49,6 +53,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<BattleMenu_ParentView>();
         // インスペクターで配置済みの BattlePause_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<BattlePause_ParentView>();
+        // インスペクターで配置済みの BattleResult_ParentView をコンテナに登録
+        builder.RegisterComponentInHierarchy<BattleResult_ParentView>();
         // インスペクターで配置済みの AllyStatus_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<AllyStatus_ParentView>();
         // インスペクターで配置済みの EnemyStatus_ParentView をコンテナに登録
@@ -64,6 +70,9 @@ public class BattleLifetimeScope : LifetimeScope
         // BattlePauseCursorSystemはコンストラクタで入力購読を行うだけで、他クラスから
         // 依存注入されない(公開プロパティを持たない)ため、明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<BattlePauseCursorSystem>());
+        // BattleResultManagerも同様に、コンストラクタで入力購読を行うだけで他クラスから
+        // 依存注入されないため、明示的にResolveして構築を強制する
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<BattleResultManager>());
     }
 
     // Edit画面のSubmitを経由していない(BattleSetupDataが空の)場合のみ、Inspectorで指定した仮データで埋める。
