@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using R3;
 using UnityEngine;
@@ -21,12 +22,14 @@ public class DamagePopup_ParentView : MonoBehaviour
     [SerializeField] Vector3 _totalHeadOffset; // 合計ダメージの頭上オフセット
 
     FieldCharacter_ParentView _fieldCharacterParentView;
+    TotalDamagePopupState _totalDamagePopupState;
     int _pendingHitCount; // 直近のRequestMotionのヒット数。2以上の場合のみ終了時合計を表示する判定に使う
 
     [Inject]
-    public void Construct(AbilityMotionState abilityMotionState, FieldCharacter_ParentView fieldCharacterParentView)
+    public void Construct(AbilityMotionState abilityMotionState, FieldCharacter_ParentView fieldCharacterParentView, TotalDamagePopupState totalDamagePopupState)
     {
         _fieldCharacterParentView = fieldCharacterParentView;
+        _totalDamagePopupState = totalDamagePopupState;
 
         abilityMotionState.OnMotionRequested.Subscribe(r => _pendingHitCount = r.Hits.Count).AddTo(this);
         abilityMotionState.OnHit.Subscribe(OnHit).AddTo(this);
@@ -37,8 +40,8 @@ public class DamagePopup_ParentView : MonoBehaviour
     {
         foreach (var targetDamage in targetDamages)
         {
-            var jitter = new Vector3(Random.Range(-_hitPositionJitterRange, _hitPositionJitterRange), Random.Range(-_hitPositionJitterRange, _hitPositionJitterRange));
-            SpawnPopup(targetDamage.Target, targetDamage.Damage, _hitDamagePopupPrefab, _hitHeadOffset + jitter);
+            var jitter = new Vector3(UnityEngine.Random.Range(-_hitPositionJitterRange, _hitPositionJitterRange), UnityEngine.Random.Range(-_hitPositionJitterRange, _hitPositionJitterRange));
+            SpawnPopup(targetDamage.Target, targetDamage.Damage, _hitDamagePopupPrefab, _hitHeadOffset + jitter, null);
         }
     }
 
@@ -48,15 +51,17 @@ public class DamagePopup_ParentView : MonoBehaviour
 
         foreach (var targetDamage in totalByTarget)
         {
-            SpawnPopup(targetDamage.Target, targetDamage.Damage, _totalDamagePopupPrefab, _totalHeadOffset);
+            _totalDamagePopupState.NotifySpawned();
+            SpawnPopup(targetDamage.Target, targetDamage.Damage, _totalDamagePopupPrefab, _totalHeadOffset, _totalDamagePopupState.NotifyDisappeared);
         }
     }
 
-    void SpawnPopup(CharacterStatus target, int damage, GameObject prefab, Vector3 headOffset)
+    void SpawnPopup(CharacterStatus target, int damage, GameObject prefab, Vector3 headOffset, Action onDisappeared)
     {
         if (!_fieldCharacterParentView.TryGetTransform(target, out var targetTransform))
         {
             Debug.LogError($"{nameof(DamagePopup_ParentView)}: PartyIndex={target.PartyIndex} に対応するTransformがありません。");
+            onDisappeared?.Invoke(); // Transform無しで生成自体を諦める場合も、NotifySpawnedと対にするため呼んでおく
             return;
         }
 
@@ -64,6 +69,6 @@ public class DamagePopup_ParentView : MonoBehaviour
 
         var instance = Instantiate(prefab, _canvasRectTransform);
         ((RectTransform)instance.transform).anchoredPosition = localPoint;
-        instance.GetComponent<DamagePopup_View>().Setup(damage);
+        instance.GetComponent<DamagePopup_View>().Setup(damage, onDisappeared);
     }
 }

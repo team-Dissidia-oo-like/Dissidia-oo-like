@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using DG.Tweening;
@@ -24,8 +25,10 @@ public class Turn_ParentView : MonoBehaviour
     [SerializeField] float _exitScale; // 消化ノードが拡大していく目標スケール
     [SerializeField] float _exitDuration;
     [SerializeField] CanvasGroup _canvasGroup; // 戦闘開始演出が完了するまで非表示にしておくためのCanvasGroup(初期値はalpha:0)
+    [SerializeField] float _totalDamagePopupExitDelay = 1.5f; // 合計ダメージポップアップが消滅してから退場アニメーションを開始するまでの追加待機秒数
 
     Turn_ViewModel _viewModel;
+    TotalDamagePopupState _totalDamagePopupState;
     bool _isInitialized;
     bool _isAnimating;
 
@@ -33,9 +36,10 @@ public class Turn_ParentView : MonoBehaviour
     readonly Queue<IReadOnlyList<TurnNode>> _pendingShifts = new();
 
     [Inject]
-    public void Construct(Turn_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel)
+    public void Construct(Turn_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel, TotalDamagePopupState totalDamagePopupState)
     {
         _viewModel = viewModel;
+        _totalDamagePopupState = totalDamagePopupState;
 
         _viewModel.UpcomingTurns.Subscribe(UpdateNodes).AddTo(this);
         battleIntroViewModel.IsIntroFinished.Subscribe(ShowIfIntroFinished).AddTo(this);
@@ -98,6 +102,31 @@ public class Turn_ParentView : MonoBehaviour
         var exiting = _instances[0];
         _instances.RemoveAt(0);
 
+        // 終了時合計ダメージポップアップ(DamagePopup_View)がまだ表示中の間は、退場アニメーションの開始を待つ。
+        // 両者は同じAbilityMotionState.OnMotionFinishedを起点に走るため、待たないとポップアップの表示中に
+        // ターンアイコンが先に消えてしまう(#134)。消滅した瞬間も間が詰まって見えるため、
+        // さらに_totalDamagePopupExitDelay秒空けてから開始する
+        if (_totalDamagePopupState.IsVisible.CurrentValue)
+        {
+            IDisposable subscription = null;
+            subscription = _totalDamagePopupState.IsVisible.Subscribe(isVisible =>
+            {
+                if (isVisible) return;
+                subscription?.Dispose();
+                DOVirtual.DelayedCall(_totalDamagePopupExitDelay, () => StartExit(exiting, nodes)).SetLink(gameObject);
+            });
+            // TotalDamagePopupStateはBattleLifetimeScopeのSingletonでこのViewより長生きしうるため、
+            // 発火前にこのGameObjectが破棄された場合(シーン遷移・戦闘離脱等)に購読が残り続け、
+            // 破棄済みのexiting/thisに対してコールバックが発火するのを防ぐ
+            subscription.AddTo(this);
+            return;
+        }
+
+        StartExit(exiting, nodes);
+    }
+
+    void StartExit(TurnNode_ChildView exiting, IReadOnlyList<TurnNode> nodes)
+    {
         var exitSequence = BuildExitSequence(exiting);
         exitSequence.OnComplete(() =>
         {
