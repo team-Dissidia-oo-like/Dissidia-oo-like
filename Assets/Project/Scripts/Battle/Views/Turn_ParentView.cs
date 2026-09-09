@@ -25,6 +25,7 @@ public class Turn_ParentView : MonoBehaviour
     [SerializeField] float _exitScale; // 消化ノードが拡大していく目標スケール
     [SerializeField] float _exitDuration;
     [SerializeField] CanvasGroup _canvasGroup; // 戦闘開始演出が完了するまで非表示にしておくためのCanvasGroup(初期値はalpha:0)
+    [SerializeField] float _totalDamagePopupExitDelay = 1.5f; // 合計ダメージポップアップが消滅してから退場アニメーションを開始するまでの追加待機秒数
 
     Turn_ViewModel _viewModel;
     TotalDamagePopupState _totalDamagePopupState;
@@ -103,7 +104,8 @@ public class Turn_ParentView : MonoBehaviour
 
         // 終了時合計ダメージポップアップ(DamagePopup_View)がまだ表示中の間は、退場アニメーションの開始を待つ。
         // 両者は同じAbilityMotionState.OnMotionFinishedを起点に走るため、待たないとポップアップの表示中に
-        // ターンアイコンが先に消えてしまう(#134)
+        // ターンアイコンが先に消えてしまう(#134)。消滅した瞬間も間が詰まって見えるため、
+        // さらに_totalDamagePopupExitDelay秒空けてから開始する
         if (_totalDamagePopupState.IsVisible.CurrentValue)
         {
             IDisposable subscription = null;
@@ -111,7 +113,7 @@ public class Turn_ParentView : MonoBehaviour
             {
                 if (isVisible) return;
                 subscription?.Dispose();
-                StartExit(exiting, nodes);
+                DOVirtual.DelayedCall(_totalDamagePopupExitDelay, () => StartExit(exiting, nodes)).SetLink(gameObject);
             });
             return;
         }
