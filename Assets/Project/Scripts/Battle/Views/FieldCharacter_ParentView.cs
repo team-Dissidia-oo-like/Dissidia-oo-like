@@ -63,7 +63,6 @@ public class FieldCharacter_ParentView : MonoBehaviour
         }
 
         _firstEnemyWorldPosition = _nodeRoot.TransformPoint(_enemySlotPositions[0]);
-        _introCamera.FaceEnemy(_firstEnemyWorldPosition);
 
         for (int i = 0; i < viewModel.AllyCount; i++)
         {
@@ -105,10 +104,11 @@ public class FieldCharacter_ParentView : MonoBehaviour
         await UniTask.WhenAll(moveTasks);
     }
 
-    // 敵0番目の座標へカメラをズームさせてから敵を全員出現させ、カメラを引いて咆哮モーションを再生し、
-    // 最後にカメラを既定位置へ戻す
+    // カメラを敵0番目の方向へ向けてから(以降ズーム中は角度を変えない)、その座標へズームさせて敵を全員出現させ、
+    // カメラを引いて咆哮モーションを再生し、最後にカメラを既定位置へ戻す
     async UniTask PlayEnemyEntryAsync()
     {
+        _introCamera.FaceEnemy(_firstEnemyWorldPosition);
         await _introCamera.ZoomToEnemyAsync(_firstEnemyWorldPosition);
 
         for (int i = 0; i < _enemyCount; i++)
