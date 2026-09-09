@@ -7,6 +7,8 @@ using UnityEngine;
 // AnimatorのState名を再生する呼び出し口のみを提供する。
 public class EntryMotion_ChildView : MonoBehaviour
 {
+    static readonly int RoarStateHash = Animator.StringToHash("Roar");
+
     Animator _animator;
     UniTaskCompletionSource _roarFinishedTcs;
 
@@ -21,11 +23,20 @@ public class EntryMotion_ChildView : MonoBehaviour
         _animator.Play("JumpIn");
     }
 
-    // FieldCharacter_ParentViewが敵の咆哮モーション再生時に呼ぶ。OnRoarEndが呼ばれるまで完了しない
+    // FieldCharacter_ParentViewが敵の咆哮モーション再生時に呼ぶ。OnRoarEndが呼ばれるまで完了しない。
+    // ただし"Roar"ステートがAnimatorにまだ存在しない場合(AnimationClip未作成)は、
+    // AnimationEventが永久に発火せず演出全体がハングしてしまうため、即座に完了扱いにする
     public UniTask PlayRoarAsync()
     {
         _roarFinishedTcs = new UniTaskCompletionSource();
-        _animator.Play("Roar");
+
+        if (!_animator.HasState(0, RoarStateHash))
+        {
+            _roarFinishedTcs.TrySetResult();
+            return _roarFinishedTcs.Task;
+        }
+
+        _animator.Play(RoarStateHash);
         return _roarFinishedTcs.Task;
     }
 
