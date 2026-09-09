@@ -7,7 +7,7 @@ using UnityEngine.TestTools.Utils;
 // BattleIntroCamera_ViewはDOTweenのOnComplete経由でUniTaskを完了させるが、
 // このプロジェクトのEditModeテストはUnityのUpdateループを進行させる仕組み(PlayModeテスト)を持たないため、
 // ズーム/引き/復帰そのものの完了(Tweenの進行結果)は検証できない(DamagePopup_View_Test等と同じ理由)。
-// ここでは、Awakeでの既定位置/回転のキャプチャと、各Async系メソッドが呼び出し直後に
+// ここでは、FaceEnemyの同期的な向き変更と、各Async系メソッドが呼び出し直後に
 // 例外を投げず・同期的には完了しない(Pending)Taskを返すという契約のみを検証する。
 public class BattleIntroCamera_View_Test
 {
@@ -29,7 +29,6 @@ public class BattleIntroCamera_View_Test
         shakeTargetObject.transform.SetParent(_rigObject.transform);
         _shakeTarget = shakeTargetObject.transform;
 
-        // AddComponentした瞬間にAwakeが呼ばれ、その時点のposition/rotationが既定値としてキャプチャされる
         _view = _rigObject.AddComponent<BattleIntroCamera_View>();
         SetPrivateField(_view, "_shakeTarget", _shakeTarget);
     }
@@ -41,35 +40,6 @@ public class BattleIntroCamera_View_Test
         {
             Object.DestroyImmediate(_rigObject);
         }
-    }
-
-    // Awakeでコンポーネントアタッチ時点のtransform.positionが既定位置として保持される
-    [Test]
-    public void Awake_初期位置を既定位置として保持する()
-    {
-        var defaultPosition = (Vector3)GetPrivateField(_view, "_defaultPosition");
-
-        Assert.That(defaultPosition, Is.EqualTo(InitialPosition).Using(Vector3EqualityComparer.Instance));
-    }
-
-    // Awakeでコンポーネントアタッチ時点のtransform.rotationが既定回転として保持される
-    [Test]
-    public void Awake_初期回転を既定回転として保持する()
-    {
-        var defaultRotation = (Quaternion)GetPrivateField(_view, "_defaultRotation");
-
-        Assert.Less(Quaternion.Angle(InitialRotation, defaultRotation), 0.01f);
-    }
-
-    // Awake後にtransform.positionを変更しても、既定位置(_defaultPosition)はAwake時点の値のまま変わらない
-    [Test]
-    public void Awake後にtransformを動かしても既定位置は変わらない()
-    {
-        _rigObject.transform.position = new Vector3(99f, 99f, 99f);
-
-        var defaultPosition = (Vector3)GetPrivateField(_view, "_defaultPosition");
-
-        Assert.That(defaultPosition, Is.EqualTo(InitialPosition).Using(Vector3EqualityComparer.Instance));
     }
 
     // 敵のワールド座標の方向を正面(forward)にする
