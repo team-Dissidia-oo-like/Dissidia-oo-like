@@ -62,6 +62,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<EnemyStatus_ParentView>();
         // インスペクターで配置済みの FieldCharacter_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<FieldCharacter_ParentView>();
+        // インスペクターで配置済みの BattleIntroCamera_View をコンテナに登録
+        builder.RegisterComponentInHierarchy<BattleIntroCamera_View>();
         // インスペクターで配置済みの DamagePopup_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<DamagePopup_ParentView>();
 
