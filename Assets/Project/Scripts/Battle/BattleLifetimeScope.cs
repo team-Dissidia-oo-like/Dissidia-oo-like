@@ -10,6 +10,12 @@ public class BattleLifetimeScope : LifetimeScope
     [SerializeField] List<PlayerDataAsset> _debugPlayers = new();
     [SerializeField] List<EnemyDataAsset> _debugEnemies = new();
 
+    // RootLifeTimeScope.Instanceを直接返すことで、Inspector上のparentReference(TypeName)による
+    // シーン内型検索(FindAnyObjectByType)を経由せず親を解決する(ticket-171)。
+    // RootLifeTimeScope生成直後などInstanceがまだ無い場合はnullを返し、既存のparentReferenceによる
+    // 型検索へフォールバックする。
+    protected override LifetimeScope FindParent() => RootLifeTimeScope.Instance;
+
     protected override void Configure(IContainerBuilder builder)
     {
         // RegisterBuildCallbackは登録順に実行される単一のコールバックチェーンになっており、
