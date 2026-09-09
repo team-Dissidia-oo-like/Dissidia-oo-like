@@ -5,6 +5,7 @@ using NUnit.Framework;
 using TMPro;
 using UnityEngine;
 using UnityEngine.TestTools;
+using R3;
 
 // DamagePopup_ParentViewはVContainerの[Inject]経由で呼ばれるConstructだが、Constructは通常のpublicメソッドのため、
 // テストではVContainerを経由せず直接Constructを呼び出し、AbilityMotionState/FieldCharacter_ParentView/TotalDamagePopupStateを
