@@ -12,18 +12,28 @@ description: Dissidia-oo-likeリポジトリでClaude Codeが作業する際は�
 
 ## worktreeロースター
 
-現在用意されているworktree一覧。実体は`git worktree list`で確認できる状態と一致させること。
+現在用意されているworktree一覧(固定リスト)。実体は`git worktree list`で確認できる状態と一致させること。
 
 | 名前 | ブランチ | 備考 |
 |---|---|---|
-| investigate-159-lifetimescope | worktree-investigate-159-lifetimescope | 命名規則変更前からの運用中worktreeのため、リネームせずそのまま維持 |
+| investigate-159-lifetimescope | worktree-investigate-159-lifetimescope | 命名規則変更前からの運用中worktreeのため、リネームせずそのまま維持。現在も使用中のため下記「使用状況の管理」のピック対象から常時除外(詳細はNotion「worktrees使用状況」DBの当該行の備考参照) |
 | koishi | worktree-koishi | |
 | marisa | worktree-marisa | |
 | reimu | worktree-reimu | |
 | flandre | worktree-flandre | |
 | remilia | worktree-remilia | |
 
-割り当て済みのチケット/用途が分かるよう、実際に使い始めたら「備考」欄に対応するチケットIDなどを記載してこのファイルを更新する。使い終えて空いたら備考欄を空に戻す。
+このリスト自体(名前・ブランチの対応)は滅多に変わらない固定情報のみを載せる。「今どのチケットが使っているか」という可変状態はこのSKILL.md(gitコミット対象)では管理しない(下記参照)。
+
+## 使用状況の管理(Notion、2026-09-09追加)
+
+各worktreeが「今使用中か空きか」は、Notion「worktrees使用状況」DB(https://app.notion.com/p/4b4d4c28485848c0a3fa93b507659c39 、データソース`collection://a6a34ac3-9f18-4529-b97c-b4492ca3eca6`)で管理する。1行=1worktreeで、`名前`(ロースターの名前と一致)・`使用中チケット`(チケット管理DBへのrelation。チケット管理DB側には逆relationとして`worktree`プロパティが自動的に見える)・`備考`(自由記述)を持つ。
+
+このDBをSKILL.mdの表ではなくNotionに置いているのは、SKILL.md(gitコミット対象)で管理すると、更新がそのとき作業中のチケットブランチにコミットされるだけで、developなど他セッションが見る場所にはPRマージまで反映されず、その間に別セッションが同じ「空き」worktreeを二重に選んでしまう可能性があるため(2026-09-09、PR #176のレビューで指摘)。Notion DBへの書き込みはコミット・マージを介さず即座に全セッションから見えるため、この問題が起きない。
+
+- **割り当て**: 空きworktreeを選ぶ手順・タイミングは`dissidia-ticket-workflow`スキル「0.6 worktreeの割り当てとセッション名」参照。
+- **解放**: 対応する実装チケットが完了しブランチを整理するタイミングで、そのworktree行の`使用中チケット`を空にする(同じく`dissidia-ticket-workflow`スキル参照)。
+- `investigate-159-lifetimescope`は例外的に常時使用中扱いとし、このDB上でも空きに戻さない(上記ロースター表参照)。
 
 ## 命名規則
 
@@ -53,4 +63,4 @@ worktreeごとに`Library/`が空の状態から始まり、初回起動時に�
 
 ## 新規worktreeの追加
 
-ロースターの本数で並行作業を賄えなくなったら、新しいキャラクター名をユーザーに確認してから追加する。名前は必ずユーザーに選んでもらい、Claude側で勝手に決めない。
+ロースターの本数で並行作業を賄えなくなったら、新しいキャラクター名をユーザーに確認してから追加する。名前は必ずユーザーに選んでもらい、Claude側で勝手に決めない。追加したら、上記ロースター表への行追加に加えて、Notion「worktrees使用状況」DBにも同名の行を新規作成する。

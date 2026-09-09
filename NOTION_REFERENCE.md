@@ -43,6 +43,7 @@ Skillやセッションを書く際に、Notion側の各ページ/DBに実際ど
 | 親チケット | relation (limit 1) | 自DBへの自己参照 |
 | 子チケット | relation | 自DBへの自己参照 |
 | 関連チケット | relation | 自DBへの自己参照 |
+| worktree | relation | 下記「worktrees使用状況 DB」への逆relation(2026-09-09追加。実体はworktrees使用状況DB側の`使用中チケット`) |
 
 ビュー:
 - 「通常ビュー」: ステータスが完了/棄却でないものだけを表示。ステータス昇順→最終更新日時降順でソート。
@@ -56,6 +57,22 @@ Skillやセッションを書く際に、Notion側の各ページ/DBに実際ど
 2. PBIチケット(分類=PBI) → 子チケット(分類=設計/実装/ドキュメント作成など): 1つのPBIが要求する作業を工程単位でさらに分割する新ルール。
 
 同じ「親チケット」「子チケット」relationプロパティを使い回すため、あるチケットが「PBIの子」なのか「親チケットの子」なのかは、そのチケット自身の`分類`値(と親チケット側の`分類`値)から判別する。
+
+## worktrees使用状況 DB(2026-09-09新設)
+
+- DB URL: https://app.notion.com/p/4b4d4c28485848c0a3fa93b507659c39
+- データソースURL: `collection://a6a34ac3-9f18-4529-b97c-b4492ca3eca6`
+- 用途・運用ルールは`git-worktree-parallel-sessions`スキル「使用状況の管理」節参照。git worktreeロースター(koishi/marisa/reimu/flandre/remilia/investigate-159-lifetimescope)の使用中/空き状態を、gitコミットを介さず即座に全セッションから見える形で管理するために作成。
+
+プロパティ一覧:
+
+| プロパティ | 型 | 備考 |
+|---|---|---|
+| 名前 | title | worktreeの名前(git-worktree-parallel-sessionsスキルのロースターと一致) |
+| 使用中チケット | relation (dual) | チケット管理DBへの双方向relation。チケット管理DB側からは`worktree`プロパティとして見える。空なら空き |
+| 備考 | rich_text | 自由記述。例: `investigate-159-lifetimescope`行には常時使用中扱いである旨を記載済み |
+
+行は上記ロースターの名前ぶん(6行)を作成済み。新規worktreeを追加した際はこのDBにも行を追加する。
 
 ## PBIテンプレート ページ(旧名: チケットテンプレート)
 
