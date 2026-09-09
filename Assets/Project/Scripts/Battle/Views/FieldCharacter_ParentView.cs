@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using R3;
 using UnityEngine;
 using VContainer;
 
-// 戦闘開始時、味方/敵の仮オブジェクトを指定座標にInstantiateするだけの簡易View。
-// 出現演出そのもの(アニメーション)は本チケットのスコープ外で、配置が終わり次第即座に完了を通知する。
+// 戦闘開始時の味方/敵の出現演出全体をオーケストレーションするView。
+// 味方はカメラに映らない座標からスロット位置へスライドインし、敵はBattleIntroCamera_Viewによる
+// カメラズームに合わせて出現する。演出が完了したらBattleIntro_ViewModel.NotifyIntroFinished()を呼ぶ。
 // また、AbilityMotionState.OnMotionRequestedを購読し、行為者のモーション再生をAbilityMotion_ChildViewへ仲介するほか、
 // モーション再生開始と同時にアビリティ名ポップアップ(AbilityNameObject)を表示する。
 public class FieldCharacter_ParentView : MonoBehaviour
@@ -17,6 +19,9 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] GameObject _enemyNodePrefab; // 敵の仮オブジェクト(3Dモデル)
     [SerializeField] List<Vector3> _allySlotPositions; // index 0 = 味方PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
     [SerializeField] List<Vector3> _enemySlotPositions; // index 0 = 敵PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
+
+    [SerializeField] Vector3 _allyEntryOffset; // 味方の入場開始位置(スロット位置からこのオフセット分ずらした、カメラに映らない座標)
+    [SerializeField] float _allyEntryDuration = 1f; // 味方がスロット位置へスライドインするのにかける秒数
 
     [SerializeField] Transform _abilityNameUiRoot; // AbilityNameObjectの生成先Canvas(RectTransform)
     [SerializeField] GameObject _abilityNameObjectPrefab; // アビリティ名ポップアップのプレハブ(AbilityNameObject)
@@ -29,15 +34,21 @@ public class FieldCharacter_ParentView : MonoBehaviour
     // 生成済みの敵オブジェクトのTransform(PartyIndex順)。EnemyStatus_ParentViewが頭上UIの追従先として参照する
     public IReadOnlyList<Transform> EnemyTransforms => _enemyTransforms;
 
+    BattleIntro_ViewModel _viewModel;
+    BattleIntroCamera_View _introCamera;
     BattleMemberManager _battleMemberManager;
     AbilityMotionState _abilityMotionState;
+    int _enemyCount;
     GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
 
     [Inject]
-    public void Construct(BattleIntro_ViewModel viewModel, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState)
+    public void Construct(BattleIntro_ViewModel viewModel, BattleIntroCamera_View introCamera, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState)
     {
+        _viewModel = viewModel;
+        _introCamera = introCamera;
         _battleMemberManager = battleMemberManager;
         _abilityMotionState = abilityMotionState;
+        _enemyCount = viewModel.EnemyCount;
 
         if (_allySlotPositions.Count < viewModel.AllyCount)
         {
@@ -52,16 +63,65 @@ public class FieldCharacter_ParentView : MonoBehaviour
 
         for (int i = 0; i < viewModel.AllyCount; i++)
         {
-            _allyTransforms.Add(CreateNode(_allyNodePrefab, _allySlotPositions[i]));
+            _allyTransforms.Add(CreateNode(_allyNodePrefab, _allySlotPositions[i] - _allyEntryOffset));
         }
-        for (int i = 0; i < viewModel.EnemyCount; i++)
+
+        PlayIntroAsync().Forget();
+
+        abilityMotionState.OnMotionRequested.Subscribe(OnMotionRequested).AddTo(this);
+    }
+
+    // 味方入場→敵出現の順で演出を再生し、完了したらNotifyIntroFinished()を呼ぶ
+    async UniTaskVoid PlayIntroAsync()
+    {
+        await PlayAllyEntryAsync();
+        await PlayEnemyEntryAsync();
+        _viewModel.NotifyIntroFinished();
+    }
+
+    // 味方をカメラに映らない開始位置からスロット位置へ全員並列にスライドインさせる。
+    // 移動と同時にジャンプ入場モーションを発火する(モーションの再生完了は待たない)
+    async UniTask PlayAllyEntryAsync()
+    {
+        var moveTasks = new List<UniTask>();
+
+        for (int i = 0; i < _allyTransforms.Count; i++)
+        {
+            var allyTransform = _allyTransforms[i];
+
+            var entryMotion = allyTransform.GetComponentInChildren<EntryMotion_ChildView>();
+            entryMotion?.PlayJumpIn();
+
+            var tcs = new UniTaskCompletionSource();
+            allyTransform.DOLocalMove(_allySlotPositions[i], _allyEntryDuration)
+                .OnComplete(() => tcs.TrySetResult());
+            moveTasks.Add(tcs.Task);
+        }
+
+        await UniTask.WhenAll(moveTasks);
+    }
+
+    // 敵0番目の座標へカメラをズームさせてから敵を全員出現させ、カメラを引いて咆哮モーションを再生し、
+    // 最後にカメラを既定位置へ戻す
+    async UniTask PlayEnemyEntryAsync()
+    {
+        var firstEnemyWorldPosition = _nodeRoot.TransformPoint(_enemySlotPositions[0]);
+        await _introCamera.ZoomToEnemyAsync(firstEnemyWorldPosition);
+
+        for (int i = 0; i < _enemyCount; i++)
         {
             _enemyTransforms.Add(CreateNode(_enemyNodePrefab, _enemySlotPositions[i]));
         }
 
-        viewModel.NotifyIntroFinished();
+        await _introCamera.PullBackAsync();
 
-        abilityMotionState.OnMotionRequested.Subscribe(OnMotionRequested).AddTo(this);
+        var roarTasks = _enemyTransforms
+            .Select(t => t.GetComponentInChildren<EntryMotion_ChildView>())
+            .Where(entryMotion => entryMotion != null)
+            .Select(entryMotion => entryMotion.PlayRoarAsync());
+        await UniTask.WhenAll(roarTasks);
+
+        await _introCamera.ReturnToDefaultAsync();
     }
 
     // ActorIdから行為者のTeam/PartyIndexを引き、対応するModel子オブジェクトのAbilityMotion_ChildViewへ再生を委ねる
