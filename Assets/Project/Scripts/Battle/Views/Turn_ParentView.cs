@@ -115,6 +115,10 @@ public class Turn_ParentView : MonoBehaviour
                 subscription?.Dispose();
                 DOVirtual.DelayedCall(_totalDamagePopupExitDelay, () => StartExit(exiting, nodes)).SetLink(gameObject);
             });
+            // TotalDamagePopupStateはBattleLifetimeScopeのSingletonでこのViewより長生きしうるため、
+            // 発火前にこのGameObjectが破棄された場合(シーン遷移・戦闘離脱等)に購読が残り続け、
+            // 破棄済みのexiting/thisに対してコールバックが発火するのを防ぐ
+            subscription.AddTo(this);
             return;
         }
 
