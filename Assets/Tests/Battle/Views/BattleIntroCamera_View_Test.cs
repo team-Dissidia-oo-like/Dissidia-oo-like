@@ -72,6 +72,63 @@ public class BattleIntroCamera_View_Test
         Assert.That(defaultPosition, Is.EqualTo(InitialPosition).Using(Vector3EqualityComparer.Instance));
     }
 
+    // 敵のワールド座標の方向を正面(forward)にする
+    [Test]
+    public void FaceEnemy_敵座標の方向を正面にする()
+    {
+        var enemyWorldPosition = InitialPosition + new Vector3(4f, 1f, 6f);
+        var expectedForward = (enemyWorldPosition - InitialPosition).normalized;
+
+        _view.FaceEnemy(enemyWorldPosition);
+
+        Assert.That(_rigObject.transform.forward, Is.EqualTo(expectedForward).Using(Vector3EqualityComparer.Instance));
+    }
+
+    // FaceEnemyは回転のみを変更し、position自体は変化させない
+    [Test]
+    public void FaceEnemy_position自体は変化しない()
+    {
+        var enemyWorldPosition = InitialPosition + new Vector3(4f, 1f, 6f);
+
+        _view.FaceEnemy(enemyWorldPosition);
+
+        Assert.That(_rigObject.transform.position, Is.EqualTo(InitialPosition).Using(Vector3EqualityComparer.Instance));
+    }
+
+    // 呼び出し前の回転がどのような向きであっても、FaceEnemy後は敵座標の方向を正面にする(前の回転を上書きする)
+    [Test]
+    public void FaceEnemy_呼び出し前の回転に関わらず敵座標の方向を正面にする()
+    {
+        var enemyWorldPosition = InitialPosition + new Vector3(4f, 1f, 6f);
+        var expectedForward = (enemyWorldPosition - InitialPosition).normalized;
+        _rigObject.transform.rotation = Quaternion.Euler(0f, 180f, 90f);
+
+        _view.FaceEnemy(enemyWorldPosition);
+
+        Assert.That(_rigObject.transform.forward, Is.EqualTo(expectedForward).Using(Vector3EqualityComparer.Instance));
+    }
+
+    // 敵座標が現在位置と同一(方向ベクトルがゼロ)でも例外を投げない
+    [Test]
+    public void FaceEnemy_敵座標が現在位置と同一でも例外を投げない()
+    {
+        Assert.DoesNotThrow(() => _view.FaceEnemy(InitialPosition));
+    }
+
+    // 連続で呼び出した場合、最後に指定した敵座標の方向を正面にする
+    [Test]
+    public void FaceEnemy_連続で呼び出すと最後の座標の方向を正面にする()
+    {
+        var firstEnemyPosition = InitialPosition + new Vector3(4f, 1f, 6f);
+        var secondEnemyPosition = InitialPosition + new Vector3(-3f, 2f, 5f);
+        var expectedForward = (secondEnemyPosition - InitialPosition).normalized;
+
+        _view.FaceEnemy(firstEnemyPosition);
+        _view.FaceEnemy(secondEnemyPosition);
+
+        Assert.That(_rigObject.transform.forward, Is.EqualTo(expectedForward).Using(Vector3EqualityComparer.Instance));
+    }
+
     // ZoomToEnemyAsyncは呼び出し直後、例外を投げずPending状態のTaskを返す(DOTweenのOnCompleteはフレーム経過後にしか呼ばれない)
     [Test]
     public void ZoomToEnemyAsync_呼び出し直後はPending状態のTaskを返す()
