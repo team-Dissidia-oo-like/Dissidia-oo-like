@@ -36,7 +36,7 @@ A1/B1に入る前に、チケットの規模・設計判断の重みを見てA�
 
 ## 0.6 worktreeの割り当てとセッション名(2026-09-09追加、同日Notion DB化)
 
-実装チケット作成(A5/B2)のタイミングで、Notion「worktrees使用状況」DB(`git-worktree-parallel-sessions`スキル参照)を`使用中チケット`が空の行でフィルタして問い合わせ、空いているworktreeを1つ選ぶ。選んだ行の`使用中チケット`をこの実装チケットのページへ設定し(=割り当て)、そのworktree内で`ticket/<実装チケットID>`ブランチへcheckoutする。設計チケット(A2/B11)はSpec-Documentsリポジトリ側の作業でありこのリポジトリのworktreeとは無関係のため対象外。
+実装チケット作成(A5/B2)のタイミングで、Notion「worktrees使用状況」DB(`git-worktree-parallel-sessions`スキル参照)を`使用チケット`が空の行でフィルタして問い合わせ、空いているworktreeを1つ選ぶ。選んだ行の`使用チケット`をこの実装チケットのページへ設定し(=割り当て)、そのworktree内で`ticket/<実装チケットID>`ブランチへcheckoutする。設計チケット(A2/B11)はSpec-Documentsリポジトリ側の作業でありこのリポジトリのworktreeとは無関係のため対象外。
 
 「今使用中か空きか」をSKILL.md(gitコミット対象)ではなくNotion DBで管理しているのは、コミット・PRマージを介した反映では他セッションから見て更新が遅れ、同じworktreeが二重に割り当てられる恐れがあるため(理由の詳細は`git-worktree-parallel-sessions`スキル参照)。
 
@@ -44,7 +44,7 @@ A1/B1に入る前に、チケットの規模・設計判断の重みを見てA�
 
 A8/B5(Editor作業手順の伝達)・A9/B6(検証)でユーザーに作業を依頼する際は、必ず割り当て済みのworktree名を明記し、どのUnity Editor(=どのworktreeを開いているEditor)で操作・確認すべきかが伝わるようにする。
 
-ブランチの整理(A13/B10)のタイミングで、割り当てたworktree行の`使用中チケット`を空に戻し、次のチケットが選べるようにする(`investigate-159-lifetimescope`は例外的に対象外。`git-worktree-parallel-sessions`スキル参照)。
+ブランチの整理(A13/B10)のタイミングで、割り当てたworktree行の`使用チケット`を空に戻し、次のチケットが選べるようにする(`investigate-159-lifetimescope`は例外的に対象外。`git-worktree-parallel-sessions`スキル参照)。
 
 ## ⚠️ 共通の注意点: レビュー対応で新規PRを作らない
 
@@ -149,7 +149,7 @@ Model層のみの変更でシーン・プレハブ側の作業が不要な場合
 PRに来たレビューを基に、追加実装や質問への回答を行う。修正が発生した場合はA6に戻る。この際、既存PRへのpushで対応するためA11(PR作成)は経由せず、A6→A7(実装内容の説明)→A12と戻る。承認・マージされたらA13へ進む。
 
 **A13. ブランチの整理**
-`git fetch origin -p`でoriginを同期し、`git checkout develop`してpullする。マージ済みのローカルブランチを削除する。あわせて、0.6で割り当てたNotion「worktrees使用状況」DBの行の`使用中チケット`を空に戻す。完了後、自動的にA14へ進む。
+`git fetch origin -p`でoriginを同期し、`git checkout develop`してpullする。マージ済みのローカルブランチを削除する。あわせて、0.6で割り当てたNotion「worktrees使用状況」DBの行の`使用チケット`を空に戻す。完了後、自動的にA14へ進む。
 
 **A14. 実装チケット本文の記入**
 実装チケットの本文に、A3で承認された設計と実際の実装との差分(変更点・追加点・省略した点とその理由)を中心にまとめる。設計との差分を自動取得する仕組みは現状無いため、この時点で人手により文章化する。あわせて、レビュー対応した内容も記入する。

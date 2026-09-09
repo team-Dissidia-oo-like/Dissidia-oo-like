@@ -27,7 +27,7 @@ description: Dissidia-oo-likeリポジトリでClaude Codeが作業する際は�
 
 ## 使用状況の管理(Notion、2026-09-09追加)
 
-各worktreeが「今使用中か空きか」は、Notion「worktrees使用状況」DB(https://app.notion.com/p/4b4d4c28485848c0a3fa93b507659c39 、データソース`collection://a6a34ac3-9f18-4529-b97c-b4492ca3eca6`)で管理する。1行=1worktreeで、`名前`(ロースターの名前と一致)・`使用中チケット`(チケット管理DBへのrelation。チケット管理DB側には逆relationとして`worktree`プロパティが自動的に見える)・`備考`(自由記述)を持つ。
+各worktreeが「今使用中か空きか」は、Notion「worktrees使用状況」DB(https://app.notion.com/p/3d65414bc8b780e09c64f767b0f62923 、データソース`collection://3d65414b-c8b7-8077-b174-000ba76ba351`)で管理する。1行=1worktreeで、`worktrees名`(ロースターの名前と一致)・`使用チケット`(チケット管理DBへのrelation、limit 1。チケット管理DB側には逆relationとして`使用Worktree`プロパティが自動的に見える)・`備考`(自由記述)を持つ。
 
 このDBをSKILL.mdの表ではなくNotionに置いているのは、SKILL.md(gitコミット対象)で管理すると、更新がそのとき作業中のチケットブランチにコミットされるだけで、developなど他セッションが見る場所にはPRマージまで反映されず、その間に別セッションが同じ「空き」worktreeを二重に選んでしまう可能性があるため(2026-09-09、PR #176のレビューで指摘)。Notion DBへの書き込みはコミット・マージを介さず即座に全セッションから見えるため、この問題が起きない。
 

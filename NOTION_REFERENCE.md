@@ -43,7 +43,7 @@ Skillやセッションを書く際に、Notion側の各ページ/DBに実際ど
 | 親チケット | relation (limit 1) | 自DBへの自己参照 |
 | 子チケット | relation | 自DBへの自己参照 |
 | 関連チケット | relation | 自DBへの自己参照 |
-| worktree | relation | 下記「worktrees使用状況 DB」への逆relation(2026-09-09追加。実体はworktrees使用状況DB側の`使用中チケット`) |
+| 使用Worktree | relation | 下記「worktrees使用状況 DB」への逆relation(2026-09-09追加。実体はworktrees使用状況DB側の`使用チケット`) |
 
 ビュー:
 - 「通常ビュー」: ステータスが完了/棄却でないものだけを表示。ステータス昇順→最終更新日時降順でソート。
@@ -60,16 +60,16 @@ Skillやセッションを書く際に、Notion側の各ページ/DBに実際ど
 
 ## worktrees使用状況 DB(2026-09-09新設)
 
-- DB URL: https://app.notion.com/p/4b4d4c28485848c0a3fa93b507659c39
-- データソースURL: `collection://a6a34ac3-9f18-4529-b97c-b4492ca3eca6`
+- DB URL: https://app.notion.com/p/3d65414bc8b780e09c64f767b0f62923
+- データソースURL: `collection://3d65414b-c8b7-8077-b174-000ba76ba351`
 - 用途・運用ルールは`git-worktree-parallel-sessions`スキル「使用状況の管理」節参照。git worktreeロースター(koishi/marisa/reimu/flandre/remilia/investigate-159-lifetimescope)の使用中/空き状態を、gitコミットを介さず即座に全セッションから見える形で管理するために作成。
 
 プロパティ一覧:
 
 | プロパティ | 型 | 備考 |
 |---|---|---|
-| 名前 | title | worktreeの名前(git-worktree-parallel-sessionsスキルのロースターと一致) |
-| 使用中チケット | relation (dual) | チケット管理DBへの双方向relation。チケット管理DB側からは`worktree`プロパティとして見える。空なら空き |
+| worktrees名 | title | worktreeの名前(git-worktree-parallel-sessionsスキルのロースターと一致) |
+| 使用チケット | relation (limit 1, dual) | チケット管理DBへの双方向relation。チケット管理DB側からは`使用Worktree`プロパティとして見える。空なら空き |
 | 備考 | rich_text | 自由記述。例: `investigate-159-lifetimescope`行には常時使用中扱いである旨を記載済み |
 
 行は上記ロースターの名前ぶん(6行)を作成済み。新規worktreeを追加した際はこのDBにも行を追加する。
