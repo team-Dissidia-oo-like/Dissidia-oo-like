@@ -39,6 +39,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
     BattleMemberManager _battleMemberManager;
     AbilityMotionState _abilityMotionState;
     int _enemyCount;
+    Vector3 _firstEnemyWorldPosition; // 敵0番目のワールド座標。カメラの正面向き決定とズーム先の両方で使う
     GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
 
     [Inject]
@@ -60,6 +61,9 @@ public class FieldCharacter_ParentView : MonoBehaviour
             Debug.LogError($"{nameof(FieldCharacter_ParentView)}: _enemySlotPositionsが{_enemySlotPositions.Count}件しか設定されていません({viewModel.EnemyCount}件必要です)。Inspectorで設定してください。");
             return;
         }
+
+        _firstEnemyWorldPosition = _nodeRoot.TransformPoint(_enemySlotPositions[0]);
+        _introCamera.FaceEnemy(_firstEnemyWorldPosition);
 
         for (int i = 0; i < viewModel.AllyCount; i++)
         {
@@ -105,8 +109,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
     // 最後にカメラを既定位置へ戻す
     async UniTask PlayEnemyEntryAsync()
     {
-        var firstEnemyWorldPosition = _nodeRoot.TransformPoint(_enemySlotPositions[0]);
-        await _introCamera.ZoomToEnemyAsync(firstEnemyWorldPosition);
+        await _introCamera.ZoomToEnemyAsync(_firstEnemyWorldPosition);
 
         for (int i = 0; i < _enemyCount; i++)
         {

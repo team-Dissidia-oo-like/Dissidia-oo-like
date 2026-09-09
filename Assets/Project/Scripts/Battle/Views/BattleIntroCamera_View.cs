@@ -10,10 +10,10 @@ using UnityEngine;
 public class BattleIntroCamera_View : MonoBehaviour
 {
     [SerializeField] Transform _shakeTarget; // 揺れを与える対象(Main Camera本体。このGameObjectの子)
-    [SerializeField] Vector3 _zoomOffset; // ズーム完了時のカメラ位置(敵0番目のワールド座標からのオフセット)
+    [SerializeField] Vector3 _zoomOffset; // ズーム完了時のカメラ位置(FaceEnemyで向いた正面方向を基準にしたローカルオフセット。例: (0,0,-8)で敵の8手前に立ち止まる)
     [SerializeField] float _zoomDuration = 3f; // ズームインにかける秒数
     [SerializeField] float _shakeStrength = 0.3f; // ズーム中の揺れの強さ
-    [SerializeField] Vector3 _pullBackOffset; // PullBackAsyncでズーム位置から引く量
+    [SerializeField] Vector3 _pullBackOffset; // PullBackAsyncでズーム位置から引く量(同じくローカルオフセット)
     [SerializeField] float _pullBackDuration = 0.5f; // 引きにかける秒数
     [SerializeField] float _returnDuration = 1f; // 既定位置への復帰にかける秒数
 
@@ -26,11 +26,17 @@ public class BattleIntroCamera_View : MonoBehaviour
         _defaultRotation = transform.rotation;
     }
 
-    // 敵0番目のワールド座標へ、揺れを伴いながらズームインする
+    // 敵0番目のワールド座標の方角を正面(forward)にする。ズーム開始前に即座に(アニメーションなしで)呼ぶ想定
+    public void FaceEnemy(Vector3 enemyWorldPosition)
+    {
+        transform.LookAt(enemyWorldPosition);
+    }
+
+    // FaceEnemyで向いた正面方向を基準に、敵0番目のワールド座標へ揺れを伴いながらズームインする
     public UniTask ZoomToEnemyAsync(Vector3 enemyWorldPosition)
     {
         var tcs = new UniTaskCompletionSource();
-        var targetPosition = enemyWorldPosition + _zoomOffset;
+        var targetPosition = enemyWorldPosition + transform.TransformDirection(_zoomOffset);
 
         DOTween.Sequence()
             .Join(transform.DOMove(targetPosition, _zoomDuration).SetEase(Ease.InOutSine))
@@ -40,11 +46,11 @@ public class BattleIntroCamera_View : MonoBehaviour
         return tcs.Task;
     }
 
-    // 現在位置から_pullBackOffset分引く
+    // 現在の正面方向を基準に、現在位置から_pullBackOffset分引く
     public UniTask PullBackAsync()
     {
         var tcs = new UniTaskCompletionSource();
-        var targetPosition = transform.position + _pullBackOffset;
+        var targetPosition = transform.position + transform.TransformDirection(_pullBackOffset);
 
         transform.DOMove(targetPosition, _pullBackDuration)
             .OnComplete(() => tcs.TrySetResult());
