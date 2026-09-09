@@ -129,6 +129,41 @@ public class BattleIntroCamera_View_Test
         Assert.AreEqual(UniTaskStatus.Pending, task.Status);
     }
 
+    // _defaultPositionに設定した値が、そのままフィールドから読み取れる(Inspectorでの指定を模したSerializeFieldへの代入)
+    [Test]
+    public void _defaultPosition_設定した値が読み取れる()
+    {
+        var expected = new Vector3(10f, 20f, 30f);
+
+        SetPrivateField(_view, "_defaultPosition", expected);
+
+        Assert.AreEqual(expected, GetPrivateField(_view, "_defaultPosition"));
+    }
+
+    // _defaultEulerAnglesに設定した値が、そのままフィールドから読み取れる(Inspectorでの指定を模したSerializeFieldへの代入)
+    [Test]
+    public void _defaultEulerAngles_設定した値が読み取れる()
+    {
+        var expected = new Vector3(15f, 90f, -45f);
+
+        SetPrivateField(_view, "_defaultEulerAngles", expected);
+
+        Assert.AreEqual(expected, GetPrivateField(_view, "_defaultEulerAngles"));
+    }
+
+    // _defaultPosition/_defaultEulerAnglesにInitialPosition/InitialRotationとは異なる値を明示的に設定した状態でも、
+    // ReturnToDefaultAsyncは例外を投げずPending状態のTaskを返す(DOTweenのOnCompleteはフレーム経過後にしか呼ばれない)
+    [Test]
+    public void ReturnToDefaultAsync_defaultPositionとdefaultEulerAnglesを設定した状態でも例外を投げずPending状態のTaskを返す()
+    {
+        SetPrivateField(_view, "_defaultPosition", new Vector3(10f, 20f, 30f));
+        SetPrivateField(_view, "_defaultEulerAngles", new Vector3(15f, 90f, -45f));
+        UniTask task = default;
+
+        Assert.DoesNotThrow(() => task = _view.ReturnToDefaultAsync());
+        Assert.AreEqual(UniTaskStatus.Pending, task.Status);
+    }
+
     // 前回のズーム演出が完了しないうちに次のズーム要求が来ても(多重要求)、例外を投げない
     [Test]
     public void ZoomToEnemyAsync_連続で呼んでも例外を投げない()
