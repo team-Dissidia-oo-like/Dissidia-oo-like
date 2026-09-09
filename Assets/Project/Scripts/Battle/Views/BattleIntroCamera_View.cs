@@ -15,16 +15,9 @@ public class BattleIntroCamera_View : MonoBehaviour
     [SerializeField] float _shakeStrength = 0.3f; // ズーム中の揺れの強さ
     [SerializeField] Vector3 _pullBackOffset; // PullBackAsyncでズーム位置から引く量(同じくローカルオフセット)
     [SerializeField] float _pullBackDuration = 0.5f; // 引きにかける秒数
+    [SerializeField] Vector3 _defaultPosition; // 演出終了後に戻るワールド座標(Inspectorで、Playを開始する前のこのGameObjectのPositionと同じ値を指定する)
+    [SerializeField] Vector3 _defaultEulerAngles; // 演出終了後に戻るワールドEuler角(Inspectorで、Playを開始する前のこのGameObjectのRotationと同じ値を指定する)
     [SerializeField] float _returnDuration = 1f; // 既定位置への復帰にかける秒数
-
-    Vector3 _defaultPosition;
-    Quaternion _defaultRotation;
-
-    void Awake()
-    {
-        _defaultPosition = transform.position;
-        _defaultRotation = transform.rotation;
-    }
 
     // 敵0番目のワールド座標の方角を正面(forward)にする。ズーム開始前に即座に(アニメーションなしで)呼ぶ想定
     public void FaceEnemy(Vector3 enemyWorldPosition)
@@ -58,14 +51,14 @@ public class BattleIntroCamera_View : MonoBehaviour
         return tcs.Task;
     }
 
-    // Awakeで保持した既定位置/回転へ戻る
+    // Inspectorで指定された既定位置/角度へ戻る
     public UniTask ReturnToDefaultAsync()
     {
         var tcs = new UniTaskCompletionSource();
 
         DOTween.Sequence()
             .Join(transform.DOMove(_defaultPosition, _returnDuration))
-            .Join(transform.DORotateQuaternion(_defaultRotation, _returnDuration))
+            .Join(transform.DORotate(_defaultEulerAngles, _returnDuration))
             .OnComplete(() => tcs.TrySetResult());
 
         return tcs.Task;
