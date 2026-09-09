@@ -1,3 +1,4 @@
+using System;
 using DG.Tweening;
 using TMPro;
 using UnityEngine;
@@ -14,7 +15,9 @@ public class DamagePopup_View : MonoBehaviour
     [SerializeField] float _jumpPower = 30f; // DOJumpで跳ねる高さ
     [SerializeField] float _jumpDuration = 0.3f; // DOJumpの再生時間(秒)
 
-    public void Setup(int damage)
+    // onDisappearedは自壊直前(表示終了の瞬間)に呼ばれる。合計ダメージ表示側で、他の演出(ターンアイコンの退場等)を
+    // このポップアップが消えるまで待たせるために使う(#134)
+    public void Setup(int damage, Action onDisappeared = null)
     {
         _damageText.text = string.Format(_textFormat, damage);
 
@@ -25,6 +28,10 @@ public class DamagePopup_View : MonoBehaviour
                 .SetLink(gameObject); // _displaySecondsが_jumpDurationより短く設定された場合でも、自壊時にTweenを確実に止める
         }
 
-        Destroy(gameObject, _displaySeconds);
+        DOVirtual.DelayedCall(_displaySeconds, () =>
+        {
+            onDisappeared?.Invoke();
+            Destroy(gameObject);
+        }).SetLink(gameObject);
     }
 }
