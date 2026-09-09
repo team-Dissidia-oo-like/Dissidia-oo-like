@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using DG.Tweening;
@@ -26,6 +27,7 @@ public class Turn_ParentView : MonoBehaviour
     [SerializeField] CanvasGroup _canvasGroup; // 戦闘開始演出が完了するまで非表示にしておくためのCanvasGroup(初期値はalpha:0)
 
     Turn_ViewModel _viewModel;
+    TotalDamagePopupState _totalDamagePopupState;
     bool _isInitialized;
     bool _isAnimating;
 
@@ -33,9 +35,10 @@ public class Turn_ParentView : MonoBehaviour
     readonly Queue<IReadOnlyList<TurnNode>> _pendingShifts = new();
 
     [Inject]
-    public void Construct(Turn_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel)
+    public void Construct(Turn_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel, TotalDamagePopupState totalDamagePopupState)
     {
         _viewModel = viewModel;
+        _totalDamagePopupState = totalDamagePopupState;
 
         _viewModel.UpcomingTurns.Subscribe(UpdateNodes).AddTo(this);
         battleIntroViewModel.IsIntroFinished.Subscribe(ShowIfIntroFinished).AddTo(this);
@@ -98,6 +101,26 @@ public class Turn_ParentView : MonoBehaviour
         var exiting = _instances[0];
         _instances.RemoveAt(0);
 
+        // 終了時合計ダメージポップアップ(DamagePopup_View)がまだ表示中の間は、退場アニメーションの開始を待つ。
+        // 両者は同じAbilityMotionState.OnMotionFinishedを起点に走るため、待たないとポップアップの表示中に
+        // ターンアイコンが先に消えてしまう(#134)
+        if (_totalDamagePopupState.IsVisible.CurrentValue)
+        {
+            IDisposable subscription = null;
+            subscription = _totalDamagePopupState.IsVisible.Subscribe(isVisible =>
+            {
+                if (isVisible) return;
+                subscription?.Dispose();
+                StartExit(exiting, nodes);
+            });
+            return;
+        }
+
+        StartExit(exiting, nodes);
+    }
+
+    void StartExit(TurnNode_ChildView exiting, IReadOnlyList<TurnNode> nodes)
+    {
         var exitSequence = BuildExitSequence(exiting);
         exitSequence.OnComplete(() =>
         {
