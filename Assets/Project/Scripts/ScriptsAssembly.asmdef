@@ -10,7 +10,8 @@
         "GUID:77221876cc6b8244180b96e320b1bcd4",
         "GUID:6055be8ebefd69e48b49212b09b47b2f",
         "GUID:afafa1fc7c121aaa6666ed722ef33ad6",
-        "GUID:43b111c4a445f446abd2c02e77750ff5"
+        "GUID:43b111c4a445f446abd2c02e77750ff5",
+        "Unity.Cinemachine"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
