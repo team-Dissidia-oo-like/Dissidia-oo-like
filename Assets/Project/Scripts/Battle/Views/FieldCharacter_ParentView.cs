@@ -2,14 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
-using DG.Tweening;
 using R3;
 using UnityEngine;
 using VContainer;
 
 // 戦闘開始時の味方/敵の出現演出全体をオーケストレーションするView。
-// 味方はカメラに映らない座標からスロット位置へスライドインし、敵はBattleIntroCamera_Viewによる
-// カメラズームに合わせて出現する。演出が完了したらBattleIntro_ViewModel.NotifyIntroFinished()を呼ぶ。
+// 味方はカメラに映らない座標からスロット位置へジャンプ入場モーション(Root Motionで移動そのものを含む)で
+// 入場し、敵はBattleIntroCamera_ViewによるCinemachineカメラ切り替えに合わせて出現する。
+// 演出が完了したらBattleIntro_ViewModel.NotifyIntroFinished()を呼ぶ。
 // また、AbilityMotionState.OnMotionRequestedを購読し、行為者のモーション再生をAbilityMotion_ChildViewへ仲介するほか、
 // モーション再生開始と同時にアビリティ名ポップアップ(AbilityNameObject)を表示する。
 public class FieldCharacter_ParentView : MonoBehaviour
@@ -20,8 +20,8 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] List<Vector3> _allySlotPositions; // index 0 = 味方PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
     [SerializeField] List<Vector3> _enemySlotPositions; // index 0 = 敵PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
 
-    [SerializeField] Vector3 _allyEntryOffset; // 味方の入場開始位置(スロット位置からこのオフセット分ずらした、カメラに映らない座標)
-    [SerializeField] float _allyEntryDuration = 1f; // 味方がスロット位置へスライドインするのにかける秒数
+    [SerializeField] Vector3 _allyEntryOffset; // 味方の入場開始位置(スロット位置からこのオフセット分ずらした、カメラに映らない座標)。
+                                                // ジャンプ入場モーションのRoot Motionでこの分だけ移動する想定
 
     [SerializeField] Transform _abilityNameUiRoot; // AbilityNameObjectの生成先Canvas(RectTransform)
     [SerializeField] GameObject _abilityNameObjectPrefab; // アビリティ名ポップアップのプレハブ(AbilityNameObject)
@@ -39,7 +39,6 @@ public class FieldCharacter_ParentView : MonoBehaviour
     BattleMemberManager _battleMemberManager;
     AbilityMotionState _abilityMotionState;
     int _enemyCount;
-    Vector3 _firstEnemyWorldPosition; // 敵0番目のワールド座標。カメラの正面向き決定とズーム先の両方で使う
     GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
 
     [Inject]
@@ -62,8 +61,6 @@ public class FieldCharacter_ParentView : MonoBehaviour
             return;
         }
 
-        _firstEnemyWorldPosition = _nodeRoot.TransformPoint(_enemySlotPositions[0]);
-
         for (int i = 0; i < viewModel.AllyCount; i++)
         {
             _allyTransforms.Add(CreateNode(_allyNodePrefab, _allySlotPositions[i] - _allyEntryOffset));
@@ -82,34 +79,24 @@ public class FieldCharacter_ParentView : MonoBehaviour
         _viewModel.NotifyIntroFinished();
     }
 
-    // 味方をカメラに映らない開始位置からスロット位置へ全員並列にスライドインさせる。
-    // 移動と同時にジャンプ入場モーションを発火する(モーションの再生完了は待たない)
+    // 味方をカメラに映らない開始位置からスロット位置へ全員並列にジャンプ入場させる。
+    // 移動そのものもジャンプ入場モーションのRoot Motionに含まれるため、モーション再生完了を待てば移動も完了している
     async UniTask PlayAllyEntryAsync()
     {
-        var moveTasks = new List<UniTask>();
+        var jumpInTasks = _allyTransforms
+            .Select(t => t.GetComponentInChildren<EntryMotion_ChildView>())
+            .Where(entryMotion => entryMotion != null)
+            .Select(entryMotion => entryMotion.PlayJumpInAsync());
 
-        for (int i = 0; i < _allyTransforms.Count; i++)
-        {
-            var allyTransform = _allyTransforms[i];
-
-            var entryMotion = allyTransform.GetComponentInChildren<EntryMotion_ChildView>();
-            entryMotion?.PlayJumpIn();
-
-            var tcs = new UniTaskCompletionSource();
-            allyTransform.DOLocalMove(_allySlotPositions[i], _allyEntryDuration)
-                .OnComplete(() => tcs.TrySetResult());
-            moveTasks.Add(tcs.Task);
-        }
-
-        await UniTask.WhenAll(moveTasks);
+        await UniTask.WhenAll(jumpInTasks);
     }
 
-    // カメラを敵0番目の方向へ向けてから(以降ズーム中は角度を変えない)、その座標へズームさせて敵を全員出現させ、
-    // カメラを引いて咆哮モーションを再生し、最後にカメラを既定位置へ戻す
+    // 敵0番目へのカメラズームに切り替えてから敵を全員出現させ、カメラを引いて咆哮モーションを再生し、
+    // 最後にカメラを既定位置へ戻す。カメラの向き・座標はCinemachineカメラ側にあらかじめ設定済みのため
+    // ここでは切り替えタイミングのみを制御する
     async UniTask PlayEnemyEntryAsync()
     {
-        _introCamera.FaceEnemy(_firstEnemyWorldPosition);
-        await _introCamera.ZoomToEnemyAsync(_firstEnemyWorldPosition);
+        await _introCamera.ZoomToEnemyAsync();
 
         for (int i = 0; i < _enemyCount; i++)
         {
