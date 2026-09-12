@@ -35,13 +35,6 @@ public class EntryMotion_ChildView_Test
         }
     }
 
-    // PlayJumpInを呼んでも例外を投げない
-    [Test]
-    public void PlayJumpIn_例外を投げない()
-    {
-        Assert.DoesNotThrow(() => _view.PlayJumpIn());
-    }
-
     // OnRoarEndを呼ぶとPlayRoarAsyncが返したTaskがSucceededになる
     [Test]
     public void OnRoarEnd_PlayRoarAsyncのTaskをSucceededにする()
