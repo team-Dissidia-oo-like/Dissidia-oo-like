@@ -1,66 +1,45 @@
 using Cysharp.Threading.Tasks;
-using DG.Tweening;
+using Unity.Cinemachine;
 using UnityEngine;
 
-// 戦闘開始演出のうち、敵出現に合わせたカメラワーク(揺れを伴うズームイン・ズーム後の引き・既定位置への復帰)を
-// 担当するView。Battleシーンの、Main Cameraを子に持つRig用GameObjectにアタッチする想定
-// (このGameObject自身のTransformをズーム移動の対象とし、実際の揺れは子であるMain Camera側の
-// ローカル位置(_shakeTarget)に適用することで、移動と揺れが同一Transformの位置プロパティを
-// 同時に奪い合わないようにしている)。
+// 戦闘開始演出のうち、敵出現に合わせたカメラワークをCinemachineで制御するView。
+// 各フェーズに対応するCinemachineCameraは、あらかじめシーン上で敵0番目の座標(既知の固定スロット位置)を
+// 向くように配置・調整しておく想定で、実行時のLookAt/Follow設定・座標計算は行わない。このクラスは
+// Priorityの切り替えタイミングのみを制御し、実際の移動・ブレンド・揺れはCinemachine Brain/vcam側の設定に任せる。
 public class BattleIntroCamera_View : MonoBehaviour
 {
-    [SerializeField] Transform _shakeTarget; // 揺れを与える対象(Main Camera本体。このGameObjectの子)
-    [SerializeField] Vector3 _zoomOffset; // ズーム完了時のカメラ位置(FaceEnemyで向いた正面方向を基準にしたローカルオフセット。例: (0,0,-8)で敵の8手前に立ち止まる)
-    [SerializeField] float _zoomDuration = 3f; // ズームインにかける秒数
-    [SerializeField] float _shakeStrength = 0.3f; // ズーム中の揺れの強さ
-    [SerializeField] Vector3 _pullBackOffset; // PullBackAsyncでズーム位置から引く量(同じくローカルオフセット)
-    [SerializeField] float _pullBackDuration = 0.5f; // 引きにかける秒数
-    [SerializeField] Vector3 _defaultPosition; // 演出終了後に戻るワールド座標(Inspectorで、Playを開始する前のこのGameObjectのPositionと同じ値を指定する)
-    [SerializeField] Vector3 _defaultEulerAngles; // 演出終了後に戻るワールドEuler角(Inspectorで、Playを開始する前のこのGameObjectのRotationと同じ値を指定する)
-    [SerializeField] float _returnDuration = 1f; // 既定位置への復帰にかける秒数
+    [SerializeField] CinemachineBrain _brain; // Main Cameraにアタッチされている想定のCinemachine Brain
+    [SerializeField] CinemachineCamera _defaultCamera; // 演出前後の既定カメラ
+    [SerializeField] CinemachineCamera _zoomCamera; // 敵0番目へズームインした状態のカメラ(あらかじめ向きを調整しておく)
+    [SerializeField] CinemachineCamera _pullBackCamera; // ズーム後に引いた状態のカメラ(あらかじめ向きを調整しておく)
 
-    // 敵0番目のワールド座標の方角を正面(forward)にする。ズーム開始前に即座に(アニメーションなしで)呼ぶ想定
-    public void FaceEnemy(Vector3 enemyWorldPosition)
+    const int ActivePriority = 20;
+    const int InactivePriority = 10;
+
+    void Awake()
     {
-        transform.LookAt(enemyWorldPosition);
+        _defaultCamera.Priority = ActivePriority;
+        _zoomCamera.Priority = InactivePriority;
+        _pullBackCamera.Priority = InactivePriority;
     }
 
-    // FaceEnemyで向いた正面方向を基準に、敵0番目のワールド座標へ揺れを伴いながらズームインする
-    public UniTask ZoomToEnemyAsync(Vector3 enemyWorldPosition)
+    // _zoomCameraへ切り替える(ブレンド完了まで待つ)
+    public UniTask ZoomToEnemyAsync() => SwitchToAsync(_zoomCamera);
+
+    // _pullBackCameraへ切り替える(ブレンド完了まで待つ)
+    public UniTask PullBackAsync() => SwitchToAsync(_pullBackCamera);
+
+    // _defaultCameraへ切り替える(ブレンド完了まで待つ)
+    public UniTask ReturnToDefaultAsync() => SwitchToAsync(_defaultCamera);
+
+    // targetのPriorityだけを上げ、他を下げてCinemachine Brainにブレンドさせる。ブレンド完了まで待つ
+    async UniTask SwitchToAsync(CinemachineCamera target)
     {
-        var tcs = new UniTaskCompletionSource();
-        var targetPosition = enemyWorldPosition + transform.TransformDirection(_zoomOffset);
+        _defaultCamera.Priority = target == _defaultCamera ? ActivePriority : InactivePriority;
+        _zoomCamera.Priority = target == _zoomCamera ? ActivePriority : InactivePriority;
+        _pullBackCamera.Priority = target == _pullBackCamera ? ActivePriority : InactivePriority;
 
-        DOTween.Sequence()
-            .Join(transform.DOMove(targetPosition, _zoomDuration).SetEase(Ease.InOutSine))
-            .Join(_shakeTarget.DOShakePosition(_zoomDuration, _shakeStrength))
-            .OnComplete(() => tcs.TrySetResult());
-
-        return tcs.Task;
-    }
-
-    // 現在の正面方向を基準に、現在位置から_pullBackOffset分引く
-    public UniTask PullBackAsync()
-    {
-        var tcs = new UniTaskCompletionSource();
-        var targetPosition = transform.position + transform.TransformDirection(_pullBackOffset);
-
-        transform.DOMove(targetPosition, _pullBackDuration)
-            .OnComplete(() => tcs.TrySetResult());
-
-        return tcs.Task;
-    }
-
-    // Inspectorで指定された既定位置/角度へ戻る
-    public UniTask ReturnToDefaultAsync()
-    {
-        var tcs = new UniTaskCompletionSource();
-
-        DOTween.Sequence()
-            .Join(transform.DOMove(_defaultPosition, _returnDuration))
-            .Join(transform.DORotate(_defaultEulerAngles, _returnDuration))
-            .OnComplete(() => tcs.TrySetResult());
-
-        return tcs.Task;
+        await UniTask.Yield(); // Cinemachine Brainがブレンドを開始するのを1フレーム待つ
+        await UniTask.WaitUntil(() => !_brain.IsBlending);
     }
 }
