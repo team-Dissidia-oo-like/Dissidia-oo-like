@@ -23,6 +23,8 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] Vector3 _allyEntryOffset; // 味方の入場開始位置(スロット位置からこのオフセット分ずらした、カメラに映らない座標)。
                                                 // ジャンプ入場モーションのRoot Motionでこの分だけ移動する想定
 
+    [SerializeField] float _battleStartDelaySeconds = 1.5f; // カメラが既定位置へ戻り切ってから戦闘開始(NotifyIntroFinished)までの間隔(秒)
+
     [SerializeField] Transform _abilityNameUiRoot; // AbilityNameObjectの生成先Canvas(RectTransform)
     [SerializeField] GameObject _abilityNameObjectPrefab; // アビリティ名ポップアップのプレハブ(AbilityNameObject)
     [SerializeField] Vector2 _abilityNameAnchoredPosition; // AbilityNameObjectの表示位置(_abilityNameUiRoot基準のanchoredPosition)
@@ -71,11 +73,13 @@ public class FieldCharacter_ParentView : MonoBehaviour
         abilityMotionState.OnMotionRequested.Subscribe(OnMotionRequested).AddTo(this);
     }
 
-    // 味方入場→敵出現の順で演出を再生し、完了したらNotifyIntroFinished()を呼ぶ
+    // 味方入場→敵出現の順で演出を再生し、カメラが既定位置へ戻り切ってから_battleStartDelaySeconds秒待って
+    // NotifyIntroFinished()を呼ぶ(戦闘開始のUI表示・ターン進行はこの通知を起点に始まる)
     async UniTaskVoid PlayIntroAsync()
     {
         await PlayAllyEntryAsync();
         await PlayEnemyEntryAsync();
+        await UniTask.Delay(TimeSpan.FromSeconds(_battleStartDelaySeconds));
         _viewModel.NotifyIntroFinished();
     }
 
