@@ -14,6 +14,7 @@ public class EntryMotion_ChildView : MonoBehaviour
     Animator _animator;
     UniTaskCompletionSource _jumpInFinishedTcs;
     UniTaskCompletionSource _roarFinishedTcs;
+    bool _isApplyingJumpInRootMotion; // JumpIn再生中のみtrue。アビリティモーション等、他のクリップに偶然含まれるRoot Motionカーブは無視する
 
     void Awake()
     {
@@ -25,6 +26,7 @@ public class EntryMotion_ChildView : MonoBehaviour
     public UniTask PlayJumpInAsync()
     {
         _jumpInFinishedTcs = new UniTaskCompletionSource();
+        _isApplyingJumpInRootMotion = true;
         return PlayAsync(JumpInStateHash, _jumpInFinishedTcs);
     }
 
@@ -53,6 +55,7 @@ public class EntryMotion_ChildView : MonoBehaviour
     // AnimationEventから呼ぶ(引数なし、ジャンプ入場モーション再生終了時に1回)
     public void OnJumpInEnd()
     {
+        _isApplyingJumpInRootMotion = false;
         _jumpInFinishedTcs?.TrySetResult();
     }
 
@@ -60,5 +63,16 @@ public class EntryMotion_ChildView : MonoBehaviour
     public void OnRoarEnd()
     {
         _roarFinishedTcs?.TrySetResult();
+    }
+
+    // Apply Root Motionが有効なAnimatorに対してUnityが毎フレーム呼ぶ。JumpIn再生中のみ実際に移動・回転を適用し、
+    // それ以外のモーション(アビリティモーション等)は無視することで、他クリップに偶然含まれるRoot Motionカーブの
+    // 影響を受けないようにする
+    void OnAnimatorMove()
+    {
+        if (!_isApplyingJumpInRootMotion) return;
+
+        transform.position += _animator.deltaPosition;
+        transform.rotation *= _animator.deltaRotation;
     }
 }
