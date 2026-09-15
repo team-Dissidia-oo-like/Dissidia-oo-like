@@ -84,13 +84,21 @@ public class FieldCharacter_ParentView : MonoBehaviour
     }
 
     // 味方をカメラに映らない開始位置からスロット位置へ全員並列にジャンプ入場させる。
-    // 移動そのものもジャンプ入場モーションのRoot Motionに含まれるため、モーション再生完了を待てば移動も完了している
+    // 移動そのものもジャンプ入場モーションのRoot Motionに含まれるため、モーション再生完了を待てば移動も完了している。
+    // クリップ側のRoot Motionの移動距離が実際のスロット間距離と一致するとは限らないため、
+    // 各スロットのワールド座標をMatchTargetの着地先としてPlayJumpInAsyncへ渡す
     async UniTask PlayAllyEntryAsync()
     {
-        var jumpInTasks = _allyTransforms
-            .Select(t => t.GetComponentInChildren<EntryMotion_ChildView>())
-            .Where(entryMotion => entryMotion != null)
-            .Select(entryMotion => entryMotion.PlayJumpInAsync());
+        var jumpInTasks = new List<UniTask>();
+
+        for (int i = 0; i < _allyTransforms.Count; i++)
+        {
+            var entryMotion = _allyTransforms[i].GetComponentInChildren<EntryMotion_ChildView>();
+            if (entryMotion == null) continue;
+
+            var targetWorldPosition = _nodeRoot.TransformPoint(_allySlotPositions[i]);
+            jumpInTasks.Add(entryMotion.PlayJumpInAsync(targetWorldPosition));
+        }
 
         await UniTask.WhenAll(jumpInTasks);
     }

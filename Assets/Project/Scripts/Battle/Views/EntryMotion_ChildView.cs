@@ -11,10 +11,13 @@ public class EntryMotion_ChildView : MonoBehaviour
     static readonly int JumpInStateHash = Animator.StringToHash("JumpIn");
     static readonly int RoarStateHash = Animator.StringToHash("Roar");
 
+    static readonly MatchTargetWeightMask JumpInMatchWeightMask = new(new Vector3(1f, 0f, 1f), 0f); // 着地先のXZのみを一致させ、Y(ジャンプの上下動)とRotationはモーション側の動きをそのまま活かす
+
     Animator _animator;
     UniTaskCompletionSource _jumpInFinishedTcs;
     UniTaskCompletionSource _roarFinishedTcs;
     bool _isApplyingJumpInRootMotion; // JumpIn再生中のみtrue。アビリティモーション等、他のクリップに偶然含まれるRoot Motionカーブは無視する
+    Vector3 _jumpInTargetPosition; // MatchTargetで実際に着地させたいワールド座標(スロット位置)
 
     void Awake()
     {
@@ -22,10 +25,14 @@ public class EntryMotion_ChildView : MonoBehaviour
     }
 
     // FieldCharacter_ParentViewが味方の入場時に呼ぶ。OnJumpInEndが呼ばれるまで完了しない
-    // (Root Motionによる移動を含むモーションのため、移動完了=モーション再生完了として扱う)
-    public UniTask PlayJumpInAsync()
+    // (Root Motionによる移動を含むモーションのため、移動完了=モーション再生完了として扱う)。
+    // targetWorldPositionには実際に着地させたいスロット位置(ワールド座標)を渡す。MatchTargetで
+    // モーション側のRoot Motionの誤差(クリップの移動距離とスロット間距離のズレ)を吸収し、
+    // 再生終了時に必ずこの座標へ着地するようにする
+    public UniTask PlayJumpInAsync(Vector3 targetWorldPosition)
     {
         _jumpInFinishedTcs = new UniTaskCompletionSource();
+        _jumpInTargetPosition = targetWorldPosition;
         _isApplyingJumpInRootMotion = true;
         return PlayAsync(JumpInStateHash, _jumpInFinishedTcs);
     }
@@ -67,10 +74,20 @@ public class EntryMotion_ChildView : MonoBehaviour
 
     // Apply Root Motionが有効なAnimatorに対してUnityが毎フレーム呼ぶ。JumpIn再生中のみ実際に移動・回転を適用し、
     // それ以外のモーション(アビリティモーション等)は無視することで、他クリップに偶然含まれるRoot Motionカーブの
-    // 影響を受けないようにする
+    // 影響を受けないようにする。JumpIn再生中はMatchTargetで_jumpInTargetPositionへ必ず着地するよう補正する
     void OnAnimatorMove()
     {
         if (!_isApplyingJumpInRootMotion) return;
+
+        if (!_animator.isMatchingTarget)
+        {
+            var stateInfo = _animator.GetCurrentAnimatorStateInfo(0);
+            if (stateInfo.IsName("JumpIn") && stateInfo.normalizedTime < 1f)
+            {
+                _animator.MatchTarget(_jumpInTargetPosition, transform.rotation, AvatarTarget.Root,
+                    JumpInMatchWeightMask, 0f, 1f);
+            }
+        }
 
         transform.position += _animator.deltaPosition;
         transform.rotation *= _animator.deltaRotation;
