@@ -36,7 +36,7 @@ public class CharacterStatus_Test
     public void ApplyDamage_HpStopper未解除ならStopHpを下回らない()
     {
         var character = CreateCharacter(maxHp: 100);
-        character.HpStopper = new HpStopper(30, _condition, "msg");
+        character.HpStopper = new HpStopper(30, _condition, "発動", "msg");
 
         character.ApplyDamage(1000);
 
@@ -48,7 +48,7 @@ public class CharacterStatus_Test
     public void ApplyDamage_ちょうどStopHpに達する場合も境界値として正しく止まる()
     {
         var character = CreateCharacter(maxHp: 100);
-        character.HpStopper = new HpStopper(30, _condition, "msg");
+        character.HpStopper = new HpStopper(30, _condition, "発動", "msg");
 
         character.ApplyDamage(70); // 100 -> 30 ちょうど
 
@@ -60,7 +60,7 @@ public class CharacterStatus_Test
     public void ApplyDamage_StopHpに達しない場合は通常通り減少する()
     {
         var character = CreateCharacter(maxHp: 100);
-        character.HpStopper = new HpStopper(30, _condition, "msg");
+        character.HpStopper = new HpStopper(30, _condition, "発動", "msg");
 
         character.ApplyDamage(20);
 
@@ -72,7 +72,7 @@ public class CharacterStatus_Test
     public void ApplyDamage_HpStopper解除済みなら0まで減少できる()
     {
         var character = CreateCharacter(maxHp: 100);
-        var stopper = new HpStopper(30, _condition, "msg");
+        var stopper = new HpStopper(30, _condition, "発動", "msg");
         _condition.Result = true;
         stopper.MarkPendingReleaseIfSatisfied(character, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
         stopper.CommitPendingRelease();
@@ -89,7 +89,7 @@ public class CharacterStatus_Test
     public void ApplyDamage_解除予約中でもまだ確定前はStopHpで止まる()
     {
         var character = CreateCharacter(maxHp: 100);
-        var stopper = new HpStopper(30, _condition, "msg");
+        var stopper = new HpStopper(30, _condition, "発動", "msg");
         _condition.Result = true;
         stopper.MarkPendingReleaseIfSatisfied(character, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
         character.HpStopper = stopper;
@@ -104,7 +104,7 @@ public class CharacterStatus_Test
     public void ApplyDamage_複数回ダメージを与えてもStopHpで止まり続ける()
     {
         var character = CreateCharacter(maxHp: 100);
-        character.HpStopper = new HpStopper(30, _condition, "msg");
+        character.HpStopper = new HpStopper(30, _condition, "発動", "msg");
 
         character.ApplyDamage(50); // 100 -> 30
         character.ApplyDamage(50); // 30のまま
@@ -119,7 +119,7 @@ public class CharacterStatus_Test
     public void ApplyDamage_現在HPが既にStopHpより低い場合はStopHpへ回復しない()
     {
         var character = CreateCharacter(maxHp: 100);
-        character.HpStopper = new HpStopper(50, _condition, "msg");
+        character.HpStopper = new HpStopper(50, _condition, "発動", "msg");
         character.SetCurrentHp(10); // StopHp(50)より低い状態を強制的に作る
 
         character.ApplyDamage(5);
@@ -132,7 +132,7 @@ public class CharacterStatus_Test
     public void ApplyDamage_StopHpが0の場合は実質0クランプと同じ挙動になる()
     {
         var character = CreateCharacter(maxHp: 100);
-        character.HpStopper = new HpStopper(0, _condition, "msg");
+        character.HpStopper = new HpStopper(0, _condition, "発動", "msg");
 
         character.ApplyDamage(1000);
 

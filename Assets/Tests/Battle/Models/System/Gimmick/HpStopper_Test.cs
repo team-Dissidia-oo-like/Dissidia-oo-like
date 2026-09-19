@@ -24,7 +24,7 @@ public class HpStopper_Test
     [Test]
     public void Constructor_StopHpとReleaseMessageがそのまま反映される()
     {
-        var stopper = new HpStopper(5, _condition, "解除された！");
+        var stopper = new HpStopper(5, _condition, "発動", "解除された！");
 
         Assert.AreEqual(5, stopper.StopHp);
         Assert.AreEqual("解除された！", stopper.ReleaseMessage);
@@ -37,7 +37,7 @@ public class HpStopper_Test
     public void MarkPendingReleaseIfSatisfied_条件を満たす場合は予約されるがまだ確定しない()
     {
         _condition.Result = true;
-        var stopper = new HpStopper(1, _condition, "msg");
+        var stopper = new HpStopper(1, _condition, "発動", "msg");
         var owner = CreateOwner();
         var attack = new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee);
 
@@ -52,7 +52,7 @@ public class HpStopper_Test
     public void MarkPendingReleaseIfSatisfied_条件を満たさない場合は予約されない()
     {
         _condition.Result = false;
-        var stopper = new HpStopper(1, _condition, "msg");
+        var stopper = new HpStopper(1, _condition, "発動", "msg");
 
         stopper.MarkPendingReleaseIfSatisfied(CreateOwner(), new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
 
@@ -64,7 +64,7 @@ public class HpStopper_Test
     public void MarkPendingReleaseIfSatisfied_ownerとattackがそのまま条件へ渡される()
     {
         _condition.Result = false;
-        var stopper = new HpStopper(1, _condition, "msg");
+        var stopper = new HpStopper(1, _condition, "発動", "msg");
         var owner = CreateOwner();
         var attack = new HpStopperAttackInfo(AttributeType.Water, AttackType.Magic);
 
@@ -80,7 +80,7 @@ public class HpStopper_Test
     public void MarkPendingReleaseIfSatisfied_予約済みなら再評価しない()
     {
         _condition.Result = true;
-        var stopper = new HpStopper(1, _condition, "msg");
+        var stopper = new HpStopper(1, _condition, "発動", "msg");
         var owner = CreateOwner();
         var attack = new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee);
 
@@ -96,7 +96,7 @@ public class HpStopper_Test
     public void MarkPendingReleaseIfSatisfied_確定済みなら評価しない()
     {
         _condition.Result = true;
-        var stopper = new HpStopper(1, _condition, "msg");
+        var stopper = new HpStopper(1, _condition, "発動", "msg");
         var owner = CreateOwner();
         var attack = new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee);
         stopper.MarkPendingReleaseIfSatisfied(owner, attack);
@@ -114,7 +114,7 @@ public class HpStopper_Test
     public void CommitPendingRelease_予約済みなら確定してtrueを返す()
     {
         _condition.Result = true;
-        var stopper = new HpStopper(1, _condition, "msg");
+        var stopper = new HpStopper(1, _condition, "発動", "msg");
         stopper.MarkPendingReleaseIfSatisfied(CreateOwner(), new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
 
         var result = stopper.CommitPendingRelease();
@@ -128,7 +128,7 @@ public class HpStopper_Test
     [Test]
     public void CommitPendingRelease_予約が無ければfalseを返し何もしない()
     {
-        var stopper = new HpStopper(1, _condition, "msg");
+        var stopper = new HpStopper(1, _condition, "発動", "msg");
 
         var result = stopper.CommitPendingRelease();
 
@@ -141,7 +141,7 @@ public class HpStopper_Test
     public void CommitPendingRelease_二回続けて呼ぶと二回目はfalseを返す()
     {
         _condition.Result = true;
-        var stopper = new HpStopper(1, _condition, "msg");
+        var stopper = new HpStopper(1, _condition, "発動", "msg");
         stopper.MarkPendingReleaseIfSatisfied(CreateOwner(), new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
         stopper.CommitPendingRelease();
 
@@ -155,7 +155,7 @@ public class HpStopper_Test
     [Test]
     public void GetHpFloor_未解除の間はStopHpを返す()
     {
-        var stopper = new HpStopper(7, _condition, "msg");
+        var stopper = new HpStopper(7, _condition, "発動", "msg");
 
         Assert.AreEqual(7, stopper.GetHpFloor());
     }
@@ -165,7 +165,7 @@ public class HpStopper_Test
     public void GetHpFloor_解除確定後は0を返す()
     {
         _condition.Result = true;
-        var stopper = new HpStopper(7, _condition, "msg");
+        var stopper = new HpStopper(7, _condition, "発動", "msg");
         stopper.MarkPendingReleaseIfSatisfied(CreateOwner(), new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
         stopper.CommitPendingRelease();
 
@@ -178,7 +178,7 @@ public class HpStopper_Test
     public void GetHpFloor_予約段階ではまだStopHpのまま()
     {
         _condition.Result = true;
-        var stopper = new HpStopper(7, _condition, "msg");
+        var stopper = new HpStopper(7, _condition, "発動", "msg");
         stopper.MarkPendingReleaseIfSatisfied(CreateOwner(), new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
 
         Assert.AreEqual(7, stopper.GetHpFloor());
@@ -188,7 +188,7 @@ public class HpStopper_Test
     [Test]
     public void GetHpFloor_StopHpが0でも例外を投げない()
     {
-        var stopper = new HpStopper(0, _condition, "msg");
+        var stopper = new HpStopper(0, _condition, "発動", "msg");
 
         Assert.DoesNotThrow(() => stopper.GetHpFloor());
         Assert.AreEqual(0, stopper.GetHpFloor());
