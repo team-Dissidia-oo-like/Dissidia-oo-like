@@ -3259,6 +3259,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d379a8a166613ff41b7fd93dbfe7de93, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ScriptsAssembly::BattlePause_ParentView
+  _canvasGroup: {fileID: 338719053}
   _dimOverlay: {fileID: 1598823940}
   _dimAlpha: 0.7
   _fadeDuration: 0.3
