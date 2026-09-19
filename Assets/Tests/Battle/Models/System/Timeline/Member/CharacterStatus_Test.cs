@@ -139,6 +139,66 @@ public class CharacterStatus_Test
         Assert.AreEqual(0, character.CurrentHp.CurrentValue);
     }
 
+    // HPが初めてStopHpに達した場合、HpStopper.HasActivatedがtrueになる
+    [Test]
+    public void ApplyDamage_HPが初めてStopHpに達するとHpStopperが発動する()
+    {
+        var character = CreateCharacter(maxHp: 100);
+        character.HpStopper = new HpStopper(30, _condition, "発動！", "msg");
+
+        character.ApplyDamage(70); // 100 -> 30 ちょうど
+
+        Assert.IsTrue(character.HpStopper.HasActivated);
+        Assert.IsTrue(character.HpStopper.HasPendingActivationNotice);
+    }
+
+    // StopHpを飛び越える大ダメージでクランプされる場合も、反映後のHPがStopHp以下になっているため発動として扱われる
+    [Test]
+    public void ApplyDamage_StopHpを飛び越える大ダメージでも発動する()
+    {
+        var character = CreateCharacter(maxHp: 100);
+        character.HpStopper = new HpStopper(30, _condition, "発動！", "msg");
+
+        character.ApplyDamage(1000);
+
+        Assert.IsTrue(character.HpStopper.HasActivated);
+    }
+
+    // StopHpにまだ1届いていない場合(境界値)は発動しない
+    [Test]
+    public void ApplyDamage_StopHpに一歩届かない場合は発動しない()
+    {
+        var character = CreateCharacter(maxHp: 100);
+        character.HpStopper = new HpStopper(30, _condition, "発動！", "msg");
+
+        character.ApplyDamage(69); // 100 -> 31、StopHpにあと1届かない
+
+        Assert.IsFalse(character.HpStopper.HasActivated);
+    }
+
+    // 既に発動済みの状態で反映後HPがStopHp以下のままApplyDamageを再度呼んでも、通知未処理フラグが再び立ったりはしない(冪等性)
+    [Test]
+    public void ApplyDamage_既に発動済みなら再度呼んでも通知未処理フラグは再度立たない()
+    {
+        var character = CreateCharacter(maxHp: 100);
+        character.HpStopper = new HpStopper(30, _condition, "発動！", "msg");
+        character.ApplyDamage(70); // 発動
+        character.HpStopper.ConsumePendingActivationNotice(); // 通知済みの状態にしておく
+
+        character.ApplyDamage(0); // 既に発動済みの状態でもう一度呼ぶ(反映後HPはStopHp以下のまま)
+
+        Assert.IsFalse(character.HpStopper.HasPendingActivationNotice, "既に発動済みなのでTryActivateは何もしないはず");
+    }
+
+    // HpStopperがnull(未設定)の場合、発動判定の分岐に入っても例外を投げない
+    [Test]
+    public void ApplyDamage_HpStopperがnullでも例外を投げない()
+    {
+        var character = CreateCharacter(maxHp: 100);
+
+        Assert.DoesNotThrow(() => character.ApplyDamage(10));
+    }
+
     static CharacterStatus CreateCharacter(int maxHp) =>
         new CharacterStatus("enemy", "Enemy", null, CharacterTeam.Enemy, speed: 10f, attack: 10f, defense: 0f, maxHp: maxHp);
 
