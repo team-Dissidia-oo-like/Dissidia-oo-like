@@ -15,7 +15,8 @@ public class EnemyStatus_ChildView : MonoBehaviour
     [SerializeField] Sprite _idCIcon;
     [SerializeField] Slider _hpSlider; // HP割合を表示するスライダー(Interactable: OFF)
     [SerializeField] TMP_Text _hpText; // HP割合の数値表示(例: "80%")
-    [SerializeField] GameObject _stopperLinePrefab; // HPストッパーの各段の位置を示す区切り線(StoperLine)のプレハブ。段の数だけ_hpSlider直下にInstantiateする。未設定(null)なら何もしない
+    [SerializeField] GameObject _stopperLinePrefab; // HPストッパーの各段の位置を示す区切り線(StoperLine)のプレハブ。段の数だけ_stopperLineParent直下にInstantiateする。未設定(null)なら何もしない
+    [SerializeField] RectTransform _stopperLineParent; // _stopperLinePrefabの生成先。_hpSliderのBackground(Fillと同じ階層)を割り当てる
 
     CharacterStatus _character;
     readonly List<(HpStopper stopper, GameObject marker)> _stopperLines = new(); // 生成済みの区切り線と、対応する段(HpStopper)の組。段がIsReleasedになったら対応する区切り線だけ破棄する
@@ -60,7 +61,7 @@ public class EnemyStatus_ChildView : MonoBehaviour
         foreach (var stopper in stages)
         {
             var normalizedX = Mathf.Clamp01((float)stopper.StopHp / _character.MaxHp);
-            var marker = Instantiate(_stopperLinePrefab, _hpSlider.transform);
+            var marker = Instantiate(_stopperLinePrefab, _stopperLineParent);
             var markerRect = (RectTransform)marker.transform;
             markerRect.anchorMin = new Vector2(normalizedX, markerRect.anchorMin.y);
             markerRect.anchorMax = new Vector2(normalizedX, markerRect.anchorMax.y);
