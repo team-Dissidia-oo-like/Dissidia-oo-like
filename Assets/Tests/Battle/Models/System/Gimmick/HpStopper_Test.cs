@@ -194,6 +194,80 @@ public class HpStopper_Test
         Assert.AreEqual(0, stopper.GetHpFloor());
     }
 
+    // コンストラクタで渡したActivationMessageがそのまま反映される
+    [Test]
+    public void Constructor_ActivationMessageがそのまま反映される()
+    {
+        var stopper = new HpStopper(5, _condition, "発動した！", "解除された！");
+
+        Assert.AreEqual("発動した！", stopper.ActivationMessage);
+    }
+
+    // TryActivateの初回呼び出しはtrueを返し、HasActivated/HasPendingActivationNoticeがtrueになる
+    [Test]
+    public void TryActivate_初回はtrueを返しHasActivatedとHasPendingActivationNoticeがtrueになる()
+    {
+        var stopper = new HpStopper(7, _condition, "発動した！", "解除された！");
+
+        var result = stopper.TryActivate();
+
+        Assert.IsTrue(result);
+        Assert.IsTrue(stopper.HasActivated);
+        Assert.IsTrue(stopper.HasPendingActivationNotice);
+    }
+
+    // 二回目以降のTryActivateはfalseを返し、状態も変化しない(冪等性)
+    [Test]
+    public void TryActivate_二回目以降はfalseを返し状態も変化しない()
+    {
+        var stopper = new HpStopper(7, _condition, "発動した！", "解除された！");
+        stopper.TryActivate();
+        stopper.ConsumePendingActivationNotice();
+
+        var secondResult = stopper.TryActivate();
+
+        Assert.IsFalse(secondResult);
+        Assert.IsTrue(stopper.HasActivated, "一度発動した状態は維持されるはず");
+        Assert.IsFalse(stopper.HasPendingActivationNotice, "二回目の呼び出しで通知未処理フラグが再度立ってはいけない");
+    }
+
+    // 発動直後(通知未処理)の状態でConsumePendingActivationNoticeを呼ぶと、trueを返しHasPendingActivationNoticeがfalseに戻る
+    [Test]
+    public void ConsumePendingActivationNotice_通知未処理ならtrueを返しフラグが下りる()
+    {
+        var stopper = new HpStopper(7, _condition, "発動した！", "解除された！");
+        stopper.TryActivate();
+
+        var result = stopper.ConsumePendingActivationNotice();
+
+        Assert.IsTrue(result);
+        Assert.IsFalse(stopper.HasPendingActivationNotice);
+    }
+
+    // そもそも発動していない状態でConsumePendingActivationNoticeを呼んでもfalseを返す
+    [Test]
+    public void ConsumePendingActivationNotice_そもそも未発動ならfalseを返す()
+    {
+        var stopper = new HpStopper(7, _condition, "発動した！", "解除された！");
+
+        var result = stopper.ConsumePendingActivationNotice();
+
+        Assert.IsFalse(result);
+    }
+
+    // 一度消費済みの状態で再度ConsumePendingActivationNoticeを呼んでもfalseを返す(冪等性)
+    [Test]
+    public void ConsumePendingActivationNotice_既に消費済みならfalseを返す()
+    {
+        var stopper = new HpStopper(7, _condition, "発動した！", "解除された！");
+        stopper.TryActivate();
+        stopper.ConsumePendingActivationNotice();
+
+        var secondResult = stopper.ConsumePendingActivationNotice();
+
+        Assert.IsFalse(secondResult);
+    }
+
     static CharacterStatus CreateOwner() =>
         new CharacterStatus("enemy", "Enemy", null, CharacterTeam.Enemy, speed: 10f, attack: 10f, defense: 0f, maxHp: 100);
 
