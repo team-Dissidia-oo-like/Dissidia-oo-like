@@ -1,0 +1,50 @@
+using System.Collections.Generic;
+using System.Linq;
+using R3;
+
+// 戦闘中に存在する全てのHpStopperについて、解除条件をいつ評価し、いつ解除を確定させるかを担うModel。
+// 解除は予約(被弾時)と確定(モーション完了後)の2段階に分かれており、このクラスが両方の入口になる。
+// 評価をCharacterStatus自身に持たせなかったのは、解除条件が「受けた攻撃の属性」という、キャラクター自身の
+// 状態ではない外部情報を必要とするため。CharacterStatusは他システムへの依存を持たない純粋な状態保持クラス
+// として保たれており、そこにアビリティ実行の文脈を持ち込まずに済むよう、判定の駆動だけを別クラスへ切り出している。
+public class HpStopperManager
+{
+    public HpStopperManager(BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState)
+    {
+        _characters = battleMemberManager.Characters;
+        abilityMotionState.OnMotionRequested.Subscribe(OnMotionRequested);
+    }
+
+    readonly IReadOnlyList<CharacterStatus> _characters;
+
+    // アビリティの攻撃対象に含まれる敵のうち、未解除のストッパーを持つものについて解除条件を評価し、
+    // 満たしていれば予約を立てる(まだ確定しない)。AbilityMotionState.OnMotionRequestedはダメージがHPへ
+    // 反映される前に発火するため、この時点で予約を立てても契機になった攻撃のダメージはまだStopHpで止まる
+    void OnMotionRequested(AbilityMotionRequest request)
+    {
+        var attack = new HpStopperAttackInfo(request.Attribute, request.AttackType);
+        var targets = request.Hits.SelectMany(hit => hit.TargetDamages.Select(td => td.Target)).Distinct();
+        foreach (var target in targets)
+        {
+            target.HpStopper?.MarkPendingReleaseIfSatisfied(target, attack);
+        }
+    }
+
+    // 各キャラクターの予約済み解除を確定させ、確定した敵のReleaseMessageを集めて返す(該当が無ければ空リスト)。
+    // 通知演出の要求(HpStopperReleaseNoticeState.RequestNoticeの呼び出し)はこのクラスの責務に含まない。
+    // 解除確定と通知表示の開始タイミングを分離し、表示を始める前に終了時合計ダメージポップアップの消滅を
+    // 待てるようにするため。メッセージをどう使うかは呼び出し元のBattleLoopに委ねる
+    public IReadOnlyList<string> CommitPendingReleases()
+    {
+        var messages = new List<string>();
+        foreach (var character in _characters)
+        {
+            var stopper = character.HpStopper;
+            if (stopper != null && stopper.CommitPendingRelease())
+            {
+                messages.Add(stopper.ReleaseMessage);
+            }
+        }
+        return messages;
+    }
+}
