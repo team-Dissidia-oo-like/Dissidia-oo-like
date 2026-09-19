@@ -38,13 +38,18 @@ public class EditMemberManager
         SetEnemyMembers(homeElements);
     }
 
+    // HomeElement._instanceIndexはHome画面のカーソル移動用の通し番号(Back=0, CharacterFrame=1〜3, EnemyFrame=4〜)であり、
+    // チーム内で0始まりの並び順を前提とするBattle側のPartyIndexとは意味が異なる。そのままpositionへ転用すると
+    // Battle側のパーティ枠アイコン/敵ID表示/ターン進行がズレるため、フィルタ後のリストの並び順で0始まりに振り直す(ticket-171)。
     void SetPlayerMembers(List<HomeElement> homeElements)
     {
         List<HomeElement> filteredHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.CharacterFrame);
         List<PlayerDataPositionPair> playerDataPositionPairs = new List<PlayerDataPositionPair>();
+        int position = 0;
         foreach(HomeElement filteredHomeElement in filteredHomeElements)
         {
-            playerDataPositionPairs.Add(new PlayerDataPositionPair(filteredHomeElement._playerDataAsset, filteredHomeElement._instanceIndex));
+            playerDataPositionPairs.Add(new PlayerDataPositionPair(filteredHomeElement._playerDataAsset, position));
+            position++;
         }
         _playerMembers.Value = playerDataPositionPairs;
     }
@@ -52,9 +57,11 @@ public class EditMemberManager
     {
         List<HomeElement> filterdHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.EnemyFrame);
         List<EnemyDataPositionPair> enemyDataPositionPairs = new List<EnemyDataPositionPair>();
+        int position = 0;
         foreach(HomeElement filterdHomeElement in filterdHomeElements)
         {
-            enemyDataPositionPairs.Add(new EnemyDataPositionPair(filterdHomeElement._enemyDataAsset, filterdHomeElement._instanceIndex));
+            enemyDataPositionPairs.Add(new EnemyDataPositionPair(filterdHomeElement._enemyDataAsset, position));
+            position++;
         }
         _enemyMembers.Value = enemyDataPositionPairs;
     }

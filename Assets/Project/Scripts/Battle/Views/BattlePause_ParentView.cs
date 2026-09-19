@@ -14,6 +14,10 @@ using VContainer;
 // タイムスケールの影響を受けないようにする。
 public class BattlePause_ParentView : MonoBehaviour
 {
+    // PauseMenuCanvas全体を非表示・非インタラクティブにしておくための全体CanvasGroup(初期値alpha:0)。
+    // BattleResult_ParentView._canvasGroupと同じ役割・パターン(ticket-171)。
+    [SerializeField] CanvasGroup _canvasGroup;
+
     [SerializeField] CanvasGroup _dimOverlay;
     [SerializeField] float _dimAlpha;
     [SerializeField] float _fadeDuration;
@@ -51,6 +55,10 @@ public class BattlePause_ParentView : MonoBehaviour
     {
         if (isPaused)
         {
+            _canvasGroup.alpha = 1f;
+            _canvasGroup.interactable = true;
+            _canvasGroup.blocksRaycasts = true;
+
             // UpdateMenuVisibility側のガード(IsPaused.CurrentValue参照)がBattlePauseMenuManager経由の
             // State変化(ForceNotify)に対して古い値を見てしまう懸念(レビュー指摘)を避けるため、
             // ここではIsPaused自身のコールバック内(=falseでないと保証された状態)から直接呼び出す
@@ -65,6 +73,10 @@ public class BattlePause_ParentView : MonoBehaviour
             _retireConfirmRoot.SetActive(false);
             foreach (var questInfoObject in _questInfoObjects) questInfoObject.SetActive(false);
             _dimOverlay.DOFade(0f, _fadeDuration).SetUpdate(UpdateType.Normal, true);
+
+            _canvasGroup.alpha = 0f;
+            _canvasGroup.interactable = false;
+            _canvasGroup.blocksRaycasts = false;
         }
     }
 
