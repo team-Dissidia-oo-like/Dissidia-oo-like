@@ -45,6 +45,13 @@ public class CharacterStatus
         // 既にHPが下限値より低い場合にダメージで回復してしまわないよう、現在HPも下限の候補に含める
         var lowerBound = Math.Min(HpStopper?.GetHpFloor() ?? 0, _currentHp.CurrentValue);
         _currentHp.Value = Math.Max(lowerBound, _currentHp.CurrentValue - amount);
+
+        // 反映後のHPが初めてStopHpに達した(=ストッパーが発動した)場合はHpStopper側へ通知する。
+        // HpStopperManagerがターン終了時にこれを拾い、解除メッセージと同じ仕組みで発動メッセージを表示する
+        if (HpStopper != null && _currentHp.CurrentValue <= HpStopper.StopHp)
+        {
+            HpStopper.TryActivate();
+        }
     }
 
     // HPを直接値で設定する(テストでの初期状態セットアップ用)。0〜MaxHpにクランプする
