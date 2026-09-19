@@ -20,13 +20,21 @@ public class HpStopperManager
     // アビリティの攻撃対象に含まれる敵のうち、未解除のストッパーを持つものについて解除条件を評価し、
     // 満たしていれば予約を立てる(まだ確定しない)。AbilityMotionState.OnMotionRequestedはダメージがHPへ
     // 反映される前に発火するため、この時点で予約を立てても契機になった攻撃のダメージはまだStopHpで止まる
+    //
+    // HPがまだStopHpに達していない(=ストッパーがまだ発動していない)間は、解除条件の評価自体を行わない。
+    // これが無いと、大ダメージの一撃でHPがStopHpを飛び越えて減る(この一撃自体はApplyDamage側でStopHpに
+    // クランプされる)ケースで、まだ一度もHPがStopHpに達していないのに同じ一撃で解除条件まで満たして
+    // しまい、プレイヤーが「止まった」ことを一度も見ないまま解除される、という見え方になってしまう。
+    // ここでのCurrentHpはこのモーションのダメージ反映(NotifyHit)より前の値、つまり前回までの結果である点に注意
     void OnMotionRequested(AbilityMotionRequest request)
     {
         var attack = new HpStopperAttackInfo(request.Attribute, request.AttackType);
         var targets = request.Hits.SelectMany(hit => hit.TargetDamages.Select(td => td.Target)).Distinct();
         foreach (var target in targets)
         {
-            target.HpStopper?.MarkPendingReleaseIfSatisfied(target, attack);
+            var stopper = target.HpStopper;
+            if (stopper == null || target.CurrentHp.CurrentValue > stopper.StopHp) continue;
+            stopper.MarkPendingReleaseIfSatisfied(target, attack);
         }
     }
 
