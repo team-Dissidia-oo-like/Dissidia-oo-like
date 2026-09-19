@@ -76,7 +76,7 @@ public class DamagePopup_ParentView_Test
         _abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
         {
             new AbilityHit(new[] { new AbilityHitTargetDamage(target, 10) }),
-        }));
+        }, AttributeType.None, AttackType.Melee));
 
         _abilityMotionState.NotifyMotionFinished();
 
@@ -108,7 +108,7 @@ public class DamagePopup_ParentView_Test
         {
             new AbilityHit(new[] { new AbilityHitTargetDamage(target, 10) }),
             new AbilityHit(new[] { new AbilityHitTargetDamage(target, 15) }),
-        }));
+        }, AttributeType.None, AttackType.Melee));
         _abilityMotionState.NotifyHit();
         _abilityMotionState.NotifyHit();
 
@@ -131,7 +131,7 @@ public class DamagePopup_ParentView_Test
         {
             new AbilityHit(new[] { new AbilityHitTargetDamage(targetA, 10), new AbilityHitTargetDamage(targetB, 5) }),
             new AbilityHit(new[] { new AbilityHitTargetDamage(targetA, 8), new AbilityHitTargetDamage(targetB, 3) }),
-        }));
+        }, AttributeType.None, AttackType.Melee));
         _abilityMotionState.NotifyHit();
         _abilityMotionState.NotifyHit();
 
@@ -154,7 +154,7 @@ public class DamagePopup_ParentView_Test
         {
             new AbilityHit(new[] { new AbilityHitTargetDamage(target, 10) }),
             new AbilityHit(new[] { new AbilityHitTargetDamage(target, 5) }),
-        }));
+        }, AttributeType.None, AttackType.Melee));
 
         var received = new List<bool>();
         using var subscription = _totalDamagePopupState.IsVisible.Subscribe(v => received.Add(v));
@@ -188,7 +188,7 @@ public class DamagePopup_ParentView_Test
         _abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
         {
             new AbilityHit(new[] { new AbilityHitTargetDamage(target, 10) }),
-        }));
+        }, AttributeType.None, AttackType.Melee));
         _abilityMotionState.NotifyHit(); // OnHitが発火し、単発ヒット用ポップアップが生成される
 
         Assert.IsFalse(_totalDamagePopupState.IsVisible.CurrentValue);

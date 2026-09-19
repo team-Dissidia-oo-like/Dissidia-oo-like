@@ -386,7 +386,8 @@ public class BattleLoop_Test
         var battleMenuManager = new BattleMenuManager();
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState);
+            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
+            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         var player = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
         var enemies = battleMemberManager.Characters.Where(c => c.Team == CharacterTeam.Enemy).ToList();
@@ -448,7 +449,8 @@ public class BattleLoop_Test
         var battleMenuManager = new BattleMenuManager();
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState);
+            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
+            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         var actor = battleMemberManager.Characters.First(c => c.Name == "Actor");
         var ally = battleMemberManager.Characters.First(c => c.Name == "Ally");
@@ -512,7 +514,8 @@ public class BattleLoop_Test
         var specialParameterManager = new SpecialParameterManager();
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState);
+            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
+            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         var players = new List<CharacterStatus>
         {
@@ -552,8 +555,10 @@ public class BattleLoop_Test
         var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
         var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
         var specialParameterManager = new SpecialParameterManager();
+        var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), new AbilityMotionState());
+            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
+            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         void Cleanup()
         {
