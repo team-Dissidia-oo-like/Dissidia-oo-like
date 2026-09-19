@@ -33,8 +33,14 @@ public class BattleMemberManager
                 AttackTypeResistance = enemy._enemyData.AttackTypeResistance,
                 Abilities = enemy._enemyData.Abilities,
                 PartyIndex = enemy._position,
+                HpStopper = CreateHpStopper(enemy._enemyData.HpStopper),
             });
         }
         return characters;
     }
+
+    // HpStopperSettingのReleaseConditionが未設定(null)ならnullを返し、「この敵にはHPストッパーが無い」ことを表す。
+    // 設定済みならStopHp・ReleaseCondition・ReleaseMessageを渡してHpStopperを生成する
+    static HpStopper CreateHpStopper(HpStopperSetting setting) =>
+        setting.ReleaseCondition == null ? null : new HpStopper(setting.StopHp, setting.ReleaseCondition, setting.ReleaseMessage);
 }
