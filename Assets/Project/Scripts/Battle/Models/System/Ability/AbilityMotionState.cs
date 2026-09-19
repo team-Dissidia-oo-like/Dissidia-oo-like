@@ -76,20 +76,24 @@ public class AbilityMotionState
     }
 }
 
-// モーション再生に必要な最小情報
+// モーション再生に必要な最小情報。Attribute/AttackTypeはHPストッパーの解除条件判定(HpStopperManager)が使う
 public readonly struct AbilityMotionRequest
 {
     public readonly string ActorId;
     public readonly string AbilityName;
     public readonly string MotionStateName;
     public readonly IReadOnlyList<AbilityHit> Hits;
+    public readonly AttributeType Attribute;
+    public readonly AttackType AttackType;
 
-    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits)
+    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType)
     {
         ActorId = actorId;
         AbilityName = abilityName;
         MotionStateName = motionStateName;
         Hits = hits;
+        Attribute = attribute;
+        AttackType = attackType;
     }
 }
 

@@ -23,6 +23,10 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] Vector2 _abilityNameAnchoredPosition; // AbilityNameObjectの表示位置(_abilityNameUiRoot基準のanchoredPosition)
     [SerializeField] float _abilityNameDisplaySeconds = 2.5f; // AbilityNameObjectを表示し続ける秒数
 
+    [SerializeField] GameObject _stopperReleaseNoticePrefab; // HPストッパー解除通知のプレハブ(HpStopperReleaseNoticeObject)。表示先・表示位置はアビリティ名ポップアップと共用する
+    [SerializeField] float _stopperReleaseNoticeSeconds = 4.5f; // HPストッパー解除通知を表示し続ける秒数
+    [SerializeField] float _stopperReleaseNoticeGapSeconds = 1f; // 複数体同時解除時、1件の通知が消えてから次が表示されるまでの間隔
+
     readonly List<Transform> _allyTransforms = new();
     readonly List<Transform> _enemyTransforms = new();
 
@@ -31,13 +35,15 @@ public class FieldCharacter_ParentView : MonoBehaviour
 
     BattleMemberManager _battleMemberManager;
     AbilityMotionState _abilityMotionState;
+    HpStopperReleaseNoticeState _hpStopperReleaseNoticeState;
     GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
 
     [Inject]
-    public void Construct(BattleIntro_ViewModel viewModel, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState)
+    public void Construct(BattleIntro_ViewModel viewModel, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState, HpStopperReleaseNoticeState hpStopperReleaseNoticeState)
     {
         _battleMemberManager = battleMemberManager;
         _abilityMotionState = abilityMotionState;
+        _hpStopperReleaseNoticeState = hpStopperReleaseNoticeState;
 
         if (_allySlotPositions.Count < viewModel.AllyCount)
         {
@@ -62,6 +68,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
         viewModel.NotifyIntroFinished();
 
         abilityMotionState.OnMotionRequested.Subscribe(OnMotionRequested).AddTo(this);
+        hpStopperReleaseNoticeState.OnNoticeRequested.Subscribe(message => ShowStopperReleaseNoticeAsync(message).Forget()).AddTo(this);
     }
 
     // ActorIdから行為者のTeam/PartyIndexを引き、対応するModel子オブジェクトのAbilityMotion_ChildViewへ再生を委ねる
@@ -130,6 +137,24 @@ public class FieldCharacter_ParentView : MonoBehaviour
                 _currentAbilityNameInstance = null;
             }
         }
+    }
+
+    // HPストッパー解除時の通知メッセージを表示する。表示先・表示位置はアビリティ名ポップアップと共用するが、
+    // キュー側(HpStopperReleaseNoticeState)がNotifyNoticeFinishedを返すまで次のメッセージを発火しないため、
+    // ShowAbilityNameAsyncと異なり多重起動を防ぐための即時破棄処理は不要
+    async UniTaskVoid ShowStopperReleaseNoticeAsync(string message)
+    {
+        var instance = Instantiate(_stopperReleaseNoticePrefab, _abilityNameUiRoot);
+        ((RectTransform)instance.transform).anchoredPosition = _abilityNameAnchoredPosition;
+        instance.GetComponent<HpStopperReleaseNotice_View>().Setup(message);
+
+        await UniTask.Delay(TimeSpan.FromSeconds(_stopperReleaseNoticeSeconds));
+        Destroy(instance);
+
+        // 複数体同時解除時、次のメッセージが表示され始めるまでに間を作る
+        await UniTask.Delay(TimeSpan.FromSeconds(_stopperReleaseNoticeGapSeconds));
+
+        _hpStopperReleaseNoticeState.NotifyNoticeFinished();
     }
 
     Transform CreateNode(GameObject prefab, Vector3 position)

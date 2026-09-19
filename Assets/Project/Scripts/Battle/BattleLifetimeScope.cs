@@ -36,6 +36,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleIntroState>(Lifetime.Singleton);
         builder.Register<AbilityMotionState>(Lifetime.Singleton);
         builder.Register<TotalDamagePopupState>(Lifetime.Singleton);
+        builder.Register<HpStopperManager>(Lifetime.Singleton);
+        builder.Register<HpStopperReleaseNoticeState>(Lifetime.Singleton);
         builder.Register<BattlePauseState>(Lifetime.Singleton);
         builder.Register<BattleRetireService>(Lifetime.Singleton);
         builder.Register<BattlePauseMenuManager>(Lifetime.Singleton);

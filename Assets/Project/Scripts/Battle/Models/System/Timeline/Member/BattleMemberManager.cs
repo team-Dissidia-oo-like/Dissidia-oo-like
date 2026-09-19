@@ -27,14 +27,31 @@ public class BattleMemberManager
         }
         foreach (var enemy in battleSetupData.Enemies)
         {
+            // 段階式ストッパー: 先頭の段をHpStopper(現在アクティブ)、残りをHpStopperQueue(未着火の控え)に振り分ける
+            var stopperStages = CreateHpStopperStages(enemy._enemyData.HpStoppers);
             characters.Add(new CharacterStatus(enemy._enemyData.Id, enemy._enemyData.Name, enemy._enemyData.Icon, CharacterTeam.Enemy, enemy._enemyData.Speed, enemy._enemyData.Attack, enemy._enemyData.Defense, enemy._enemyData.HP)
             {
                 AttributeResistance = enemy._enemyData.AttributeResistance,
                 AttackTypeResistance = enemy._enemyData.AttackTypeResistance,
                 Abilities = enemy._enemyData.Abilities,
                 PartyIndex = enemy._position,
+                HpStopper = stopperStages.Count > 0 ? stopperStages.Dequeue() : null,
+                HpStopperQueue = stopperStages,
             });
         }
         return characters;
+    }
+
+    // HpStopperSettingのリストから、ReleaseConditionが未設定(null)の要素を除いた各段をHpStopperへ変換し、
+    // 設定順(=段階の発動順)のままQueueへ積んで返す
+    static Queue<HpStopper> CreateHpStopperStages(List<HpStopperSetting> settings)
+    {
+        var stages = new Queue<HpStopper>();
+        foreach (var setting in settings)
+        {
+            if (setting.ReleaseCondition == null) continue;
+            stages.Enqueue(new HpStopper(setting.StopHp, setting.ReleaseCondition, setting.ActivationMessage, setting.ReleaseMessage));
+        }
+        return stages;
     }
 }

@@ -38,10 +38,20 @@ public class CharacterStatus
     public ReadOnlyReactiveProperty<int> CurrentHp => _currentHp;
     public bool IsAlive => _currentHp.CurrentValue > 0;
 
-    // ダメージ量(正の値)を受け取り、0未満にならないようクランプしてHPへ反映する
+    // ダメージ量(正の値)を受け取り、HP下限値を下回らないようクランプしてHPへ反映する。
+    // 下限値はHPストッパー未設定・解除済みなら0、発動中ならStopHp
     public void ApplyDamage(int amount)
     {
-        _currentHp.Value = Math.Max(0, _currentHp.CurrentValue - amount);
+        // 既にHPが下限値より低い場合にダメージで回復してしまわないよう、現在HPも下限の候補に含める
+        var lowerBound = Math.Min(HpStopper?.GetHpFloor() ?? 0, _currentHp.CurrentValue);
+        _currentHp.Value = Math.Max(lowerBound, _currentHp.CurrentValue - amount);
+
+        // 反映後のHPが初めてStopHpに達した(=ストッパーが発動した)場合はHpStopper側へ通知する。
+        // HpStopperManagerがターン終了時にこれを拾い、解除メッセージと同じ仕組みで発動メッセージを表示する
+        if (HpStopper != null && _currentHp.CurrentValue <= HpStopper.StopHp)
+        {
+            HpStopper.TryActivate();
+        }
     }
 
     // HPを直接値で設定する(テストでの初期状態セットアップ用)。0〜MaxHpにクランプする
@@ -56,6 +66,14 @@ public class CharacterStatus
 
     // 未設定(空リスト)なら使用可能アビリティ無しとして扱う(敵は現状ここに何も入らない)
     public List<AbilityDataAsset> Abilities { get; set; } = new();
+
+    // 敵ギミック「HPストッパー」の現在アクティブな段のランタイム状態。未設定(null)ならストッパー無し。
+    // BattleMemberManagerがEnemyDataAssetの設定から生成して代入する(現状プレイヤー側には代入されない)
+    public HpStopper HpStopper { get; set; }
+
+    // HpStopperの後に控える、まだアクティブになっていない残りの段(段階式ストッパー用)。
+    // HpStopperManagerがHpStopperの解除確定のたびにここから1件取り出し、次のHpStopperへ差し替える
+    public Queue<HpStopper> HpStopperQueue { get; set; } = new();
 
     public float GetAttributeResistance(AttributeType type) =>
         AttributeResistance.FirstOrDefault(e => e.Type == type).Value;

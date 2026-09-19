@@ -312,6 +312,165 @@ public class BattleLoop_Test
         }
     }
 
+    // HPストッパーの解除条件を満たさない場合、確定(IsReleased)も通知要求も起きず、
+    // 通常通りモーション終了後すぐにEndTurnが呼ばれる(0件のためHpStopperReleaseNoticeStateを待たない)
+    [Test]
+    public async Task RunAsync_HpStopperの解除条件を満たさない場合は通知待ちをせず即座にターンが進む()
+    {
+        var (battleLoop, battleMenuManager, turnManager, hpStopperReleaseNoticeState, enemy, abilityMotionState, cleanup) =
+            CreateBattleLoopForHpStopperTurn(stopHp: 30, enemyHp: 100, releaseConditionResult: false);
+        try
+        {
+            var beforeAdvance = turnManager.UpcomingTurns.CurrentValue;
+
+            using var cts = new CancellationTokenSource();
+            var runTask = battleLoop.RunAsync(cts.Token);
+
+            battleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
+            abilityMotionState.NotifyHit();
+            abilityMotionState.NotifyMotionFinished();
+
+            Assert.IsFalse(enemy.HpStopper.IsReleased);
+            Assert.IsFalse(hpStopperReleaseNoticeState.IsPlaying.CurrentValue, "解除が発生していないため通知は要求されないはず");
+            Assert.AreNotSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue, "解除が無ければ通知待ちをせず即座にEndTurnが呼ばれるはず");
+
+            await CancelAndAwait(runTask, cts);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    // HPストッパー発動中は、ダメージがStopHpを下回らずクランプされることをBattleLoop経由の一連の流れで確認する
+    [Test]
+    public async Task RunAsync_HpStopper発動中はダメージがStopHpで止まる()
+    {
+        var (battleLoop, battleMenuManager, _, _, enemy, abilityMotionState, cleanup) =
+            CreateBattleLoopForHpStopperTurn(stopHp: 30, enemyHp: 100);
+        try
+        {
+            using var cts = new CancellationTokenSource();
+            var runTask = battleLoop.RunAsync(cts.Token);
+
+            battleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
+            abilityMotionState.NotifyHit(); // Power=1000相当の大ダメージだが、StopHpの30で止まるはず
+
+            Assert.AreEqual(30, enemy.CurrentHp.CurrentValue);
+
+            abilityMotionState.NotifyMotionFinished();
+            await CancelAndAwait(runTask, cts);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    // HPストッパー発動時、発動メッセージが解除メッセージと同じHpStopperReleaseNoticeStateのキューへ流れ、
+    // 通知の表示が終わるまでEndTurnが呼ばれずターン進行が止まることを検証する
+    [Test]
+    public async Task RunAsync_HpStopper発動時は発動メッセージが通知キューへ流れターン進行が止まる()
+    {
+        var (battleLoop, battleMenuManager, turnManager, hpStopperReleaseNoticeState, enemy, abilityMotionState, cleanup) =
+            CreateBattleLoopForHpStopperTurn(stopHp: 30, enemyHp: 100, releaseConditionResult: false);
+        try
+        {
+            var beforeAdvance = turnManager.UpcomingTurns.CurrentValue;
+
+            using var cts = new CancellationTokenSource();
+            var runTask = battleLoop.RunAsync(cts.Token);
+
+            battleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
+            abilityMotionState.NotifyHit(); // Power=1000相当の大ダメージでStopHp(30)まで一気に減り、発動するはず
+            abilityMotionState.NotifyMotionFinished();
+
+            Assert.IsTrue(enemy.HpStopper.HasActivated);
+            Assert.IsTrue(hpStopperReleaseNoticeState.IsPlaying.CurrentValue, "発動メッセージが解除メッセージと同じ通知キューへ流れ、表示待ちになっているはず");
+            Assert.AreSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue, "通知の表示が終わるまではEndTurnが呼ばれずターン進行が止まるはず");
+
+            hpStopperReleaseNoticeState.NotifyNoticeFinished();
+
+            Assert.AreNotSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue, "通知終了後はEndTurnが呼ばれてターン進行が再開するはず");
+
+            await CancelAndAwait(runTask, cts);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
+    // HPストッパー検証用: 確実に先手を取る速いプレイヤー1人と、大ダメージの単発アビリティ・
+    // HpStopper(StopHp指定・解除条件の結果を指定可能)を持つ敵1体を用意する
+    static (BattleLoop battleLoop, BattleMenuManager battleMenuManager, TurnManager turnManager, HpStopperReleaseNoticeState hpStopperReleaseNoticeState, CharacterStatus enemy, AbilityMotionState abilityMotionState, Action cleanup)
+        CreateBattleLoopForHpStopperTurn(int stopHp, int enemyHp, bool releaseConditionResult = true)
+    {
+        var created = new List<UnityEngine.Object>();
+
+        var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        playerAsset.Name = "Player";
+        playerAsset.Speed = 100f; // 敵より確実に速く、必ず先手になるようにする
+        playerAsset.HP = 100;
+        EnsureId(playerAsset);
+        created.Add(playerAsset);
+
+        var ability = ScriptableObject.CreateInstance<AbilityDataAsset>();
+        ability.Power = 1000f; // StopHpを大きく上回る大ダメージで、クランプの有無を明確に区別する
+        ability.AttackCount = 1;
+        ability.Target = AbilityTarget.Single;
+        created.Add(ability);
+        playerAsset.Abilities = new List<AbilityDataAsset> { ability };
+
+        var releaseCondition = ScriptableObject.CreateInstance<StubHpStopperReleaseCondition>();
+        releaseCondition.Result = releaseConditionResult;
+        created.Add(releaseCondition);
+
+        var enemyAsset = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemyAsset.Name = "Enemy";
+        enemyAsset.Speed = 10f;
+        enemyAsset.HP = enemyHp;
+        enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = stopHp, ReleaseCondition = releaseCondition, ActivationMessage = "HPストッパーが発動した！", ReleaseMessage = "HPストッパーが解除された！" } };
+        EnsureId(enemyAsset);
+        created.Add(enemyAsset);
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(playerAsset, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemyAsset, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+        var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
+        var specialParameterManager = new SpecialParameterManager();
+        var battleMenuManager = new BattleMenuManager();
+        var abilityMotionState = new AbilityMotionState();
+        var hpStopperReleaseNoticeState = new HpStopperReleaseNoticeState();
+        var battleLoop = new BattleLoop(
+            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
+            new HpStopperManager(battleMemberManager, abilityMotionState), hpStopperReleaseNoticeState, new TotalDamagePopupState());
+
+        var enemy = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        void Cleanup()
+        {
+            foreach (var obj in created)
+            {
+                UnityEngine.Object.DestroyImmediate(obj);
+            }
+        }
+
+        return (battleLoop, battleMenuManager, turnManager, hpStopperReleaseNoticeState, enemy, abilityMotionState, Cleanup);
+    }
+
+    // 戻り値を外部から制御できるテスト用の解除条件
+    class StubHpStopperReleaseCondition : HpStopperReleaseCondition
+    {
+        public bool Result;
+
+        public override bool ShouldRelease(CharacterStatus owner, HpStopperAttackInfo attack) => Result;
+    }
+
     // キャンセルトークンを発火させ、RunAsyncがOperationCanceledException(の派生)で中断することを確認してから返す
     static async Task CancelAndAwait(UniTask<BattleResult> runTask, CancellationTokenSource cts)
     {
@@ -386,7 +545,8 @@ public class BattleLoop_Test
         var battleMenuManager = new BattleMenuManager();
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState);
+            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
+            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         var player = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
         var enemies = battleMemberManager.Characters.Where(c => c.Team == CharacterTeam.Enemy).ToList();
@@ -448,7 +608,8 @@ public class BattleLoop_Test
         var battleMenuManager = new BattleMenuManager();
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState);
+            turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
+            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         var actor = battleMemberManager.Characters.First(c => c.Name == "Actor");
         var ally = battleMemberManager.Characters.First(c => c.Name == "Ally");
@@ -512,7 +673,8 @@ public class BattleLoop_Test
         var specialParameterManager = new SpecialParameterManager();
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState);
+            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
+            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         var players = new List<CharacterStatus>
         {
@@ -552,8 +714,10 @@ public class BattleLoop_Test
         var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
         var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
         var specialParameterManager = new SpecialParameterManager();
+        var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
-            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), new AbilityMotionState());
+            turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
+            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         void Cleanup()
         {

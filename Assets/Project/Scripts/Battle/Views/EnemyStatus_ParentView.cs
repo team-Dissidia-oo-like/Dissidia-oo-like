@@ -18,7 +18,7 @@ public class EnemyStatus_ParentView : MonoBehaviour
     FieldCharacter_ParentView _fieldCharacterParentView;
 
     [Inject]
-    public void Construct(EnemyStatus_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel, FieldCharacter_ParentView fieldCharacterParentView)
+    public void Construct(EnemyStatus_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel, FieldCharacter_ParentView fieldCharacterParentView, HpStopperReleaseNoticeState hpStopperReleaseNoticeState)
     {
         _fieldCharacterParentView = fieldCharacterParentView;
 
@@ -28,6 +28,20 @@ public class EnemyStatus_ParentView : MonoBehaviour
         }
 
         battleIntroViewModel.IsIntroFinished.Subscribe(OnIntroFinished).AddTo(this);
+
+        // いずれかの敵のHPストッパーが解除されたタイミングで、全敵ぶんStoperLineの表示を更新する
+        // (CommitPendingReleasesは通知要求より前に全キャラクターへ反映済みのため、解除された当人以外の
+        // 敵の表示更新もこの1回で正しく行える)
+        hpStopperReleaseNoticeState.OnNoticeRequested.Subscribe(_ => RefreshStopperLines()).AddTo(this);
+    }
+
+    void RefreshStopperLines()
+    {
+        foreach (var childView in _childViews)
+        {
+            if (childView == null) continue;
+            childView.RefreshStopperLine();
+        }
     }
 
     // 戦闘開始演出(FieldCharacter_ParentView)の完了通知を受けて、追従先を設定してから表示する
