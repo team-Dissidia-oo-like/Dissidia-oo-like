@@ -14,7 +14,9 @@ public class EnemyStatus_ChildView : MonoBehaviour
     [SerializeField] Sprite _idCIcon;
     [SerializeField] Slider _hpSlider; // HP割合を表示するスライダー(Interactable: OFF)
     [SerializeField] TMP_Text _hpText; // HP割合の数値表示(例: "80%")
+    [SerializeField] RectTransform _stopperLine; // HPストッパー(現在アクティブな段)の位置を示す区切り線(StoperLine)。_hpSlider直下に配置し、x方向のアンカーをStopHp/MaxHpの割合に合わせて動かす。未接続(null)なら何もしない
 
+    CharacterStatus _character;
     RectTransform _rectTransform;
     RectTransform _canvasRectTransform; // 自身が属するCanvasのRectTransform(ScreenPointToLocalPointInRectangle用)
     Transform _target; // 頭上表示の追従先(敵の3Dオブジェクトのtransform)。未設定の間は追従しない
@@ -30,6 +32,7 @@ public class EnemyStatus_ChildView : MonoBehaviour
 
     public void Setup(CharacterStatus character)
     {
+        _character = character;
         _nameText.text = character.Name;
         _idImage.sprite = ResolveIdIcon(character.PartyIndex);
 
@@ -37,6 +40,26 @@ public class EnemyStatus_ChildView : MonoBehaviour
         _hpSlider.maxValue = character.MaxHp;
 
         character.CurrentHp.Subscribe(hp => UpdateHp(hp, character.MaxHp)).AddTo(this);
+
+        RefreshStopperLine();
+    }
+
+    // HPストッパー(CharacterStatus.HpStopper、現在アクティブな段)の位置に_stopperLineを合わせる。
+    // ストッパーが無い(未設定・全段解除済み)場合は非表示にする。
+    // CurrentHpの変動だけでは検知できない(解除確定の瞬間にHPが変化するとは限らないため)ため、
+    // EnemyStatus_ParentViewがHpStopperReleaseNoticeState.OnNoticeRequested(=いずれかの敵の
+    // ストッパーが解除されたタイミング)のたびに全敵ぶん呼び出す
+    public void RefreshStopperLine()
+    {
+        if (_stopperLine == null) return;
+
+        var stopper = _character.HpStopper;
+        _stopperLine.gameObject.SetActive(stopper != null);
+        if (stopper == null) return;
+
+        var normalizedX = Mathf.Clamp01((float)stopper.StopHp / _character.MaxHp);
+        _stopperLine.anchorMin = new Vector2(normalizedX, _stopperLine.anchorMin.y);
+        _stopperLine.anchorMax = new Vector2(normalizedX, _stopperLine.anchorMax.y);
     }
 
     // 頭上表示の追従先を設定する。敵の3Dオブジェクト配置(FieldCharacter_ParentView)の完了後に呼ばれる
