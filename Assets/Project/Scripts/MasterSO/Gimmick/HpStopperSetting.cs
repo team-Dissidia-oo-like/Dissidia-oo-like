@@ -9,5 +9,6 @@ public class HpStopperSetting
 {
     public int StopHp = 1; // ストッパー発動中、HPがこの値を下回らなくなる下限値
     public HpStopperReleaseCondition ReleaseCondition; // 解除条件アセット。未設定ならストッパー無し
+    public string ActivationMessage; // HPが初めてStopHpに達した(=ストッパーが発動した)瞬間にプレイヤーへ表示するメッセージ
     public string ReleaseMessage; // 解除された瞬間にプレイヤーへ表示するメッセージ
 }

@@ -50,7 +50,7 @@ public class BattleMemberManager
         foreach (var setting in settings)
         {
             if (setting.ReleaseCondition == null) continue;
-            stages.Enqueue(new HpStopper(setting.StopHp, setting.ReleaseCondition, setting.ReleaseMessage));
+            stages.Enqueue(new HpStopper(setting.StopHp, setting.ReleaseCondition, setting.ActivationMessage, setting.ReleaseMessage));
         }
         return stages;
     }
