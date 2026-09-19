@@ -204,6 +204,93 @@ public class HpStopperManager_Test
         Assert.DoesNotThrow(() => manager.CommitPendingReleases());
     }
 
+    // 発動直後にCollectActivationMessagesを呼ぶと、該当のActivationMessageを返す
+    [Test]
+    public void CollectActivationMessages_発動直後は該当のActivationMessageを返す()
+    {
+        var battleMemberManager = CreateBattleMemberManager(hasStopper: true, out var target, out _, CreateStub(false), activationMessage: "発動した！");
+        var abilityMotionState = new AbilityMotionState();
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        target.HpStopper.TryActivate();
+
+        var messages = manager.CollectActivationMessages();
+
+        CollectionAssert.AreEqual(new[] { "発動した！" }, messages);
+    }
+
+    // 一度収集した後に再度CollectActivationMessagesを呼ぶと、既に通知済み(消費済み)のため空リストを返す(冪等性)
+    [Test]
+    public void CollectActivationMessages_再度呼ぶと空リストを返す()
+    {
+        var battleMemberManager = CreateBattleMemberManager(hasStopper: true, out var target, out _, CreateStub(false), activationMessage: "発動した！");
+        var abilityMotionState = new AbilityMotionState();
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        target.HpStopper.TryActivate();
+        manager.CollectActivationMessages();
+
+        var secondMessages = manager.CollectActivationMessages();
+
+        Assert.IsEmpty(secondMessages);
+    }
+
+    // 発動していない場合は空リストを返す
+    [Test]
+    public void CollectActivationMessages_発動していなければ空リストを返す()
+    {
+        var (manager, _, _, _) = CreateSingleEnemyContext(shouldRelease: false);
+
+        var messages = manager.CollectActivationMessages();
+
+        Assert.IsEmpty(messages);
+    }
+
+    // 複数体が同時に発動した場合、両方のActivationMessageを返す
+    [Test]
+    public void CollectActivationMessages_複数体同時発動で全員分のメッセージを返す()
+    {
+        var enemy1Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy1Asset.Name = "Enemy1";
+        enemy1Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = CreateStub(false), ActivationMessage = "1体目発動" } };
+        _created.Add(enemy1Asset);
+
+        var enemy2Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy2Asset.Name = "Enemy2";
+        enemy2Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = CreateStub(false), ActivationMessage = "2体目発動" } };
+        _created.Add(enemy2Asset);
+
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        _created.Add(player);
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy1Asset, 0), new EnemyDataPositionPair(enemy2Asset, 1) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var abilityMotionState = new AbilityMotionState();
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+
+        var enemy1 = battleMemberManager.Characters.First(c => c.Name == "Enemy1");
+        var enemy2 = battleMemberManager.Characters.First(c => c.Name == "Enemy2");
+        enemy1.HpStopper.TryActivate();
+        enemy2.HpStopper.TryActivate();
+
+        var messages = manager.CollectActivationMessages();
+
+        CollectionAssert.AreEquivalent(new[] { "1体目発動", "2体目発動" }, messages);
+    }
+
+    // HpStopperを持たないキャラクターが混在していても、CollectActivationMessagesは例外を投げない
+    [Test]
+    public void CollectActivationMessages_HpStopperを持たないキャラクターが混在しても例外を投げない()
+    {
+        var battleMemberManager = CreateBattleMemberManager(hasStopper: false, out _, out _);
+        var abilityMotionState = new AbilityMotionState();
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+
+        Assert.DoesNotThrow(() => manager.CollectActivationMessages());
+    }
+
     (HpStopperManager manager, AbilityMotionState abilityMotionState, CharacterStatus target, StubReleaseCondition condition)
         CreateSingleEnemyContext(bool shouldRelease, string releaseMessage = "msg")
     {
@@ -214,13 +301,13 @@ public class HpStopperManager_Test
         return (manager, abilityMotionState, target, condition);
     }
 
-    BattleMemberManager CreateBattleMemberManager(bool hasStopper, out CharacterStatus target, out CharacterStatus player, StubReleaseCondition condition = null, string releaseMessage = "msg")
+    BattleMemberManager CreateBattleMemberManager(bool hasStopper, out CharacterStatus target, out CharacterStatus player, StubReleaseCondition condition = null, string releaseMessage = "msg", string activationMessage = "発動")
     {
         var enemyAsset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemyAsset.Name = "Enemy";
         if (hasStopper)
         {
-            enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = condition, ReleaseMessage = releaseMessage } };
+            enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = condition, ReleaseMessage = releaseMessage, ActivationMessage = activationMessage } };
         }
         _created.Add(enemyAsset);
 
