@@ -367,6 +367,40 @@ public class BattleLoop_Test
         }
     }
 
+    // HPストッパー発動時、発動メッセージが解除メッセージと同じHpStopperReleaseNoticeStateのキューへ流れ、
+    // 通知の表示が終わるまでEndTurnが呼ばれずターン進行が止まることを検証する
+    [Test]
+    public async Task RunAsync_HpStopper発動時は発動メッセージが通知キューへ流れターン進行が止まる()
+    {
+        var (battleLoop, battleMenuManager, turnManager, hpStopperReleaseNoticeState, enemy, abilityMotionState, cleanup) =
+            CreateBattleLoopForHpStopperTurn(stopHp: 30, enemyHp: 100, releaseConditionResult: false);
+        try
+        {
+            var beforeAdvance = turnManager.UpcomingTurns.CurrentValue;
+
+            using var cts = new CancellationTokenSource();
+            var runTask = battleLoop.RunAsync(cts.Token);
+
+            battleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
+            abilityMotionState.NotifyHit(); // Power=1000相当の大ダメージでStopHp(30)まで一気に減り、発動するはず
+            abilityMotionState.NotifyMotionFinished();
+
+            Assert.IsTrue(enemy.HpStopper.HasActivated);
+            Assert.IsTrue(hpStopperReleaseNoticeState.IsPlaying.CurrentValue, "発動メッセージが解除メッセージと同じ通知キューへ流れ、表示待ちになっているはず");
+            Assert.AreSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue, "通知の表示が終わるまではEndTurnが呼ばれずターン進行が止まるはず");
+
+            hpStopperReleaseNoticeState.NotifyNoticeFinished();
+
+            Assert.AreNotSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue, "通知終了後はEndTurnが呼ばれてターン進行が再開するはず");
+
+            await CancelAndAwait(runTask, cts);
+        }
+        finally
+        {
+            cleanup();
+        }
+    }
+
     // HPストッパー検証用: 確実に先手を取る速いプレイヤー1人と、大ダメージの単発アビリティ・
     // HpStopper(StopHp指定・解除条件の結果を指定可能)を持つ敵1体を用意する
     static (BattleLoop battleLoop, BattleMenuManager battleMenuManager, TurnManager turnManager, HpStopperReleaseNoticeState hpStopperReleaseNoticeState, CharacterStatus enemy, AbilityMotionState abilityMotionState, Action cleanup)
@@ -396,7 +430,7 @@ public class BattleLoop_Test
         enemyAsset.Name = "Enemy";
         enemyAsset.Speed = 10f;
         enemyAsset.HP = enemyHp;
-        enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = stopHp, ReleaseCondition = releaseCondition, ReleaseMessage = "HPストッパーが解除された！" } };
+        enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = stopHp, ReleaseCondition = releaseCondition, ActivationMessage = "HPストッパーが発動した！", ReleaseMessage = "HPストッパーが解除された！" } };
         EnsureId(enemyAsset);
         created.Add(enemyAsset);
 
