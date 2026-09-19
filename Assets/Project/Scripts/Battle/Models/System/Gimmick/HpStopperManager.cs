@@ -38,6 +38,24 @@ public class HpStopperManager
         }
     }
 
+    // 各キャラクターのHpStopperについて、今回のターンで新たに発動(HPが初めてStopHpに達した)ものの
+    // ActivationMessageを集めて返す(該当が無ければ空リスト)。HpStopper.TryActivateはCharacterStatus.
+    // ApplyDamage(=NotifyHitのタイミング)で呼ばれるが、通知はCommitPendingReleasesと同じくBattleLoopが
+    // モーション完了後にまとめて行う(合計ダメージポップアップの消滅待ちと足並みを揃えるため)
+    public IReadOnlyList<string> CollectActivationMessages()
+    {
+        var messages = new List<string>();
+        foreach (var character in _characters)
+        {
+            var stopper = character.HpStopper;
+            if (stopper != null && stopper.ConsumePendingActivationNotice())
+            {
+                messages.Add(stopper.ActivationMessage);
+            }
+        }
+        return messages;
+    }
+
     // 各キャラクターの予約済み解除を確定させ、確定した敵のReleaseMessageを集めて返す(該当が無ければ空リスト)。
     // 通知演出の要求(HpStopperReleaseNoticeState.RequestNoticeの呼び出し)はこのクラスの責務に含まない。
     // 解除確定と通知表示の開始タイミングを分離し、表示を始める前に終了時合計ダメージポップアップの消滅を
