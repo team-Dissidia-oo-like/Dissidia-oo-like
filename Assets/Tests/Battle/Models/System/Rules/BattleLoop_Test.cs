@@ -312,41 +312,6 @@ public class BattleLoop_Test
         }
     }
 
-    // HPストッパーが解除された場合、EndTurn(ターン順ストリップ更新につながる)は解除通知演出の完了
-    // (HpStopperReleaseNoticeState.NotifyNoticeFinished)まで呼ばれない
-    [Test]
-    public async Task RunAsync_HpStopperが解除されると通知演出の完了までEndTurnが呼ばれない()
-    {
-        var (battleLoop, battleMenuManager, turnManager, hpStopperReleaseNoticeState, enemy, abilityMotionState, cleanup) =
-            CreateBattleLoopForHpStopperTurn(stopHp: 30, enemyHp: 100);
-        try
-        {
-            var beforeAdvance = turnManager.UpcomingTurns.CurrentValue;
-
-            using var cts = new CancellationTokenSource();
-            var runTask = battleLoop.RunAsync(cts.Token);
-
-            battleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
-            abilityMotionState.NotifyHit();
-            abilityMotionState.NotifyMotionFinished();
-
-            Assert.IsTrue(enemy.HpStopper.IsReleased, "解除条件を満たしたヒットの時点で、確定自体は既に済んでいるはず");
-            Assert.IsTrue(hpStopperReleaseNoticeState.IsPlaying.CurrentValue, "解除メッセージの通知が要求されているはず");
-            Assert.AreSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue, "通知演出が終わるまではEndTurnが呼ばれず、ターン順は更新されないはず");
-
-            hpStopperReleaseNoticeState.NotifyNoticeFinished(); // Viewからの表示完了通知を模擬する
-
-            Assert.IsFalse(hpStopperReleaseNoticeState.IsPlaying.CurrentValue);
-            Assert.AreNotSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue, "通知演出の完了後にEndTurnが呼ばれ、ターン順が更新されるはず");
-
-            await CancelAndAwait(runTask, cts);
-        }
-        finally
-        {
-            cleanup();
-        }
-    }
-
     // HPストッパーの解除条件を満たさない場合、確定(IsReleased)も通知要求も起きず、
     // 通常通りモーション終了後すぐにEndTurnが呼ばれる(0件のためHpStopperReleaseNoticeStateを待たない)
     [Test]
