@@ -85,13 +85,13 @@ public class HpStopperManager_Test
         var enemy1Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy1Asset.Name = "Enemy1";
         var condition1 = CreateStub(true);
-        enemy1Asset.HpStopper = new HpStopperSetting { StopHp = 1, ReleaseCondition = condition1, ReleaseMessage = "1" };
+        enemy1Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = condition1, ReleaseMessage = "1" } };
         _created.Add(enemy1Asset);
 
         var enemy2Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy2Asset.Name = "Enemy2";
         var condition2 = CreateStub(true);
-        enemy2Asset.HpStopper = new HpStopperSetting { StopHp = 1, ReleaseCondition = condition2, ReleaseMessage = "2" };
+        enemy2Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = condition2, ReleaseMessage = "2" } };
         _created.Add(enemy2Asset);
 
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
@@ -146,12 +146,12 @@ public class HpStopperManager_Test
     {
         var enemy1Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy1Asset.Name = "Enemy1";
-        enemy1Asset.HpStopper = new HpStopperSetting { StopHp = 1, ReleaseCondition = CreateStub(true), ReleaseMessage = "1体目解除" };
+        enemy1Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = CreateStub(true), ReleaseMessage = "1体目解除" } };
         _created.Add(enemy1Asset);
 
         var enemy2Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy2Asset.Name = "Enemy2";
-        enemy2Asset.HpStopper = new HpStopperSetting { StopHp = 1, ReleaseCondition = CreateStub(true), ReleaseMessage = "2体目解除" };
+        enemy2Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = CreateStub(true), ReleaseMessage = "2体目解除" } };
         _created.Add(enemy2Asset);
 
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
@@ -220,7 +220,7 @@ public class HpStopperManager_Test
         enemyAsset.Name = "Enemy";
         if (hasStopper)
         {
-            enemyAsset.HpStopper = new HpStopperSetting { StopHp = 1, ReleaseCondition = condition, ReleaseMessage = releaseMessage };
+            enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = condition, ReleaseMessage = releaseMessage } };
         }
         _created.Add(enemyAsset);
 

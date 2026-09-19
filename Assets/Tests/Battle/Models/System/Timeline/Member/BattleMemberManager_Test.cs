@@ -218,7 +218,7 @@ public class BattleMemberManager_Test
         Object.DestroyImmediate(enemy3);
     }
 
-    // EnemyDataAsset.HpStopper.ReleaseConditionが未設定(デフォルトのHpStopperSetting)の場合、
+    // EnemyDataAsset.HpStoppersが未設定(デフォルトの空リスト)の場合、
     // 敵のCharacterStatus.HpStopperはnullのまま(この敵にはHPストッパーが無いものとして扱われる)
     [Test]
     public void Characters_EnemyWithoutReleaseCondition_HpStopperIsNull()
@@ -228,7 +228,7 @@ public class BattleMemberManager_Test
 
         var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy.Name = "Enemy";
-        // enemy.HpStopperはデフォルト(ReleaseCondition未設定)のまま
+        // enemy.HpStoppersはデフォルト(空リスト)のまま
 
         var battleSetupData = new BattleSetupData();
         battleSetupData.Set(
@@ -244,7 +244,7 @@ public class BattleMemberManager_Test
         Object.DestroyImmediate(enemy);
     }
 
-    // EnemyDataAsset.HpStopper.ReleaseConditionが設定済みの場合、StopHp/ReleaseMessageがそのまま
+    // EnemyDataAsset.HpStoppersに要素が設定済みの場合、先頭の段のStopHp/ReleaseMessageがそのまま
     // 引き継がれたHpStopperインスタンスが敵のCharacterStatus.HpStopperへ設定される
     [Test]
     public void Characters_EnemyWithReleaseCondition_CarriesOverHpStopperSettings()
@@ -256,7 +256,7 @@ public class BattleMemberManager_Test
 
         var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy.Name = "Enemy";
-        enemy.HpStopper = new HpStopperSetting { StopHp = 42, ReleaseCondition = releaseCondition, ReleaseMessage = "解除された！" };
+        enemy.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 42, ReleaseCondition = releaseCondition, ReleaseMessage = "解除された！" } };
 
         var battleSetupData = new BattleSetupData();
         battleSetupData.Set(

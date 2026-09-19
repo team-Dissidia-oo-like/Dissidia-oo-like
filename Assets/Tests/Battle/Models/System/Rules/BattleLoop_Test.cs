@@ -431,7 +431,7 @@ public class BattleLoop_Test
         enemyAsset.Name = "Enemy";
         enemyAsset.Speed = 10f;
         enemyAsset.HP = enemyHp;
-        enemyAsset.HpStopper = new HpStopperSetting { StopHp = stopHp, ReleaseCondition = releaseCondition, ReleaseMessage = "HPストッパーが解除された！" };
+        enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = stopHp, ReleaseCondition = releaseCondition, ReleaseMessage = "HPストッパーが解除された！" } };
         EnsureId(enemyAsset);
         created.Add(enemyAsset);
 
