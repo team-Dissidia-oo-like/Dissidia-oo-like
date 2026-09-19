@@ -34,6 +34,10 @@ public class HpStopperManager
     // 通知演出の要求(HpStopperReleaseNoticeState.RequestNoticeの呼び出し)はこのクラスの責務に含まない。
     // 解除確定と通知表示の開始タイミングを分離し、表示を始める前に終了時合計ダメージポップアップの消滅を
     // 待てるようにするため。メッセージをどう使うかは呼び出し元のBattleLoopに委ねる
+    //
+    // 段階式ストッパー: 確定した段の次に控えている段があれば、HpStopperQueueから取り出して即座に
+    // HpStopperへ差し替える(=次の段がアクティブになる)。次の段の評価は次回以降のOnMotionRequestedから
+    // 始まるため、この確定と同じモーション内の後続ヒットに影響することは無い
     public IReadOnlyList<string> CommitPendingReleases()
     {
         var messages = new List<string>();
@@ -43,6 +47,7 @@ public class HpStopperManager
             if (stopper != null && stopper.CommitPendingRelease())
             {
                 messages.Add(stopper.ReleaseMessage);
+                character.HpStopper = character.HpStopperQueue.Count > 0 ? character.HpStopperQueue.Dequeue() : null;
             }
         }
         return messages;

@@ -60,9 +60,13 @@ public class CharacterStatus
     // 未設定(空リスト)なら使用可能アビリティ無しとして扱う(敵は現状ここに何も入らない)
     public List<AbilityDataAsset> Abilities { get; set; } = new();
 
-    // 敵ギミック「HPストッパー」のランタイム状態。未設定(null)ならストッパー無し。BattleMemberManagerが
-    // EnemyDataAssetの設定から生成して代入する(現状プレイヤー側には代入されない)
+    // 敵ギミック「HPストッパー」の現在アクティブな段のランタイム状態。未設定(null)ならストッパー無し。
+    // BattleMemberManagerがEnemyDataAssetの設定から生成して代入する(現状プレイヤー側には代入されない)
     public HpStopper HpStopper { get; set; }
+
+    // HpStopperの後に控える、まだアクティブになっていない残りの段(段階式ストッパー用)。
+    // HpStopperManagerがHpStopperの解除確定のたびにここから1件取り出し、次のHpStopperへ差し替える
+    public Queue<HpStopper> HpStopperQueue { get; set; } = new();
 
     public float GetAttributeResistance(AttributeType type) =>
         AttributeResistance.FirstOrDefault(e => e.Type == type).Value;
