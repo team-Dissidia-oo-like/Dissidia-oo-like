@@ -910,6 +910,9 @@ MonoBehaviour:
   _abilityNameObjectPrefab: {fileID: 1224830803404469058, guid: 19fef0330515cd7488661db7ab32efa1, type: 3}
   _abilityNameAnchoredPosition: {x: 0, y: 150}
   _abilityNameDisplaySeconds: 2.5
+  _stopperReleaseNoticePrefab: {fileID: 1224830803404469058, guid: 0e5b7fd32c601884f80d33ddd4df67e4, type: 3}
+  _stopperReleaseNoticeSeconds: 4.5
+  _stopperReleaseNoticeGapSeconds: 1
 --- !u!1 &610779853
 GameObject:
   m_ObjectHideFlags: 0
@@ -1152,6 +1155,7 @@ MonoBehaviour:
   _exitScale: 1.5
   _exitDuration: 1.2
   _canvasGroup: {fileID: 617762863}
+  _totalDamagePopupExitDelay: 1.5
 --- !u!114 &627485040
 MonoBehaviour:
   m_ObjectHideFlags: 0
