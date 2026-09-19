@@ -69,7 +69,8 @@ Skillやセッションを書く際に、Notion側の各ページ/DBに実際ど
 | プロパティ | 型 | 備考 |
 |---|---|---|
 | worktrees名 | title | worktreeの名前(git-worktree-parallel-sessionsスキルのロースターと一致) |
-| 使用チケット | relation (limit 1, dual) | チケット管理DBへの双方向relation。チケット管理DB側からは`使用Worktree`プロパティとして見える。空なら空き |
+| 使用チケットページ | relation (limit 1, dual) | チケット管理DBへの双方向relation。チケット管理DB側からは`使用Worktree`プロパティとして見える |
+| 使用中 | checkbox | 使用中かどうかのフラグ。空き判定はこの値を見る(2026-09-19確認時点で追加されていたが、当ファイルへの反映が漏れていた) |
 | 備考 | rich_text | 自由記述。例: `investigate-159-lifetimescope`行には常時使用中扱いである旨を記載済み |
 
 行は上記ロースターの名前ぶん(6行)を作成済み。新規worktreeを追加した際はこのDBにも行を追加する。
