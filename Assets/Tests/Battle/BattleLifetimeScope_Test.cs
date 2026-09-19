@@ -1,7 +1,5 @@
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
-using VContainer.Unity;
 
 // BattleLifetimeScope.FindParent()はRootLifeTimeScope.Instanceをそのまま返すだけの
 // オーバーライドである(ticket-171)。FindParent()はprotectedのためリフレクションで直接呼び出す。
@@ -20,7 +18,7 @@ public class BattleLifetimeScope_Test
     [SetUp]
     public void SetUp()
     {
-        SetInstance(null);
+        RootLifeTimeScopeTestUtility.SetInstance(null);
 
         // RootLifeTimeScope.Instanceに設定する「入れ物」として使うだけなので、
         // 非アクティブのままAwake()を一切発火させずに生成する
@@ -39,7 +37,7 @@ public class BattleLifetimeScope_Test
     {
         if (_battleGo != null) Object.DestroyImmediate(_battleGo);
         if (_rootGo != null) Object.DestroyImmediate(_rootGo);
-        SetInstance(null);
+        RootLifeTimeScopeTestUtility.SetInstance(null);
     }
 
     // RootLifeTimeScope.Instanceが未設定(null)の場合、FindParent()はnullを返す
@@ -47,29 +45,15 @@ public class BattleLifetimeScope_Test
     [Test]
     public void FindParent_Instance未設定ならnullを返す()
     {
-        Assert.IsNull(InvokeFindParent(_battleScope));
+        Assert.IsNull(RootLifeTimeScopeTestUtility.InvokeFindParent(_battleScope));
     }
 
     // RootLifeTimeScope.Instanceが設定済みの場合、FindParent()はその参照をそのまま返す
     [Test]
     public void FindParent_Instance設定済みならその参照を返す()
     {
-        SetInstance(_rootScope);
+        RootLifeTimeScopeTestUtility.SetInstance(_rootScope);
 
-        Assert.AreSame(_rootScope, InvokeFindParent(_battleScope));
-    }
-
-    static LifetimeScope InvokeFindParent(LifetimeScope scope)
-    {
-        var method = typeof(BattleLifetimeScope).GetMethod(
-            "FindParent", BindingFlags.Instance | BindingFlags.NonPublic);
-        return (LifetimeScope)method.Invoke(scope, null);
-    }
-
-    static void SetInstance(RootLifeTimeScope value)
-    {
-        var property = typeof(RootLifeTimeScope).GetProperty(
-            nameof(RootLifeTimeScope.Instance), BindingFlags.Static | BindingFlags.Public);
-        property.SetValue(null, value);
+        Assert.AreSame(_rootScope, RootLifeTimeScopeTestUtility.InvokeFindParent(_battleScope));
     }
 }

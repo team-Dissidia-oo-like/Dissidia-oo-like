@@ -1,7 +1,5 @@
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
-using VContainer.Unity;
 
 // EditLifetimeScope.FindParent()はRootLifeTimeScope.Instanceをそのまま返すだけの
 // オーバーライドである(ticket-171)。FindParent()はprotectedのためリフレクションで直接呼び出す。
@@ -19,7 +17,7 @@ public class EditLifetimeScope_Test
     [SetUp]
     public void SetUp()
     {
-        SetInstance(null);
+        RootLifeTimeScopeTestUtility.SetInstance(null);
 
         // RootLifeTimeScope.Instanceに設定する「入れ物」として使うだけなので、
         // 非アクティブのままAwake()を一切発火させずに生成する
@@ -38,7 +36,7 @@ public class EditLifetimeScope_Test
     {
         if (_editGo != null) Object.DestroyImmediate(_editGo);
         if (_rootGo != null) Object.DestroyImmediate(_rootGo);
-        SetInstance(null);
+        RootLifeTimeScopeTestUtility.SetInstance(null);
     }
 
     // RootLifeTimeScope.Instanceが未設定(null)の場合、FindParent()はnullを返す
@@ -46,29 +44,15 @@ public class EditLifetimeScope_Test
     [Test]
     public void FindParent_Instance未設定ならnullを返す()
     {
-        Assert.IsNull(InvokeFindParent(_editScope));
+        Assert.IsNull(RootLifeTimeScopeTestUtility.InvokeFindParent(_editScope));
     }
 
     // RootLifeTimeScope.Instanceが設定済みの場合、FindParent()はその参照をそのまま返す
     [Test]
     public void FindParent_Instance設定済みならその参照を返す()
     {
-        SetInstance(_rootScope);
+        RootLifeTimeScopeTestUtility.SetInstance(_rootScope);
 
-        Assert.AreSame(_rootScope, InvokeFindParent(_editScope));
-    }
-
-    static LifetimeScope InvokeFindParent(LifetimeScope scope)
-    {
-        var method = typeof(EditLifetimeScope).GetMethod(
-            "FindParent", BindingFlags.Instance | BindingFlags.NonPublic);
-        return (LifetimeScope)method.Invoke(scope, null);
-    }
-
-    static void SetInstance(RootLifeTimeScope value)
-    {
-        var property = typeof(RootLifeTimeScope).GetProperty(
-            nameof(RootLifeTimeScope.Instance), BindingFlags.Static | BindingFlags.Public);
-        property.SetValue(null, value);
+        Assert.AreSame(_rootScope, RootLifeTimeScopeTestUtility.InvokeFindParent(_editScope));
     }
 }

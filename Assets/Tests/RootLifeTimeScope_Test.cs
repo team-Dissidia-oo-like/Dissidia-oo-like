@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -25,7 +24,7 @@ public class RootLifeTimeScope_Test
     {
         _created = new List<GameObject>();
         // staticなInstanceは前のテストの実行順に依存させないよう、必ずnullから開始する
-        SetInstance(null);
+        RootLifeTimeScopeTestUtility.SetInstance(null);
     }
 
     [TearDown]
@@ -40,7 +39,7 @@ public class RootLifeTimeScope_Test
         }
         _created.Clear();
         // 他のテストへ影響しないよう、staticなInstanceを必ずnullに戻す
-        SetInstance(null);
+        RootLifeTimeScopeTestUtility.SetInstance(null);
     }
 
     // 唯一のインスタンスがAwakeすると、staticなInstanceに自身がセットされる
@@ -82,10 +81,4 @@ public class RootLifeTimeScope_Test
         return go.AddComponent<RootLifeTimeScope>();
     }
 
-    static void SetInstance(RootLifeTimeScope value)
-    {
-        var property = typeof(RootLifeTimeScope).GetProperty(
-            nameof(RootLifeTimeScope.Instance), BindingFlags.Static | BindingFlags.Public);
-        property.SetValue(null, value);
-    }
 }
