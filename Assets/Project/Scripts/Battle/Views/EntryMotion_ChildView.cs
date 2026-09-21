@@ -33,6 +33,7 @@ public class EntryMotion_ChildView : MonoBehaviour
     {
         _jumpInFinishedTcs = new UniTaskCompletionSource();
         _jumpInTargetPosition = targetWorldPosition;
+        Debug.Log(_jumpInTargetPosition);
         _isApplyingJumpInRootMotion = true;
         return PlayAsync(JumpInStateHash, _jumpInFinishedTcs);
     }
@@ -85,7 +86,7 @@ public class EntryMotion_ChildView : MonoBehaviour
             if (stateInfo.IsName("JumpIn") && stateInfo.normalizedTime < 1f)
             {
                 _animator.MatchTarget(_jumpInTargetPosition, transform.rotation, AvatarTarget.Root,
-                    JumpInMatchWeightMask, 0f, 1f);
+                    JumpInMatchWeightMask, startNormalizedTime:0f,  targetNormalizedTime:0.9f);
             }
         }
 

@@ -1143,17 +1143,17 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ScriptsAssembly::FieldCharacter_ParentView
   _nodeRoot: {fileID: 639525773}
-  _allyNodePrefab: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
+  _allyNodePrefab: {fileID: 4024686872482707953, guid: e0d84507956b1cc478e6383c7c716266, type: 3}
   _enemyNodePrefab: {fileID: 5167344529900802411, guid: 6833d31379893ae469a63a45093f9479, type: 3}
   _allySlotPositions:
   - {x: -5, y: 0, z: 0}
   - {x: 0, y: 0, z: 0}
   - {x: 5, y: 0, z: 0}
   _enemySlotPositions:
-  - {x: -7, y: 0, z: 10}
+  - {x: -7, y: 0, z: 100}
   - {x: 0, y: 0, z: 10}
   - {x: 7, y: 0, z: 10}
-  _allyEntryOffset: {x: 0, y: 0, z: 15}
+  _allyEntryOffset: {x: 0, y: 0, z: 30}
   _battleStartDelaySeconds: 1.5
   _abilityNameUiRoot: {fileID: 2125394845}
   _abilityNameObjectPrefab: {fileID: 1224830803404469058, guid: 19fef0330515cd7488661db7ab32efa1, type: 3}
