@@ -30,10 +30,11 @@ RectTransform:
   m_LocalScale: {x: 0.6, y: 0.6, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 1001000000000000011}
   - {fileID: 599573294135786788}
   - {fileID: 1001000000000000021}
   - {fileID: 1001000000000000031}
+  - {fileID: 1001000000000000011}
+  - {fileID: 1001000000000000061}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -68,6 +69,8 @@ MonoBehaviour:
   _idCIcon: {fileID: 21300000, guid: 87d5b23feb8b8eb4c933031c9110446e, type: 3}
   _hpSlider: {fileID: 1001000000000000032}
   _hpText: {fileID: 1001000000000000063}
+  _stopperLinePrefab: {fileID: 3559678037866287629, guid: 7cab6cb781fb64543beda3f20f089799, type: 3}
+  _stopperLineParent: {fileID: 1001000000000000041}
 --- !u!1 &1001000000000000010
 GameObject:
   m_ObjectHideFlags: 0
@@ -102,7 +105,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 20}
+  m_AnchoredPosition: {x: 0, y: 15}
   m_SizeDelta: {x: 180, y: 24}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1001000000000000012
@@ -310,7 +313,6 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1001000000000000041}
-  - {fileID: 1001000000000000061}
   m_Father: {fileID: 1001000000000000002}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -564,11 +566,11 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 1001000000000000031}
+  m_Father: {fileID: 1001000000000000002}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 80, y: 0}
   m_SizeDelta: {x: 120, y: 30}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1001000000000000062
@@ -608,8 +610,8 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
-  m_fontColor: {r: 1, g: 1, b: 1, a: 1}
+    rgba: 3170893823
+  m_fontColor: {r: 1, g: 1, b: 1, a: 0.7372549}
   m_enableVertexGradient: 0
   m_colorMode: 3
   m_fontColorGradient:

@@ -24,7 +24,10 @@ public class BattleLoop
         SpecialParameterManager specialParameterManager,
         TurnOrderCalculator turnOrderCalculator,
         BattleIntroState battleIntroState,
-        AbilityMotionState abilityMotionState)
+        AbilityMotionState abilityMotionState,
+        HpStopperManager hpStopperManager,
+        HpStopperReleaseNoticeState hpStopperReleaseNoticeState,
+        TotalDamagePopupState totalDamagePopupState)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -34,6 +37,9 @@ public class BattleLoop
         _turnOrderCalculator = turnOrderCalculator;
         _battleIntroState = battleIntroState;
         _abilityMotionState = abilityMotionState;
+        _hpStopperManager = hpStopperManager;
+        _hpStopperReleaseNoticeState = hpStopperReleaseNoticeState;
+        _totalDamagePopupState = totalDamagePopupState;
     }
 
     readonly TurnManager _turnManager;
@@ -44,6 +50,9 @@ public class BattleLoop
     readonly TurnOrderCalculator _turnOrderCalculator;
     readonly BattleIntroState _battleIntroState;
     readonly AbilityMotionState _abilityMotionState;
+    readonly HpStopperManager _hpStopperManager;
+    readonly HpStopperReleaseNoticeState _hpStopperReleaseNoticeState;
+    readonly TotalDamagePopupState _totalDamagePopupState;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
     {
@@ -66,6 +75,26 @@ public class BattleLoop
             else
             {
                 await ExecuteEnemyTurnAsync(actor, cancellation);
+            }
+
+            // HPストッパーの発動(HPが初めてStopHpに達した)・解除をここで確定させる。いずれかが発生した
+            // 場合は、終了時合計ダメージポップアップが消えるのを待ってから通知メッセージを表示し、
+            // 表示が終わるまでターン進行を止める(EndTurnより前で止めることで、ターンアイコンの
+            // 左シフトが演出の後になる)。発動と解除は同じ段について同一ターン中に両方起きることは無いため
+            // (発動していない段の解除条件はそもそも評価されない)、単純に連結してよい
+            var activationMessages = _hpStopperManager.CollectActivationMessages();
+            var releaseMessages = _hpStopperManager.CommitPendingReleases();
+            var stopperMessages = activationMessages.Concat(releaseMessages).ToList();
+            if (stopperMessages.Count > 0)
+            {
+                await WaitForTotalDamagePopupGoneAsync(cancellation);
+
+                foreach (var message in stopperMessages)
+                {
+                    _hpStopperReleaseNoticeState.RequestNotice(message);
+                }
+
+                await WaitForStopperReleaseNoticeAsync(cancellation);
             }
 
             _turnManager.EndTurn(actor);
@@ -178,6 +207,56 @@ public class BattleLoop
         subscription = _battleMenuManager.IsAbilityMenuHidden.Subscribe(isHidden =>
         {
             if (!isHidden) return;
+            subscription?.Dispose();
+            tcs.TrySetResult();
+        });
+
+        cancellation.Register(() =>
+        {
+            subscription?.Dispose();
+            tcs.TrySetCanceled(cancellation);
+        });
+
+        return tcs.Task;
+    }
+
+    // TotalDamagePopupState.IsVisibleがfalseになるまで待つ(終了時合計ダメージポップアップが表示中でなければ
+    // 待たずに即座に返る)。HPストッパーの解除通知が合計ダメージポップアップと重なって表示されるのを防ぐ
+    UniTask WaitForTotalDamagePopupGoneAsync(CancellationToken cancellation)
+    {
+        if (!_totalDamagePopupState.IsVisible.CurrentValue)
+        {
+            return UniTask.CompletedTask;
+        }
+
+        var tcs = new UniTaskCompletionSource();
+
+        IDisposable subscription = null;
+        subscription = _totalDamagePopupState.IsVisible.Subscribe(isVisible =>
+        {
+            if (isVisible) return;
+            subscription?.Dispose();
+            tcs.TrySetResult();
+        });
+
+        cancellation.Register(() =>
+        {
+            subscription?.Dispose();
+            tcs.TrySetCanceled(cancellation);
+        });
+
+        return tcs.Task;
+    }
+
+    // HpStopperReleaseNoticeState.IsPlayingがfalseになるまで待つ(HPストッパーの解除通知演出の完了待ち)
+    UniTask WaitForStopperReleaseNoticeAsync(CancellationToken cancellation)
+    {
+        var tcs = new UniTaskCompletionSource();
+
+        IDisposable subscription = null;
+        subscription = _hpStopperReleaseNoticeState.IsPlaying.Subscribe(isPlaying =>
+        {
+            if (isPlaying) return;
             subscription?.Dispose();
             tcs.TrySetResult();
         });

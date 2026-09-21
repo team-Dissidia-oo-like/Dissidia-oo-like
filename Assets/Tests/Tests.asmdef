@@ -5,6 +5,7 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "ScriptsAssembly",
+        "VContainer",
         "Unity.InputSystem.TestFramework",
         "Unity.InputSystem",
         "R3.Unity",

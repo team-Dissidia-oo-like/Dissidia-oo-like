@@ -217,4 +217,85 @@ public class BattleMemberManager_Test
         Object.DestroyImmediate(enemy2);
         Object.DestroyImmediate(enemy3);
     }
+
+    // EnemyDataAsset.HpStoppersが未設定(デフォルトの空リスト)の場合、
+    // 敵のCharacterStatus.HpStopperはnullのまま(この敵にはHPストッパーが無いものとして扱われる)
+    [Test]
+    public void Characters_EnemyWithoutReleaseCondition_HpStopperIsNull()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        // enemy.HpStoppersはデフォルト(空リスト)のまま
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        Assert.IsNull(enemyStatus.HpStopper);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
+
+    // EnemyDataAsset.HpStoppersに要素が設定済みの場合、先頭の段のStopHp/ReleaseMessageがそのまま
+    // 引き継がれたHpStopperインスタンスが敵のCharacterStatus.HpStopperへ設定される
+    [Test]
+    public void Characters_EnemyWithReleaseCondition_CarriesOverHpStopperSettings()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var releaseCondition = ScriptableObject.CreateInstance<AttackAttributeReleaseCondition>();
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        enemy.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 42, ReleaseCondition = releaseCondition, ReleaseMessage = "解除された！" } };
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        Assert.IsNotNull(enemyStatus.HpStopper);
+        Assert.AreEqual(42, enemyStatus.HpStopper.StopHp);
+        Assert.AreEqual("解除された！", enemyStatus.HpStopper.ReleaseMessage);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+        Object.DestroyImmediate(releaseCondition);
+    }
+
+    // プレイヤー側のCharacterStatusはEnemyDataAssetのようなHpStopper設定元を持たないため、常にHpStopperはnullのまま
+    [Test]
+    public void Characters_Player_HpStopperIsAlwaysNull()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var playerStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
+
+        Assert.IsNull(playerStatus.HpStopper);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
 }

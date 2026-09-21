@@ -1159,6 +1159,9 @@ MonoBehaviour:
   _abilityNameObjectPrefab: {fileID: 1224830803404469058, guid: 19fef0330515cd7488661db7ab32efa1, type: 3}
   _abilityNameAnchoredPosition: {x: 0, y: 150}
   _abilityNameDisplaySeconds: 2.5
+  _stopperReleaseNoticePrefab: {fileID: 1224830803404469058, guid: 0e5b7fd32c601884f80d33ddd4df67e4, type: 3}
+  _stopperReleaseNoticeSeconds: 4.5
+  _stopperReleaseNoticeGapSeconds: 1
 --- !u!1001 &599547426
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4076,6 +4079,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d379a8a166613ff41b7fd93dbfe7de93, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ScriptsAssembly::BattlePause_ParentView
+  _canvasGroup: {fileID: 338719053}
   _dimOverlay: {fileID: 1598823940}
   _dimAlpha: 0.7
   _fadeDuration: 0.3

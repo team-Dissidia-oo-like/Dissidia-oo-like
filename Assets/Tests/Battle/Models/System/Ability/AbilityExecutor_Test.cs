@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using R3;
 using UnityEngine;
 
 public class AbilityExecutor_Test
@@ -339,6 +340,31 @@ public class AbilityExecutor_Test
 
         Assert.AreEqual(0, enemies[0].CurrentHp.CurrentValue);
         Assert.AreEqual(0, enemies[1].CurrentHp.CurrentValue);
+
+        DestroyAll(created);
+    }
+
+    // AbilityDataAsset.Attribute/AttackTypeは、AbilityMotionRequestへそのまま引き継がれる
+    // (HpStopperManagerが解除条件判定に使うため、ヒットごとの威力等とは別に必須の情報)
+    [Test]
+    public void Execute_AbilityのAttributeとAttackTypeがAbilityMotionRequestへそのまま渡される()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.Single, created);
+        ability.Attribute = AttributeType.Thunder;
+        ability.AttackType = AttackType.Ranged;
+
+        var abilityMotionState = new AbilityMotionState();
+        AbilityMotionRequest? received = null;
+        using var subscription = abilityMotionState.OnMotionRequested.Subscribe(r => received = r);
+
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+
+        Assert.IsTrue(received.HasValue);
+        Assert.AreEqual(AttributeType.Thunder, received.Value.Attribute);
+        Assert.AreEqual(AttackType.Ranged, received.Value.AttackType);
 
         DestroyAll(created);
     }

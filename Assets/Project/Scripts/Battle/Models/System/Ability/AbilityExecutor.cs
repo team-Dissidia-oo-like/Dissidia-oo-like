@@ -59,7 +59,7 @@ public static class AbilityExecutor
             ability.ApplyAdditionalEffect(user.Id, target.Id, statusEffectManager, turnOrderCalculator, characters);
         }
 
-        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, ability.MotionStateName, hits));
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, ability.MotionStateName, hits, ability.Attribute, ability.AttackType));
     }
 
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))

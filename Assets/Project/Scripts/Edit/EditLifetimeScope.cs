@@ -3,6 +3,12 @@ using VContainer.Unity;
 
 public class EditLifetimeScope : LifetimeScope
 {
+    // RootLifeTimeScope.Instanceを直接返すことで、Inspector上のparentReference(TypeName)による
+    // シーン内型検索(FindAnyObjectByType)を経由せず親を解決する(ticket-171)。
+    // RootLifeTimeScope生成直後などInstanceがまだ無い場合はnullを返し、既存のparentReferenceによる
+    // 型検索へフォールバックする。
+    protected override LifetimeScope FindParent() => RootLifeTimeScope.Instance;
+
     protected override void Configure(IContainerBuilder builder)
     {
         // --- Model ---
