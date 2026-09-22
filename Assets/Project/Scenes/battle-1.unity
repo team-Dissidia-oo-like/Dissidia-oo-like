@@ -552,7 +552,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 302319198}
-  - component: {fileID: 302319199}
   m_Layer: 0
   m_Name: BattleIntroCameraRig
   m_TagString: Untagged
@@ -575,22 +574,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 24.825, y: 36.884, z: 1.226}
---- !u!114 &302319199
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 302319197}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: adbeaa7ab97684841bf8e2c3d5559191, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: ScriptsAssembly::BattleIntroCamera_View
-  _brain: {fileID: 1923788073}
-  _defaultCamera: {fileID: 412081267}
-  _zoomCamera: {fileID: 1256535688}
-  _pullBackCamera: {fileID: 1347486273}
 --- !u!4 &337681854 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 322327217415718954, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
@@ -1143,7 +1126,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: ScriptsAssembly::FieldCharacter_ParentView
   _nodeRoot: {fileID: 639525773}
-  _allyNodePrefab: {fileID: 4024686872482707953, guid: e0d84507956b1cc478e6383c7c716266, type: 3}
+  _allyNodePrefab: {fileID: 2257597477299935221, guid: e0d84507956b1cc478e6383c7c716266, type: 3}
   _enemyNodePrefab: {fileID: 5167344529900802411, guid: 6833d31379893ae469a63a45093f9479, type: 3}
   _allySlotPositions:
   - {x: -5, y: 0, z: 0}
@@ -1154,7 +1137,7 @@ MonoBehaviour:
   - {x: 0, y: 0, z: 10}
   - {x: 7, y: 0, z: 10}
   _allyEntryOffset: {x: 0, y: 0, z: 30}
-  _battleStartDelaySeconds: 1.5
+  _introDirector: {fileID: 1700000012}
   _abilityNameUiRoot: {fileID: 2125394845}
   _abilityNameObjectPrefab: {fileID: 1224830803404469058, guid: 19fef0330515cd7488661db7ab32efa1, type: 3}
   _abilityNameAnchoredPosition: {x: 0, y: 150}
@@ -4237,6 +4220,129 @@ CanvasGroup:
   m_Interactable: 0
   m_BlocksRaycasts: 0
   m_IgnoreParentGroups: 0
+--- !u!1 &1700000010
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1700000011}
+  - component: {fileID: 1700000012}
+  - component: {fileID: 1700000013}
+  m_Layer: 0
+  m_Name: BattleIntroDirector
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1700000011
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000010}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!320 &1700000012
+PlayableDirector:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000010}
+  m_Enabled: 1
+  m_PlayableAsset: {fileID: 11400000, guid: 7bd655d1a65040546829c6c4716e60de, type: 2}
+  m_InitialState: 0
+  m_WrapMode: 0
+  m_DirectorUpdateMode: 1
+  m_SceneBindings: []
+  m_ExposedReferences:
+    m_References: []
+--- !u!114 &1700000013
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1700000010}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e52de21a22b6dd44c9cc19f810c65059, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Unity.Timeline::UnityEngine.Timeline.SignalReceiver
+  m_Events:
+    m_Signals:
+    - {fileID: 11400000, guid: 5819af2c2cbcdbcb663ef76a2dcca5d5, type: 2}
+    - {fileID: 11400000, guid: c52a29216bb0f2847301717eda559a4c, type: 2}
+    - {fileID: 11400000, guid: 300e44a1ccb7887e02c07b9047aa9ceb, type: 2}
+    - {fileID: 11400000, guid: e84b6cc06007222fabdd2bcc1fe05b10, type: 2}
+    m_Events:
+    - m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 597574993}
+          m_TargetAssemblyTypeName: FieldCharacter_ParentView, ScriptsAssembly
+          m_MethodName: OnAllyEntrySignal
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+    - m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 597574993}
+          m_TargetAssemblyTypeName: FieldCharacter_ParentView, ScriptsAssembly
+          m_MethodName: OnEnemySpawnSignal
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+    - m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 597574993}
+          m_TargetAssemblyTypeName: FieldCharacter_ParentView, ScriptsAssembly
+          m_MethodName: OnEnemyRoarSignal
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
+    - m_PersistentCalls:
+        m_Calls:
+        - m_Target: {fileID: 597574993}
+          m_TargetAssemblyTypeName: FieldCharacter_ParentView, ScriptsAssembly
+          m_MethodName: OnIntroFinishedSignal
+          m_Mode: 1
+          m_Arguments:
+            m_ObjectArgument: {fileID: 0}
+            m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+            m_IntArgument: 0
+            m_FloatArgument: 0
+            m_StringArgument: 
+            m_BoolArgument: 0
+          m_CallState: 2
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -4262,3 +4368,4 @@ SceneRoots:
   - {fileID: 627485038}
   - {fileID: 907553851}
   - {fileID: 1405628184}
+  - {fileID: 1700000011}
