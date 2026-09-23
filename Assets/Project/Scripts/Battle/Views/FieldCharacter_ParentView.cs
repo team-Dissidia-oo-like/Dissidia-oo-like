@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using R3;
 using UnityEngine;
 using UnityEngine.Playables;
@@ -23,6 +24,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] List<Vector3> _enemySlotPositions; // index 0 = 敵PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
 
     [SerializeField] Vector3 _allyEntryOffset; // 味方の入場開始位置(スロット位置からこのオフセット分ずらした、カメラに映らない座標)
+    [SerializeField] float _allyEntryDuration = 1f; // 味方が入場開始位置からスロット位置まで移動しきるのにかける秒数
 
     [SerializeField] PlayableDirector _introDirector; // 戦闘開始演出のTimeline(シーン上のBattleIntroDirector)
 
@@ -85,16 +87,24 @@ public class FieldCharacter_ParentView : MonoBehaviour
         hpStopperReleaseNoticeState.OnNoticeRequested.Subscribe(message => ShowStopperReleaseNoticeAsync(message).Forget()).AddTo(this);
     }
 
-    // Timeline上のAllyEntryシグナルから呼ばれる。味方全員の入場モーションを一斉に再生する。
-    // 再生完了は待たず、次のフェーズへ進むタイミングはTimeline上のシグナル位置が決める
+    // Timeline上のAllyEntryシグナルから呼ばれる。味方全員の入場モーションを再生しつつ、
+    // 入場開始位置からスロット位置へDOTweenで移動させる。
+    // 移動対象はキャラクターのルートTransformで、EntryMotion_ChildViewが乗っている子のModelオブジェクトではない
+    // (子を動かすとTryGetTransformやダメージポップアップが参照するルートの座標とずれてしまうため)。
+    // 完了は待たず、次のフェーズへ進むタイミングはTimeline上のシグナル位置が決める
     public void OnAllyEntrySignal()
     {
         for (int i = 0; i < _allyTransforms.Count; i++)
         {
-            var entryMotion = _allyTransforms[i].GetComponentInChildren<EntryMotion_ChildView>();
-            if (entryMotion == null) continue;
+            var allyTransform = _allyTransforms[i];
 
-            entryMotion.PlayJumpIn(_nodeRoot.TransformPoint(_allySlotPositions[i]));
+            var entryMotion = allyTransform.GetComponentInChildren<EntryMotion_ChildView>();
+            if (entryMotion != null)
+            {
+                entryMotion.PlayJumpIn();
+            }
+
+            allyTransform.DOLocalMove(_allySlotPositions[i], _allyEntryDuration);
         }
     }
 
