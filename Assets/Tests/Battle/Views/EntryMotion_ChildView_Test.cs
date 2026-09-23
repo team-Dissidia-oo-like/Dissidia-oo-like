@@ -1,3 +1,4 @@
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor.Animations;
 using UnityEngine;
@@ -11,6 +12,8 @@ using UnityEngine;
 // GetCurrentAnimatorStateInfo(0)で確認する。
 // AnimatorControllerはアセットファイルを作らずnew AnimatorController()でインメモリ生成する
 // (Tests.asmdefはincludePlatforms:EditorのためUnityEditor名前空間を参照できる)。
+// なお、EditModeテストではAwakeが呼ばれないため、Awakeでキャッシュされる_animatorは
+// CreateView内でリフレクションにより明示的に注入している(FieldCharacter_ParentView_Testと同じ方針)。
 public class EntryMotion_ChildView_Test
 {
     const string IdleStateName = "Idle"; // 既定ステート。JumpIn/Roarへ遷移していないことの確認に使う
@@ -139,7 +142,7 @@ public class EntryMotion_ChildView_Test
     void CreateView(params string[] stateNames)
     {
         _gameObject = new GameObject(nameof(EntryMotion_ChildView));
-        _animator = _gameObject.AddComponent<Animator>(); // AwakeでGetComponent<Animator>()するため、EntryMotion_ChildViewより先に追加する
+        _animator = _gameObject.AddComponent<Animator>();
 
         if (stateNames != null)
         {
@@ -148,6 +151,19 @@ public class EntryMotion_ChildView_Test
         }
 
         _view = _gameObject.AddComponent<EntryMotion_ChildView>();
+
+        // EditModeテストではAddComponentしてもAwakeが呼ばれず、EntryMotion_ChildViewがAwakeで
+        // キャッシュするAnimator参照(_animator)がnullのままになる。
+        // PlayJumpIn/PlayRoarの検証対象はキャッシュの取得方法ではなく再生するステートの選択のため、
+        // Awakeと同じ結果(同一GameObjectのAnimator)をリフレクションで注入して前提を揃える
+        SetPrivateField(_view, "_animator", _animator);
+    }
+
+    static void SetPrivateField(object target, string fieldName, object value)
+    {
+        var field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(field, $"private field '{fieldName}' が見つかりません({target.GetType().Name})");
+        field.SetValue(target, value);
     }
 
     // 指定したステートを持つAnimatorControllerをインメモリ生成する(アセットファイルとしては保存しない)。
