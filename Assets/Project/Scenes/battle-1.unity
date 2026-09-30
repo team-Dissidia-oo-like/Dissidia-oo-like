@@ -1237,7 +1237,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: ScriptsAssembly::FieldCharacter_ParentView
   _nodeRoot: {fileID: 639525773}
   _allyNodePrefab: {fileID: 2257597477299935221, guid: e0d84507956b1cc478e6383c7c716266, type: 3}
-  _enemyNodePrefab: {fileID: 5167344529900802411, guid: 6833d31379893ae469a63a45093f9479, type: 3}
+  _enemyNodePrefab: {fileID: 4393703352188803503, guid: 5ed0de16538807540800fc360084f3ae, type: 3}
   _allySlotPositions:
   - {x: -5, y: 0, z: 0}
   - {x: 0, y: 0, z: 0}
