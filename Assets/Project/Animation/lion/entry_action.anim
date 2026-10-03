@@ -17,7 +17,7 @@ AnimationClip:
       m_Curve:
       - serializedVersion: 3
         time: 0
-        value: {x: -0.0000000042160835, y: 0.7071067, z: 0.0000000042160826, w: 0.7071068}
+        value: {x: -0.0000000059624408, y: 0.000000021855694, z: 2.4133557e-16, w: 1}
         inSlope: {x: 0, y: 0, z: 0, w: 0}
         outSlope: {x: 0, y: 0, z: 0, w: 0}
         tangentMode: 0
@@ -26,7 +26,7 @@ AnimationClip:
         outWeight: {x: 0.33333334, y: 0.33333334, z: 0.33333334, w: 0.33333334}
       - serializedVersion: 3
         time: 4.566667
-        value: {x: -0.0000000042160835, y: 0.7071067, z: 0.0000000042160826, w: 0.7071068}
+        value: {x: -0.0000000059624408, y: 0.000000021855694, z: 2.4133557e-16, w: 1}
         inSlope: {x: 0, y: 0, z: 0, w: 0}
         outSlope: {x: 0, y: 0, z: 0, w: 0}
         tangentMode: 0
