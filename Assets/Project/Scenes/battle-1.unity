@@ -383,6 +383,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: PlayerCube (2)
       objectReference: {fileID: 0}
+    - target: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -537,6 +541,10 @@ PrefabInstance:
     - target: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
       propertyPath: m_Name
       value: PlayerCube (4)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -880,13 +888,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 412081266}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.040493425, y: -0.30149937, z: 0.0011193575, w: -0.9526054}
-  m_LocalPosition: {x: -7, y: 1.8, z: -11.5}
+  m_LocalRotation: {x: 0.14371626, y: 0.42179653, z: -0.044421155, w: 0.89412534}
+  m_LocalPosition: {x: -19.63, y: 4.54, z: -6.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 4.463, y: 35.175, z: 1.281}
+  m_LocalEulerAnglesHint: {x: 17.126, y: 50.888, z: 2.507}
 --- !u!225 &438926305
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1239,13 +1247,12 @@ MonoBehaviour:
   _allyNodePrefab: {fileID: 2257597477299935221, guid: e0d84507956b1cc478e6383c7c716266, type: 3}
   _enemyNodePrefab: {fileID: 4393703352188803503, guid: 5ed0de16538807540800fc360084f3ae, type: 3}
   _allySlotPositions:
-  - {x: -5, y: 0, z: 0}
-  - {x: 0, y: 0, z: 0}
-  - {x: 5, y: 0, z: 0}
+  - {x: -10, y: 0, z: 5}
+  - {x: 0, y: 0, z: 5}
+  - {x: 10, y: 0, z: 5}
   _enemySlotPositions:
-  - {x: -7, y: 0, z: 100}
-  - {x: 0, y: 0, z: 10}
-  - {x: 7, y: 0, z: 10}
+  - {x: 0, y: 0, z: 50}
+  - {x: 30, y: 0, z: 50}
   _allyEntryOffset: {x: 0, y: 0, z: 30}
   _allyEntryDuration: 1
   _introDirector: {fileID: 375733828}
@@ -1307,6 +1314,10 @@ PrefabInstance:
     - target: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
       propertyPath: m_Name
       value: PlayerCube (5)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2453,6 +2464,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: PlayerCube (1)
       objectReference: {fileID: 0}
+    - target: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2509,6 +2524,10 @@ PrefabInstance:
     - target: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
       propertyPath: m_Name
       value: PlayerCube (3)
+      objectReference: {fileID: 0}
+    - target: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2649,7 +2668,7 @@ Transform:
   m_GameObject: {fileID: 1256535687}
   serializedVersion: 2
   m_LocalRotation: {x: -0.1490366, y: -0.30990613, z: 0.03263518, w: -0.93844616}
-  m_LocalPosition: {x: -7, y: 0.7, z: 6.3}
+  m_LocalPosition: {x: -14.26, y: -5.07, z: 31.81}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2901,7 +2920,7 @@ Transform:
   m_GameObject: {fileID: 1347486272}
   serializedVersion: 2
   m_LocalRotation: {x: -0.022354042, y: -0.31148827, z: -0.009051037, w: -0.9499439}
-  m_LocalPosition: {x: -9.4, y: 0.1, z: 3}
+  m_LocalPosition: {x: -21.04, y: -0.58, z: 16.43}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3845,6 +3864,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: PlayerCube
       objectReference: {fileID: 0}
+    - target: {fileID: 2655130545706042190, guid: d81ece5c862325b4ca32e3172a58d2ee, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -4098,8 +4121,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1923788069}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.04049343, y: -0.3014994, z: 0.0011193577, w: -0.9526055}
-  m_LocalPosition: {x: -7, y: 1.8, z: -11.5}
+  m_LocalRotation: {x: 0.1436905, y: 0.42180526, z: -0.044475738, w: 0.89412266}
+  m_LocalPosition: {x: -19.63, y: 4.54, z: -6.6}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
