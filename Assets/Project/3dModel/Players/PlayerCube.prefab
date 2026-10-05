@@ -46,6 +46,7 @@ GameObject:
   - component: {fileID: 1909892194517450555}
   - component: {fileID: 8122023295180516000}
   - component: {fileID: 1027319831731873500}
+  - component: {fileID: 1200533614886589373}
   m_Layer: 0
   m_Name: Model
   m_TagString: Untagged
@@ -159,7 +160,7 @@ Animator:
   m_Controller: {fileID: 9100000, guid: 2a95903936288ff478bf04e8964c253d, type: 2}
   m_CullingMode: 0
   m_UpdateMode: 0
-  m_ApplyRootMotion: 0
+  m_ApplyRootMotion: 1
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
   m_AnimatePhysics: 0
@@ -178,5 +179,17 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a51f616161025c961e3a12f25d8d2535, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1200533614886589373
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4947942756291125000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 759c568b9a3db9bf74850dcd24dfbd12, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 

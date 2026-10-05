@@ -7,15 +7,20 @@ public class BattleIntro_ViewModel
 {
     readonly BattleIntroState _introState;
 
-    public BattleIntro_ViewModel(BattleMemberManager battleMemberManager, BattleIntroState introState)
+    public BattleIntro_ViewModel(BattleMemberManager battleMemberManager, BattleIntroState introState, BattleSetupData battleSetupData)
     {
         _introState = introState;
         AllyCount = battleMemberManager.Characters.Count(c => c.Team == CharacterTeam.Player);
         EnemyCount = battleMemberManager.Characters.Count(c => c.Team == CharacterTeam.Enemy);
+        QuestName = battleSetupData.Mission != null ? battleSetupData.Mission.Name : string.Empty;
     }
 
     public int AllyCount { get; }
     public int EnemyCount { get; }
+
+    // 演出冒頭で表示するクエスト名(Edit画面で選択されたミッション名)。
+    // Edit画面を経由せず戦闘シーン単体でPlayした場合など、ミッションが未設定なら空文字になる
+    public string QuestName { get; }
 
     public ReadOnlyReactiveProperty<bool> IsIntroFinished => _introState.IsFinished;
 

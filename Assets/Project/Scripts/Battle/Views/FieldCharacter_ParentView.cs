@@ -2,12 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Cysharp.Threading.Tasks;
+using DG.Tweening;
 using R3;
 using UnityEngine;
+using UnityEngine.Playables;
 using VContainer;
 
-// 戦闘開始時、味方/敵の仮オブジェクトを指定座標にInstantiateするだけの簡易View。
-// 出現演出そのもの(アニメーション)は本チケットのスコープ外で、配置が終わり次第即座に完了を通知する。
+// 戦闘開始時の味方/敵の出現演出全体を仲介するView。
+// 演出の進行(カメラの切り替え・各フェーズの発火タイミング・全体の尺)はTimeline(_introDirector)が持ち、
+// このクラスはTimeline上のSignal Emitterから呼ばれる受け口として、コード側でしかできない処理
+// (キャラクターのInstantiate・モーション再生・戦闘開始通知)だけを担当する。
+// Signalの配線は、シーン上のBattleIntroDirectorに付いたSignalReceiverがInspectorで行う。
 // また、AbilityMotionState.OnMotionRequestedを購読し、行為者のモーション再生をAbilityMotion_ChildViewへ仲介するほか、
 // モーション再生開始と同時にアビリティ名ポップアップ(AbilityNameObject)を表示する。
 public class FieldCharacter_ParentView : MonoBehaviour
@@ -17,6 +22,11 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] GameObject _enemyNodePrefab; // 敵の仮オブジェクト(3Dモデル)
     [SerializeField] List<Vector3> _allySlotPositions; // index 0 = 味方PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
     [SerializeField] List<Vector3> _enemySlotPositions; // index 0 = 敵PartyIndex最小 … 以降順に対応(_nodeRoot基準のローカル座標)
+
+    [SerializeField] Vector3 _allyEntryOffset; // 味方の入場開始位置(スロット位置からこのオフセット分ずらした、カメラに映らない座標)
+    [SerializeField] float _allyEntryDuration = 1f; // 味方が入場開始位置からスロット位置まで移動しきるのにかける秒数
+
+    [SerializeField] PlayableDirector _introDirector; // 戦闘開始演出のTimeline(シーン上のBattleIntroDirector)
 
     [SerializeField] Transform _abilityNameUiRoot; // AbilityNameObjectの生成先Canvas(RectTransform)
     [SerializeField] GameObject _abilityNameObjectPrefab; // アビリティ名ポップアップのプレハブ(AbilityNameObject)
@@ -33,17 +43,21 @@ public class FieldCharacter_ParentView : MonoBehaviour
     // 生成済みの敵オブジェクトのTransform(PartyIndex順)。EnemyStatus_ParentViewが頭上UIの追従先として参照する
     public IReadOnlyList<Transform> EnemyTransforms => _enemyTransforms;
 
+    BattleIntro_ViewModel _viewModel;
     BattleMemberManager _battleMemberManager;
     AbilityMotionState _abilityMotionState;
     HpStopperReleaseNoticeState _hpStopperReleaseNoticeState;
+    int _enemyCount;
     GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
 
     [Inject]
     public void Construct(BattleIntro_ViewModel viewModel, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState, HpStopperReleaseNoticeState hpStopperReleaseNoticeState)
     {
+        _viewModel = viewModel;
         _battleMemberManager = battleMemberManager;
         _abilityMotionState = abilityMotionState;
         _hpStopperReleaseNoticeState = hpStopperReleaseNoticeState;
+        _enemyCount = viewModel.EnemyCount;
 
         if (_allySlotPositions.Count < viewModel.AllyCount)
         {
@@ -55,20 +69,73 @@ public class FieldCharacter_ParentView : MonoBehaviour
             Debug.LogError($"{nameof(FieldCharacter_ParentView)}: _enemySlotPositionsが{_enemySlotPositions.Count}件しか設定されていません({viewModel.EnemyCount}件必要です)。Inspectorで設定してください。");
             return;
         }
+        if (_introDirector == null)
+        {
+            Debug.LogError($"{nameof(FieldCharacter_ParentView)}: _introDirectorが設定されていません。Inspectorで戦闘開始演出のPlayableDirectorを設定してください。");
+            return;
+        }
 
         for (int i = 0; i < viewModel.AllyCount; i++)
         {
-            _allyTransforms.Add(CreateNode(_allyNodePrefab, _allySlotPositions[i]));
-        }
-        for (int i = 0; i < viewModel.EnemyCount; i++)
-        {
-            _enemyTransforms.Add(CreateNode(_enemyNodePrefab, _enemySlotPositions[i]));
+            _allyTransforms.Add(CreateNode(_allyNodePrefab, _allySlotPositions[i] - _allyEntryOffset));
         }
 
-        viewModel.NotifyIntroFinished();
+        // 以降の演出の進行は、すべてTimeline上のSignal Emitterが駆動する
+        _introDirector.Play();
 
         abilityMotionState.OnMotionRequested.Subscribe(OnMotionRequested).AddTo(this);
         hpStopperReleaseNoticeState.OnNoticeRequested.Subscribe(message => ShowStopperReleaseNoticeAsync(message).Forget()).AddTo(this);
+    }
+
+    // Timeline上のAllyEntryシグナルから呼ばれる。味方全員の入場モーションを再生しつつ、
+    // 入場開始位置からスロット位置へDOTweenで移動させる。
+    // 移動対象はキャラクターのルートTransformで、EntryMotion_ChildViewが乗っている子のModelオブジェクトではない
+    // (子を動かすとTryGetTransformやダメージポップアップが参照するルートの座標とずれてしまうため)。
+    // 完了は待たず、次のフェーズへ進むタイミングはTimeline上のシグナル位置が決める
+    public void OnAllyEntrySignal()
+    {
+        for (int i = 0; i < _allyTransforms.Count; i++)
+        {
+            var allyTransform = _allyTransforms[i];
+
+            var entryMotion = allyTransform.GetComponentInChildren<EntryMotion_ChildView>();
+            if (entryMotion != null)
+            {
+                entryMotion.PlayJumpIn();
+            }
+
+            allyTransform.DOLocalMove(_allySlotPositions[i], _allyEntryDuration);
+        }
+    }
+
+    // Timeline上のEnemySpawnシグナルから呼ばれる。敵を全員スロット位置にInstantiateする。
+    // カメラが敵の位置へズームし切ったタイミングで発火させる想定
+    public void OnEnemySpawnSignal()
+    {
+        if (_enemyTransforms.Count > 0) return; // Timelineのループ・再再生によるシグナルの二重発火に備える
+
+        for (int i = 0; i < _enemyCount; i++)
+        {
+            _enemyTransforms.Add(CreateNode(_enemyNodePrefab, _enemySlotPositions[i]));
+        }
+    }
+
+    // Timeline上のEnemyRoarシグナルから呼ばれる。生成済みの敵全員の咆哮モーションを一斉に再生する
+    public void OnEnemyRoarSignal()
+    {
+        foreach (var enemyTransform in _enemyTransforms)
+        {
+            var entryMotion = enemyTransform.GetComponentInChildren<EntryMotion_ChildView>();
+            if (entryMotion == null) continue;
+
+            entryMotion.PlayRoar();
+        }
+    }
+
+    // Timeline上のIntroFinishedシグナルから呼ばれる。戦闘開始(UI表示・ターン進行)はこの通知を起点に始まる
+    public void OnIntroFinishedSignal()
+    {
+        _viewModel.NotifyIntroFinished();
     }
 
     // ActorIdから行為者のTeam/PartyIndexを引き、対応するModel子オブジェクトのAbilityMotion_ChildViewへ再生を委ねる

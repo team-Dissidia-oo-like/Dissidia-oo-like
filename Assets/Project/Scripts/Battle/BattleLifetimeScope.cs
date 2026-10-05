@@ -9,6 +9,7 @@ public class BattleLifetimeScope : LifetimeScope
     [Header("デバッグ用: BattleSetupDataが空の場合のみ使う仮データ(Edit画面を経由せずbattle系シーン単体Playで動作確認するため)")]
     [SerializeField] List<PlayerDataAsset> _debugPlayers = new();
     [SerializeField] List<EnemyDataAsset> _debugEnemies = new();
+    [SerializeField] MissionDataAsset _debugMission; // クエスト名表示の確認用。未設定ならクエスト名は空文字になる
 
     // RootLifeTimeScope.Instanceを直接返すことで、Inspector上のparentReference(TypeName)による
     // シーン内型検索(FindAnyObjectByType)を経由せず親を解決する(ticket-171)。
@@ -72,6 +73,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<FieldCharacter_ParentView>();
         // インスペクターで配置済みの DamagePopup_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<DamagePopup_ParentView>();
+        // インスペクターで配置済みの QuestName_View をコンテナに登録
+        builder.RegisterComponentInHierarchy<QuestName_View>();
 
         // エントリーポイント（初期化処理などを実行するトリガー）の登録
         builder.RegisterEntryPoint<BattleInitializer>();
@@ -82,6 +85,9 @@ public class BattleLifetimeScope : LifetimeScope
         // BattleResultManagerも同様に、コンストラクタで入力購読を行うだけで他クラスから
         // 依存注入されないため、明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<BattleResultManager>());
+        // QuestName_Viewも他のクラスから依存注入されない(Constructでテキストを流し込むだけの)ため、
+        // 明示的にResolveして構築を強制する
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<QuestName_View>());
     }
 
     // Edit画面のSubmitを経由していない(BattleSetupDataが空の)場合のみ、Inspectorで指定した仮データで埋める。
@@ -95,5 +101,6 @@ public class BattleLifetimeScope : LifetimeScope
         var playerPairs = _debugPlayers.Select((data, index) => new PlayerDataPositionPair(data, index)).ToList();
         var enemyPairs = _debugEnemies.Select((data, index) => new EnemyDataPositionPair(data, index)).ToList();
         battleSetupData.Set(playerPairs, enemyPairs);
+        battleSetupData.SetMission(_debugMission);
     }
 }
