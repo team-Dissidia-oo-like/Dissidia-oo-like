@@ -5,7 +5,6 @@ using NUnit.Framework;
 using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.TestTools;
 
 [TestFixture]
 public class EditMenuManager_Test : InputTestFixture
@@ -167,14 +166,9 @@ public class EditMenuManager_Test : InputTestFixture
     void NavigateToHome()
     {
         _editMenuManager.MissionSelectElements.CurrentValue[0].Confirmed();
-
-        //Difficulty確定でSetEnemiesAsyncが発火する。テスト用のミッション名に対応するAddressablesラベルは実在しないため、
-        //InvalidKeyExceptionのログは想定内(#65)。ここでは失敗ログをテスト失敗として扱わないようにする。
-        LogAssert.ignoreFailingMessages = true;
         _editMenuManager.DifficultySelectElements.CurrentValue
             .First(element => element._difficulty == Difficulty.Normal)
             .Confirmed();
-        LogAssert.ignoreFailingMessages = false;
     }
 
     EnemyInformationElement GetEnemyInformationElement()
