@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Diagnostics;
-using Cysharp.Threading.Tasks;
 using R3;
 using VContainer;
 
@@ -21,14 +20,6 @@ public class EditMemberManager
 
     readonly ReactiveProperty<List<PlayerDataAsset>> _playerDatabase = new(new List<PlayerDataAsset>());
     public ReadOnlyReactiveProperty<List<PlayerDataAsset>> PlayerDatabase => _playerDatabase;
-
-    readonly ReactiveProperty<List<EnemyDataAsset>> _enemyDatabase = new(new List<EnemyDataAsset>());
-    public ReadOnlyReactiveProperty<List<EnemyDataAsset>> EnemyDatabase => _enemyDatabase;
-
-    public async UniTask SetEnemiesAsync(CharacterDatabase characterDatabase, string key)
-    {
-        _enemyDatabase.Value = await characterDatabase.LoadMissionEnemyDataAssetsAsync(key);
-    }
 
     //EditMenuManagerがHomeElementsの変化を検知するたびに呼び出す。
     //HomeElementsの持ち主はEditMenuManagerであり、EditMemberManagerが逆に購読すると循環依存になるため能動的な通知の形を取っている。
