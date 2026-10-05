@@ -1,10 +1,9 @@
-using Unity.Collections;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "SpecialParameterData", menuName = "Scriptable Objects/SpecialParameterDataAsset")]
 public class SpecialParameterDataAsset : ScriptableObject
 {
-    [ReadOnly] string id;
+    [SerializeField, ReadOnly] string id;
     public string Id => id;
     public string Name;
 

@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework.Constraints;
-using Unity.Collections;
 using UnityEngine;
 
 public class CharacterDataAsset : ScriptableObject
 {
-    [ReadOnly] string id;
+    [SerializeField, ReadOnly] string id;
     public string Id => id;
     public string Name; 
     public int HP;

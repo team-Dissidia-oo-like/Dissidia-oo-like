@@ -1,9 +1,8 @@
-using Unity.Collections;
 using UnityEngine;
 
 public abstract class StatusEffectDataAsset : ScriptableObject
 {
-    [ReadOnly] string id;
+    [SerializeField, ReadOnly] string id;
     public string Id => id;
     public string Name;
 
