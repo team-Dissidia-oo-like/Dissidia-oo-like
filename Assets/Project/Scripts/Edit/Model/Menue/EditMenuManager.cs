@@ -52,9 +52,6 @@ public class EditMenuManager
     readonly ReactiveProperty<List<EnemyInformationElement>> _enemyInformationElements = new(new List<EnemyInformationElement>());
     public ReadOnlyReactiveProperty<List<EnemyInformationElement>> EnemyInformationElements => _enemyInformationElements;
 
-    readonly ReactiveProperty<List<PlayerDataAsset>> _selectedPlayers = new(new List<PlayerDataAsset>(3));
-    public ReadOnlyReactiveProperty<List<PlayerDataAsset>> SelectedPlayers => _selectedPlayers;
-
     readonly ReactiveProperty<bool> _isSelectedInformation = new(false);
     public ReadOnlyReactiveProperty<bool> IsSelectedInformation => _isSelectedInformation;
 
