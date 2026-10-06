@@ -39,7 +39,7 @@ public class SpecialParameterManager
         entry.Value = Math.Clamp(entry.Value + amount, 0, parameter.MaxValue);
     }
 
-    // 戦闘不能になった際に、そのキャラクターが持つ全ての特殊パラメータを初期値へ戻す(呼び出し元は未実装)。
+    // 戦闘不能になった際に、そのキャラクターが持つ全ての特殊パラメータを初期値へ戻す(呼び出し元はSpecialParameterTriggerSystem)。
     public void ResetAll(string characterId)
     {
         foreach (var entry in GetOrCreateList(characterId))
