@@ -67,6 +67,10 @@ public class CharacterStatus
     // 未設定(空リスト)なら使用可能アビリティ無しとして扱う(敵は現状ここに何も入らない)
     public List<AbilityDataAsset> Abilities { get; set; } = new();
 
+    // キャラクターデータから引き継いだ特殊パラメータの一覧。未設定(空リスト)なら何も持たない。
+    // SpecialParameterTriggerSystemが戦闘開始時にこれを読んでSpecialParameterManagerへ登録する
+    public List<SpecialParameterDataAsset> SpecialParameters { get; set; } = new();
+
     // 敵ギミック「HPストッパー」の現在アクティブな段のランタイム状態。未設定(null)ならストッパー無し。
     // BattleMemberManagerがEnemyDataAssetの設定から生成して代入する(現状プレイヤー側には代入されない)
     public HpStopper HpStopper { get; set; }
