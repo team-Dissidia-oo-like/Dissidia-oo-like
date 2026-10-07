@@ -6,6 +6,9 @@ using System.Linq;
 // 明示的なリセット以外では消えない永続カウンタとして扱う。
 // 増減の条件(ターン経過・特定アビリティ使用など)はパラメータごとに異なるため、
 // このクラス自体はトリガーを持たず、Increment/ResetAllの呼び出し元(各パラメータ固有の実装)に委ねる。
+// キーはCharacterStatus.Id(=キャラクターデータアセットのId)なので、同じデータアセットのキャラが同じ戦闘に
+// 複数体いると値を共有してしまう。現状は、味方は編成画面で同一キャラの重複選択ができず、敵も同一アセットを
+// 複数配置したミッションが無いため問題にならない。StatusEffectManagerなど他のキャラID管理も同じ前提に立っている。
 public class SpecialParameterManager
 {
     readonly Dictionary<string, List<ActiveSpecialParameter>> _parametersByCharacterId = new();
@@ -39,7 +42,7 @@ public class SpecialParameterManager
         entry.Value = Math.Clamp(entry.Value + amount, 0, parameter.MaxValue);
     }
 
-    // 戦闘不能になった際に、そのキャラクターが持つ全ての特殊パラメータを初期値へ戻す(呼び出し元は未実装)。
+    // 戦闘不能になった際に、そのキャラクターが持つ全ての特殊パラメータを初期値へ戻す(呼び出し元はSpecialParameterTriggerSystem)。
     public void ResetAll(string characterId)
     {
         foreach (var entry in GetOrCreateList(characterId))
