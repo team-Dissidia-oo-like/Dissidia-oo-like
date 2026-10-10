@@ -2,10 +2,8 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using R3;
 using System.Collections.Generic;
-using UnityEditor;
 using System;
 using System.Linq;
-using Cysharp.Threading.Tasks;
 
 public class EditMenuManager
 {
@@ -52,9 +50,6 @@ public class EditMenuManager
     public ReadOnlyReactiveProperty<List<CharacterSelectElement>> CharacterSelectElements => _characterSelectElements;
     readonly ReactiveProperty<List<EnemyInformationElement>> _enemyInformationElements = new(new List<EnemyInformationElement>());
     public ReadOnlyReactiveProperty<List<EnemyInformationElement>> EnemyInformationElements => _enemyInformationElements;
-
-    readonly ReactiveProperty<List<PlayerDataAsset>> _selectedPlayers = new(new List<PlayerDataAsset>(3));
-    public ReadOnlyReactiveProperty<List<PlayerDataAsset>> SelectedPlayers => _selectedPlayers;
 
     readonly ReactiveProperty<bool> _isSelectedInformation = new(false);
     public ReadOnlyReactiveProperty<bool> IsSelectedInformation => _isSelectedInformation;
@@ -204,14 +199,11 @@ public class EditMenuManager
         if(confirmedDifficulty._editMenuElementType == EditMenuElementType.Back) OnBack();
         else
         {
-            _editMemberManager.SetEnemiesAsync(_characterDatabase, EnemyDatabaseKey()).Forget();
-
             InitializeHome(_currentMission.DifficultyEnemyPairs, confirmedDifficulty._difficulty);
             Backup(confirmedDifficulty._menuType, confirmedDifficulty._instanceIndex);
             ChangeMenuType(EditMenuType.Home);
         }
     }
-    string EnemyDatabaseKey() => _currentMission.Name;
 
     void InitializeHome(List<DifficultyEnemyPair> difficultyEnemyPairs, Difficulty difficulty)
     {
