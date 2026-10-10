@@ -29,4 +29,4 @@ public struct DifficultyEnemyPair
 {
     public Difficulty difficulty;
     public List<EnemyDataAsset> enemies;
-}
+}
