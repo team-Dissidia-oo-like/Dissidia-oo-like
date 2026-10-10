@@ -10,6 +10,9 @@ public class SpecialParameterDataAsset : ScriptableObject
     public int InitialValue;
     public int MaxValue;
 
+    // 持ち主自身の行動が終わるたびに増える量。0なら行動終了では増えない(ボルテージは1)
+    public int IncrementOnOwnTurnEnd;
+
     private void OnValidate()
     {
         if (string.IsNullOrEmpty(id))

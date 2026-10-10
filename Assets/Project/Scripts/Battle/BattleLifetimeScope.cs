@@ -30,6 +30,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<TurnManager>(Lifetime.Singleton);
         builder.Register<StatusEffectManager>(Lifetime.Singleton);
         builder.Register<SpecialParameterManager>(Lifetime.Singleton);
+        builder.Register<SpecialParameterTriggerSystem>(Lifetime.Singleton);
         builder.Register<BattleInput>(Lifetime.Singleton);
         builder.Register<BattleMenuManager>(Lifetime.Singleton);
         builder.Register<BattleCursorSystem>(Lifetime.Singleton);
@@ -88,6 +89,9 @@ public class BattleLifetimeScope : LifetimeScope
         // QuestName_Viewも他のクラスから依存注入されない(Constructでテキストを流し込むだけの)ため、
         // 明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<QuestName_View>());
+        // SpecialParameterTriggerSystemも同様に、コンストラクタで特殊パラメータの登録と
+        // TurnEnded・HPの購読を行うだけで他クラスから依存注入されないため、明示的にResolveして構築を強制する
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<SpecialParameterTriggerSystem>());
     }
 
     // Edit画面のSubmitを経由していない(BattleSetupDataが空の)場合のみ、Inspectorで指定した仮データで埋める。

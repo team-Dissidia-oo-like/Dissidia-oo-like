@@ -15,6 +15,10 @@ public class CharacterDataAsset : ScriptableObject
     public List<AttackTypeResistanceEntry> AttackTypeResistance = new();
 
     public Sprite Icon;
+
+    // このキャラが戦闘開始時から持つ特殊パラメータ(例: ボルテージャーならボルテージ)。空なら何も持たない
+    public List<SpecialParameterDataAsset> SpecialParameters = new();
+
     private void OnValidate()
     {
         if (string.IsNullOrEmpty(id))

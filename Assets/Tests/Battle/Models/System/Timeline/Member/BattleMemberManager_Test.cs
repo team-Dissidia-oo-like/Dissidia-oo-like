@@ -298,4 +298,83 @@ public class BattleMemberManager_Test
         Object.DestroyImmediate(player);
         Object.DestroyImmediate(enemy);
     }
+
+    // PlayerDataAssetに設定した特殊パラメータの一覧が、プレイヤー側のCharacterStatusへ引き継がれる
+    [Test]
+    public void Characters_Player_CarryOverSpecialParameters()
+    {
+        var voltage = ScriptableObject.CreateInstance<SpecialParameterDataAsset>();
+
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+        player.SpecialParameters = new List<SpecialParameterDataAsset> { voltage };
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var playerStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
+
+        CollectionAssert.AreEqual(new[] { voltage }, playerStatus.SpecialParameters);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+        Object.DestroyImmediate(voltage);
+    }
+
+    // 特殊パラメータの持ち主は陣営を区別しないため、EnemyDataAssetに設定した一覧も敵側のCharacterStatusへ引き継がれる
+    [Test]
+    public void Characters_Enemy_CarryOverSpecialParameters()
+    {
+        var voltage = ScriptableObject.CreateInstance<SpecialParameterDataAsset>();
+
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        enemy.SpecialParameters = new List<SpecialParameterDataAsset> { voltage };
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        CollectionAssert.AreEqual(new[] { voltage }, enemyStatus.SpecialParameters);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+        Object.DestroyImmediate(voltage);
+    }
+
+    // キャラクターデータに特殊パラメータを設定していなければ、CharacterStatus側も空の一覧になる(nullにはならない)
+    [Test]
+    public void Characters_WithoutSpecialParameters_HasEmptyList()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+
+        Assert.IsTrue(battleMemberManager.Characters.All(c => c.SpecialParameters != null && c.SpecialParameters.Count == 0));
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
 }
