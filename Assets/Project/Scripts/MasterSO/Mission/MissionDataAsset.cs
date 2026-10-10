@@ -1,12 +1,11 @@
 using System;
 using System.Collections.Generic;
-using Unity.Collections;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "MissionData", menuName = "Scriptable Objects/MissionDataAsset")]
 public class MissionDataAsset : ScriptableObject
 {
-    [ReadOnly] string id;
+    [SerializeField, ReadOnly] string id;
     public string Id => id;
     public string Name;
     public string BattleSceneName;
