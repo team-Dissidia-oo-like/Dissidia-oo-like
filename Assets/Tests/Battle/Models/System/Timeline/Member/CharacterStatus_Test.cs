@@ -199,6 +199,35 @@ public class CharacterStatus_Test
         Assert.DoesNotThrow(() => character.ApplyDamage(10));
     }
 
+    // コンストラクタで生成した直後のModelPrefabは未設定(null)である
+    [Test]
+    public void ModelPrefab_生成直後はnull()
+    {
+        var character = CreateCharacter(maxHp: 100);
+
+        Assert.IsNull(character.ModelPrefab);
+    }
+
+    // ModelPrefabはオブジェクト初期化子(setter)で設定でき、設定したインスタンスがそのまま取得できる
+    [Test]
+    public void ModelPrefab_オブジェクト初期化子で設定した値がそのまま取得できる()
+    {
+        var prefab = new GameObject("ModelPrefab");
+        try
+        {
+            var character = new CharacterStatus("enemy", "Enemy", null, CharacterTeam.Enemy, speed: 10f, attack: 10f, defense: 0f, maxHp: 100)
+            {
+                ModelPrefab = prefab,
+            };
+
+            Assert.AreSame(prefab, character.ModelPrefab);
+        }
+        finally
+        {
+            Object.DestroyImmediate(prefab);
+        }
+    }
+
     static CharacterStatus CreateCharacter(int maxHp) =>
         new CharacterStatus("enemy", "Enemy", null, CharacterTeam.Enemy, speed: 10f, attack: 10f, defense: 0f, maxHp: maxHp);
 
