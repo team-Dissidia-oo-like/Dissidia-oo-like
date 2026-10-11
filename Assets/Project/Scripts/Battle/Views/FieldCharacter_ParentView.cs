@@ -117,7 +117,8 @@ public class FieldCharacter_ParentView : MonoBehaviour
 
         for (int i = 0; i < _enemyCount; i++)
         {
-            _enemyTransforms.Add(CreateNode(_enemyNodePrefab, _enemySlotPositions[i]));
+            var prefab = ResolveModelPrefab(CharacterTeam.Enemy, i, _enemyNodePrefab);
+            _enemyTransforms.Add(CreateNode(prefab, _enemySlotPositions[i]));
         }
     }
 
