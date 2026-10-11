@@ -377,4 +377,284 @@ public class BattleMemberManager_Test
         Object.DestroyImmediate(player);
         Object.DestroyImmediate(enemy);
     }
+
+    // PlayerDataAsset.ModelPrefabに設定したプレハブが、味方のCharacterStatus.ModelPrefabへ同一インスタンスのまま引き継がれる
+    [Test]
+    public void Characters_Player_CarryOverModelPrefab()
+    {
+        var playerModel = new GameObject("PlayerModel");
+
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+        player.ModelPrefab = playerModel;
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var playerStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
+
+        Assert.AreSame(playerModel, playerStatus.ModelPrefab);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+        Object.DestroyImmediate(playerModel);
+    }
+
+    // EnemyDataAsset.ModelPrefabに設定したプレハブが、敵のCharacterStatus.ModelPrefabへ同一インスタンスのまま引き継がれる
+    [Test]
+    public void Characters_Enemy_CarryOverModelPrefab()
+    {
+        var enemyModel = new GameObject("EnemyModel");
+
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        enemy.ModelPrefab = enemyModel;
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        Assert.AreSame(enemyModel, enemyStatus.ModelPrefab);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+        Object.DestroyImmediate(enemyModel);
+    }
+
+    // PlayerDataAsset.ModelPrefabが未設定(null)なら、味方のCharacterStatus.ModelPrefabもnullになる
+    [Test]
+    public void Characters_Player_ModelPrefabIsNull_WhenNotAssigned()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var playerStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
+
+        Assert.IsNull(playerStatus.ModelPrefab);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
+
+    // EnemyDataAsset.ModelPrefabが未設定(null)なら、敵のCharacterStatus.ModelPrefabもnullになる
+    [Test]
+    public void Characters_Enemy_ModelPrefabIsNull_WhenNotAssigned()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        Assert.IsNull(enemyStatus.ModelPrefab);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
+
+    // 味方・敵が複数混在する場合でも、各CharacterStatus.ModelPrefabには自分のデータアセットのプレハブが入る(他キャラのものと取り違えない)
+    [Test]
+    public void Characters_MixedTeams_EachCarriesOwnModelPrefab()
+    {
+        var playerModel1 = new GameObject("PlayerModel1");
+        var playerModel2 = new GameObject("PlayerModel2");
+        var enemyModel1 = new GameObject("EnemyModel1");
+        var enemyModel2 = new GameObject("EnemyModel2");
+
+        var player1 = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player1.Name = "Player1";
+        player1.ModelPrefab = playerModel1;
+
+        var player2 = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player2.Name = "Player2";
+        player2.ModelPrefab = playerModel2;
+
+        var enemy1 = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy1.Name = "Enemy1";
+        enemy1.ModelPrefab = enemyModel1;
+
+        var enemy2 = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy2.Name = "Enemy2";
+        enemy2.ModelPrefab = enemyModel2;
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair>
+            {
+                new PlayerDataPositionPair(player1, 1),
+                new PlayerDataPositionPair(player2, 0),
+            },
+            new List<EnemyDataPositionPair>
+            {
+                new EnemyDataPositionPair(enemy1, 1),
+                new EnemyDataPositionPair(enemy2, 0),
+            });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+
+        Assert.AreSame(playerModel1, battleMemberManager.Characters.First(c => c.Name == "Player1").ModelPrefab);
+        Assert.AreSame(playerModel2, battleMemberManager.Characters.First(c => c.Name == "Player2").ModelPrefab);
+        Assert.AreSame(enemyModel1, battleMemberManager.Characters.First(c => c.Name == "Enemy1").ModelPrefab);
+        Assert.AreSame(enemyModel2, battleMemberManager.Characters.First(c => c.Name == "Enemy2").ModelPrefab);
+
+        Object.DestroyImmediate(player1);
+        Object.DestroyImmediate(player2);
+        Object.DestroyImmediate(enemy1);
+        Object.DestroyImmediate(enemy2);
+        Object.DestroyImmediate(playerModel1);
+        Object.DestroyImmediate(playerModel2);
+        Object.DestroyImmediate(enemyModel1);
+        Object.DestroyImmediate(enemyModel2);
+    }
+
+    // 設定済みのキャラと未設定のキャラが混在しても、キャラごとに独立して引き継がれる(未設定のキャラに他キャラのプレハブが入らない)
+    [Test]
+    public void Characters_AssignedAndUnassignedMixed_EachIndependent()
+    {
+        var playerModel = new GameObject("PlayerModel");
+        var enemyModel = new GameObject("EnemyModel");
+
+        var assignedPlayer = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        assignedPlayer.Name = "AssignedPlayer";
+        assignedPlayer.ModelPrefab = playerModel;
+
+        var unassignedPlayer = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        unassignedPlayer.Name = "UnassignedPlayer";
+
+        var unassignedEnemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        unassignedEnemy.Name = "UnassignedEnemy";
+
+        var assignedEnemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        assignedEnemy.Name = "AssignedEnemy";
+        assignedEnemy.ModelPrefab = enemyModel;
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair>
+            {
+                new PlayerDataPositionPair(assignedPlayer, 0),
+                new PlayerDataPositionPair(unassignedPlayer, 1),
+            },
+            new List<EnemyDataPositionPair>
+            {
+                new EnemyDataPositionPair(unassignedEnemy, 0),
+                new EnemyDataPositionPair(assignedEnemy, 1),
+            });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+
+        Assert.AreSame(playerModel, battleMemberManager.Characters.First(c => c.Name == "AssignedPlayer").ModelPrefab);
+        Assert.IsNull(battleMemberManager.Characters.First(c => c.Name == "UnassignedPlayer").ModelPrefab);
+        Assert.IsNull(battleMemberManager.Characters.First(c => c.Name == "UnassignedEnemy").ModelPrefab);
+        Assert.AreSame(enemyModel, battleMemberManager.Characters.First(c => c.Name == "AssignedEnemy").ModelPrefab);
+
+        Object.DestroyImmediate(assignedPlayer);
+        Object.DestroyImmediate(unassignedPlayer);
+        Object.DestroyImmediate(unassignedEnemy);
+        Object.DestroyImmediate(assignedEnemy);
+        Object.DestroyImmediate(playerModel);
+        Object.DestroyImmediate(enemyModel);
+    }
+
+    // 複数キャラのデータアセットが同じプレハブを参照している場合、どのCharacterStatusにもそのプレハブが複製されずそのまま入る
+    [Test]
+    public void Characters_SharedModelPrefab_SameInstanceForAll()
+    {
+        var sharedModel = new GameObject("SharedModel");
+
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+        player.ModelPrefab = sharedModel;
+
+        var enemy1 = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy1.Name = "Enemy1";
+        enemy1.ModelPrefab = sharedModel;
+
+        var enemy2 = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy2.Name = "Enemy2";
+        enemy2.ModelPrefab = sharedModel;
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair>
+            {
+                new EnemyDataPositionPair(enemy1, 0),
+                new EnemyDataPositionPair(enemy2, 1),
+            });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+
+        Assert.IsTrue(battleMemberManager.Characters.All(c => ReferenceEquals(c.ModelPrefab, sharedModel)));
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy1);
+        Object.DestroyImmediate(enemy2);
+        Object.DestroyImmediate(sharedModel);
+    }
+
+    // ModelPrefabを設定しても、既存のId/Name/Icon/Team/PartyIndexの引き継ぎ内容は変わらない
+    [Test]
+    public void Characters_WithModelPrefab_ExistingPropertiesUnchanged()
+    {
+        var enemyModel = new GameObject("EnemyModel");
+        var icon = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 1, 1), Vector2.zero);
+
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        enemy.Icon = icon;
+        enemy.ModelPrefab = enemyModel;
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 2) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        Assert.AreEqual(enemy.Id, enemyStatus.Id);
+        Assert.AreEqual("Enemy", enemyStatus.Name);
+        Assert.AreSame(icon, enemyStatus.Icon);
+        Assert.AreEqual(CharacterTeam.Enemy, enemyStatus.Team);
+        Assert.AreEqual(2, enemyStatus.PartyIndex);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+        Object.DestroyImmediate(icon);
+        Object.DestroyImmediate(enemyModel);
+    }
 }
