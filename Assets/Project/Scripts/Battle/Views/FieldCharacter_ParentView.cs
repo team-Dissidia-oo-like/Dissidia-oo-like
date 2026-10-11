@@ -77,7 +77,8 @@ public class FieldCharacter_ParentView : MonoBehaviour
 
         for (int i = 0; i < viewModel.AllyCount; i++)
         {
-            _allyTransforms.Add(CreateNode(_allyNodePrefab, _allySlotPositions[i] - _allyEntryOffset));
+            var prefab = ResolveModelPrefab(CharacterTeam.Player, i, _allyNodePrefab);
+            _allyTransforms.Add(CreateNode(prefab, _allySlotPositions[i] - _allyEntryOffset));
         }
 
         // 以降の演出の進行は、すべてTimeline上のSignal Emitterが駆動する
@@ -116,7 +117,8 @@ public class FieldCharacter_ParentView : MonoBehaviour
 
         for (int i = 0; i < _enemyCount; i++)
         {
-            _enemyTransforms.Add(CreateNode(_enemyNodePrefab, _enemySlotPositions[i]));
+            var prefab = ResolveModelPrefab(CharacterTeam.Enemy, i, _enemyNodePrefab);
+            _enemyTransforms.Add(CreateNode(prefab, _enemySlotPositions[i]));
         }
     }
 
@@ -222,6 +224,14 @@ public class FieldCharacter_ParentView : MonoBehaviour
         await UniTask.Delay(TimeSpan.FromSeconds(_stopperReleaseNoticeGapSeconds));
 
         _hpStopperReleaseNoticeState.NotifyNoticeFinished();
+    }
+
+    // 指定した陣営・PartyIndexのキャラのModelPrefabを返す。
+    // 該当キャラが見つからない、またはModelPrefabが未設定(null)なら、陣営ごとの既定プレハブ(defaultPrefab)を返す
+    GameObject ResolveModelPrefab(CharacterTeam team, int partyIndex, GameObject defaultPrefab)
+    {
+        var character = _battleMemberManager.Characters.FirstOrDefault(c => c.Team == team && c.PartyIndex == partyIndex);
+        return character != null && character.ModelPrefab != null ? character.ModelPrefab : defaultPrefab;
     }
 
     Transform CreateNode(GameObject prefab, Vector3 position)

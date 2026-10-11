@@ -16,6 +16,9 @@ public class CharacterDataAsset : ScriptableObject
 
     public Sprite Icon;
 
+    // 戦闘フィールドに生成する3Dモデルのプレハブ。未設定(null)ならFieldCharacter_ParentView側の既定プレハブで生成する
+    public GameObject ModelPrefab;
+
     // このキャラが戦闘開始時から持つ特殊パラメータ(例: ボルテージャーならボルテージ)。空なら何も持たない
     public List<SpecialParameterDataAsset> SpecialParameters = new();
 

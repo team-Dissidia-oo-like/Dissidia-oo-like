@@ -23,6 +23,7 @@ public class BattleMemberManager
                 AttackTypeResistance = player._playerData.AttackTypeResistance,
                 Abilities = player._playerData.Abilities,
                 SpecialParameters = player._playerData.SpecialParameters,
+                ModelPrefab = player._playerData.ModelPrefab,
                 PartyIndex = player._position,
             });
         }
@@ -36,6 +37,7 @@ public class BattleMemberManager
                 AttackTypeResistance = enemy._enemyData.AttackTypeResistance,
                 Abilities = enemy._enemyData.Abilities,
                 SpecialParameters = enemy._enemyData.SpecialParameters,
+                ModelPrefab = enemy._enemyData.ModelPrefab,
                 PartyIndex = enemy._position,
                 HpStopper = stopperStages.Count > 0 ? stopperStages.Dequeue() : null,
                 HpStopperQueue = stopperStages,
