@@ -1,12 +1,17 @@
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 
 public class BuffConditionalAbilityDataAsset_Test
 {
     const int BaseAttackCount = 3;
     const string BaseStateName = "ShippuGiri";
+
+    // 警告の文言は実装側で決めるため、種別(Warning)だけを確認する
+    static readonly Regex AnyMessage = new(".*");
 
     List<Object> _created;
     BuffDataAsset _seiryu;
@@ -163,6 +168,35 @@ public class BuffConditionalAbilityDataAsset_Test
         var ability = CreateAbility(Condition(_seiryu, 4, ""));
 
         Assert.AreEqual(4, ability.CalculateAttackCount(ContextWithBuffs(_seiryu)));
+    }
+
+    // 当てはまった組のステート名が空文字のとき、想定外の設定として警告ログが出る
+    [Test]
+    public void ResolveMotionStateName_組のステート名が空文字だと警告ログを出す()
+    {
+        var ability = CreateAbility(Condition(_seiryu, 4, ""));
+        LogAssert.Expect(LogType.Warning, AnyMessage);
+
+        ability.ResolveMotionStateName(ContextWithBuffs(_seiryu));
+    }
+
+    // 当てはまった組のステート名がnullなら、空文字と同様に土台のMotionStateNameを返す
+    [Test]
+    public void ResolveMotionStateName_組のステート名がnullなら土台のMotionStateNameを返す()
+    {
+        var ability = CreateAbility(Condition(_seiryu, 4, null));
+
+        Assert.AreEqual(BaseStateName, ability.ResolveMotionStateName(ContextWithBuffs(_seiryu)));
+    }
+
+    // 当てはまった組のステート名がnullのとき、想定外の設定として警告ログが出る
+    [Test]
+    public void ResolveMotionStateName_組のステート名がnullだと警告ログを出す()
+    {
+        var ability = CreateAbility(Condition(_seiryu, 4, null));
+        LogAssert.Expect(LogType.Warning, AnyMessage);
+
+        ability.ResolveMotionStateName(ContextWithBuffs(_seiryu));
     }
 
     // 判定対象は使用者自身(Self)のバフであり、味方・敵がそのバフをまとっていても切り替わらない
