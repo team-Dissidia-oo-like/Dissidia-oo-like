@@ -13,7 +13,7 @@ public enum BattleResult
 
 // TurnManagerを実際に周回させ、いずれかの陣営が全滅するまでターンを進行させる。
 // プレイヤーの手番ではBattleMenuManagerにアビリティ選択を開始させ、選択完了を待ってAbilityExecutorを実行する。
-// 敵の手番は最小限のAI(常に先頭のアビリティを、対象未指定=AbilityExecutor側のフォールバックで相手0番目に対して実行する)。
+// 敵の手番は最小限のAI(使えるアビリティのうち先頭のものを、対象未指定=AbilityExecutor側のフォールバックで相手0番目に対して実行する)。
 public class BattleLoop
 {
     public BattleLoop(
@@ -105,7 +105,9 @@ public class BattleLoop
 
     async UniTask ExecutePlayerTurnAsync(CharacterStatus actor, CancellationToken cancellation)
     {
-        _battleMenuManager.StartSelection(actor, _characters);
+        // 使用可否の判定に使う状態はBattleLoopが持つManager群から組み立てて渡す(BattleMenuManagerに状態効果を知らせないため)
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
+        _battleMenuManager.StartSelection(actor, _characters, context);
         var selection = await WaitForSelectionAsync(cancellation);
 
         // SingleAllyのみAllyTargetを、それ以外(Single/All/AllAlly)は常設のEnemyTargetを使う
@@ -120,16 +122,18 @@ public class BattleLoop
         await WaitForMotionFinishedAsync(cancellation);
     }
 
-    // 最小限のAI: アビリティを持っていれば常に先頭のものを、対象は指定せずAbilityExecutor側の
-    // フォールバック(相手0番目)に委ねて実行する。アビリティを持たない敵は何もしない。
+    // 最小限のAI: 使えるアビリティ(IsUsable)のうち先頭のものを、対象は指定せずAbilityExecutor側の
+    // フォールバック(相手0番目)に委ねて実行する。使えるアビリティが無い敵は何もしない。
     async UniTask ExecuteEnemyTurnAsync(CharacterStatus actor, CancellationToken cancellation)
     {
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        if (actor.Abilities.Count == 0) return;
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
+        var ability = actor.Abilities.FirstOrDefault(a => a.IsUsable(context));
+        if (ability == null) return;
 
-        AbilityExecutor.Execute(actor.Abilities[0], actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState);
+        AbilityExecutor.Execute(ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState);
         await WaitForMotionFinishedAsync(cancellation);
     }
 
