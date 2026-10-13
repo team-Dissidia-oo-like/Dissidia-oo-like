@@ -241,6 +241,66 @@ public class BuffConditionalAbilityDataAsset_Test
         ability.ResolveMotionStateName(ContextWithBuffs(_seiryu));
     }
 
+    // RequiredBuffがnullの組は当てはまらない扱いで無視され、後ろの当てはまる組の攻撃回数が使われる
+    [Test]
+    public void CalculateAttackCount_RequiredBuffがnullの組は無視され後ろの組の攻撃回数を返す()
+    {
+        var ability = CreateAbility(
+            Condition(null, 9, "Ignored"),
+            Condition(_seiryu, 4, "ShippuGiri_Seiryu"));
+
+        Assert.AreEqual(4, ability.CalculateAttackCount(ContextWithBuffs(_seiryu)));
+    }
+
+    // RequiredBuffがnullの組は当てはまらない扱いで無視され、後ろの当てはまる組のステート名が使われる
+    [Test]
+    public void ResolveMotionStateName_RequiredBuffがnullの組は無視され後ろの組のステート名を返す()
+    {
+        var ability = CreateAbility(
+            Condition(null, 9, "Ignored"),
+            Condition(_seiryu, 4, "ShippuGiri_Seiryu"));
+
+        Assert.AreEqual("ShippuGiri_Seiryu", ability.ResolveMotionStateName(ContextWithBuffs(_seiryu)));
+    }
+
+    // RequiredBuffがnullの組しか無いとき、(バフが1つも無くても)当てはまる扱いにならず土台のAttackCountを返す
+    [Test]
+    public void CalculateAttackCount_RequiredBuffがnullの組しか無いと土台のAttackCountを返す()
+    {
+        var ability = CreateAbility(Condition(null, 9, "Ignored"));
+
+        Assert.AreEqual(BaseAttackCount, ability.CalculateAttackCount(ContextWithBuffs()));
+    }
+
+    // RequiredBuffがnullの組しか無いとき、当てはまる扱いにならず土台のMotionStateNameを返す
+    [Test]
+    public void ResolveMotionStateName_RequiredBuffがnullの組しか無いと土台のMotionStateNameを返す()
+    {
+        var ability = CreateAbility(Condition(null, 9, "Ignored"));
+
+        Assert.AreEqual(BaseStateName, ability.ResolveMotionStateName(ContextWithBuffs()));
+    }
+
+    // RequiredBuffがnullの組があるとき、CalculateAttackCountで想定外の設定として警告ログが出る
+    [Test]
+    public void CalculateAttackCount_RequiredBuffがnullの組があると警告ログを出す()
+    {
+        var ability = CreateAbility(Condition(null, 9, "Ignored"));
+        LogAssert.Expect(LogType.Warning, AnyMessage);
+
+        ability.CalculateAttackCount(ContextWithBuffs());
+    }
+
+    // RequiredBuffがnullの組があるとき、ResolveMotionStateNameで想定外の設定として警告ログが出る
+    [Test]
+    public void ResolveMotionStateName_RequiredBuffがnullの組があると警告ログを出す()
+    {
+        var ability = CreateAbility(Condition(null, 9, "Ignored"));
+        LogAssert.Expect(LogType.Warning, AnyMessage);
+
+        ability.ResolveMotionStateName(ContextWithBuffs());
+    }
+
     // 判定対象は使用者自身(Self)のバフであり、味方・敵がそのバフをまとっていても切り替わらない
     [Test]
     public void CalculateAttackCount_味方や敵だけがバフをまとっていても土台のAttackCountを返す()
