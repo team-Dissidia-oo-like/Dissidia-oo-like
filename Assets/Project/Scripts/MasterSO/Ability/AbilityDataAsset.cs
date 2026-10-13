@@ -21,6 +21,10 @@ public class AbilityDataAsset : ScriptableObject
     public string MotionStateName;
 
     public virtual int CalculateAttackCount(IAbilityContext context) => AttackCount;
+
+    // 発動時に再生するAnimatorのstate名を使用者の状態から決める。既定は固定のMotionStateName。
+    // 攻撃回数を変える派生は、その攻撃回数ぶんのOnHitを置いたstateを返すこと(OnHitの数とヒット数を一致させるため)
+    public virtual string ResolveMotionStateName(IAbilityContext context) => MotionStateName;
     public virtual float CalculatePower(IAbilityContext context) => Power;
 
     // ダメージ計算に収まらない追加効果(バフ奪取・デバフ付与・行動順操作など)を発動する。デフォルトは何もしない。
