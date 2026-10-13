@@ -199,6 +199,48 @@ public class BuffConditionalAbilityDataAsset_Test
         ability.ResolveMotionStateName(ContextWithBuffs(_seiryu));
     }
 
+    // Conditionsがnullなら空として扱い、バフをまとっていても攻撃回数は土台のAttackCountを返す
+    [Test]
+    public void CalculateAttackCount_Conditionsがnullなら土台のAttackCountを返す()
+    {
+        var ability = CreateAbility();
+        ability.Conditions = null;
+
+        Assert.AreEqual(BaseAttackCount, ability.CalculateAttackCount(ContextWithBuffs(_seiryu)));
+    }
+
+    // Conditionsがnullなら空として扱い、バフをまとっていてもステート名は土台のMotionStateNameを返す
+    [Test]
+    public void ResolveMotionStateName_Conditionsがnullなら土台のMotionStateNameを返す()
+    {
+        var ability = CreateAbility();
+        ability.Conditions = null;
+
+        Assert.AreEqual(BaseStateName, ability.ResolveMotionStateName(ContextWithBuffs(_seiryu)));
+    }
+
+    // Conditionsがnullのとき、CalculateAttackCountで想定外の設定として警告ログが出る
+    [Test]
+    public void CalculateAttackCount_Conditionsがnullだと警告ログを出す()
+    {
+        var ability = CreateAbility();
+        ability.Conditions = null;
+        LogAssert.Expect(LogType.Warning, AnyMessage);
+
+        ability.CalculateAttackCount(ContextWithBuffs(_seiryu));
+    }
+
+    // Conditionsがnullのとき、ResolveMotionStateNameで想定外の設定として警告ログが出る
+    [Test]
+    public void ResolveMotionStateName_Conditionsがnullだと警告ログを出す()
+    {
+        var ability = CreateAbility();
+        ability.Conditions = null;
+        LogAssert.Expect(LogType.Warning, AnyMessage);
+
+        ability.ResolveMotionStateName(ContextWithBuffs(_seiryu));
+    }
+
     // 判定対象は使用者自身(Self)のバフであり、味方・敵がそのバフをまとっていても切り替わらない
     [Test]
     public void CalculateAttackCount_味方や敵だけがバフをまとっていても土台のAttackCountを返す()
