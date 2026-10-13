@@ -20,6 +20,25 @@ public class AbilityDataAsset : ScriptableObject
     // 発動時に再生するAnimatorのstate名(Animator.Playで直接指定する)。キャラクターごとに同名のstateを用意する運用とする
     public string MotionStateName;
 
+    // 使うのに必要なバフ。使用者がすべてまとっているときだけ使える。空(またはnull)なら常に使える
+    public BuffDataAsset[] RequiredBuffs;
+
+    // 使用者の状態から、このアビリティを今使えるかを判定する。既定はRequiredBuffsをすべてまとっているか。
+    // バフ以外の条件が必要な派生はこれを上書きする
+    public virtual bool IsUsable(IAbilityContext context)
+    {
+        foreach (var buff in RequiredBuffs ?? System.Array.Empty<BuffDataAsset>())
+        {
+            if (buff == null)
+            {
+                Debug.LogWarning($"{nameof(AbilityDataAsset)}({name}): RequiredBuffsにnullの要素があります。この要素は無視します。");
+                continue;
+            }
+            if (!context.Self.HasBuff(buff.Id)) return false;
+        }
+        return true;
+    }
+
     public virtual int CalculateAttackCount(IAbilityContext context) => AttackCount;
 
     // 発動時に再生するAnimatorのstate名を使用者の状態から決める。既定は固定のMotionStateName。
