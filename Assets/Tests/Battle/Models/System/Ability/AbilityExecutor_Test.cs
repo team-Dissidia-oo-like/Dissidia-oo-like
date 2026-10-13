@@ -369,6 +369,188 @@ public class AbilityExecutor_Test
         DestroyAll(created);
     }
 
+    // 通常のAbilityDataAssetでは、AbilityMotionRequestのステート名はアセットのMotionStateNameがそのまま使われる
+    [Test]
+    public void Execute_通常のアビリティはMotionStateNameがそのままAbilityMotionRequestへ渡される()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        var ability = CreateAbility(power: 10f, attackCount: 1, target: AbilityTarget.Single, created);
+        ability.MotionStateName = "Slash";
+
+        var received = ExecuteAndCaptureRequest(ability, user, enemies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual("Slash", received.MotionStateName);
+
+        DestroyAll(created);
+    }
+
+    // 必要なバフを付与するアビリティを、そのバフが無い状態で使った場合、ヒット数は土台の攻撃回数になる(自身の付与で判定が変わらない)
+    [Test]
+    public void Execute_自身が付与するバフが無い状態で使うとヒット数は土台の攻撃回数になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        var ability = CreateSelfBuffingConditionalAbility(created);
+
+        var received = ExecuteAndCaptureRequest(ability, user, enemies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual(3, received.Hits.Count);
+
+        DestroyAll(created);
+    }
+
+    // 必要なバフを付与するアビリティを、そのバフが無い状態で使った場合、ステート名は土台のMotionStateNameになる(自身の付与で判定が変わらない)
+    [Test]
+    public void Execute_自身が付与するバフが無い状態で使うとステート名は土台のMotionStateNameになる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        var ability = CreateSelfBuffingConditionalAbility(created);
+
+        var received = ExecuteAndCaptureRequest(ability, user, enemies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual("ShippuGiri", received.MotionStateName);
+
+        DestroyAll(created);
+    }
+
+    // バフが無い状態で使っても、アビリティ自身のTriggeredBuffsは判定の後に使用者へ付与される
+    [Test]
+    public void Execute_自身が付与するバフが無い状態で使っても使用後はそのバフが使用者に付与されている()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        var ability = CreateSelfBuffingConditionalAbility(created);
+        var requiredBuff = ability.TriggeredBuffs[0];
+
+        ExecuteAndCaptureRequest(ability, user, enemies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.IsTrue(statusEffectManager.GetBuffState(user.Id).HasBuff(requiredBuff.Id));
+
+        DestroyAll(created);
+    }
+
+    // 必要なバフを既にまとった状態で使った場合、ヒット数は組の攻撃回数になる
+    [Test]
+    public void Execute_必要なバフをまとった状態で使うとヒット数は組の攻撃回数になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        var ability = CreateSelfBuffingConditionalAbility(created);
+        statusEffectManager.TryApply(user.Id, ability.TriggeredBuffs[0]);
+
+        var received = ExecuteAndCaptureRequest(ability, user, enemies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual(4, received.Hits.Count);
+
+        DestroyAll(created);
+    }
+
+    // 必要なバフを既にまとった状態で使った場合、ステート名は組のステート名になる
+    [Test]
+    public void Execute_必要なバフをまとった状態で使うとステート名は組のステート名になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        var ability = CreateSelfBuffingConditionalAbility(created);
+        statusEffectManager.TryApply(user.Id, ability.TriggeredBuffs[0]);
+
+        var received = ExecuteAndCaptureRequest(ability, user, enemies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual("ShippuGiri_Seiryu", received.MotionStateName);
+
+        DestroyAll(created);
+    }
+
+    // バフの無い状態から続けて2回使うと、1回目で付与されたバフにより2回目からヒット数が組の攻撃回数になる
+    [Test]
+    public void Execute_同じアビリティを2回使うと2回目からヒット数が組の攻撃回数になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        var ability = CreateSelfBuffingConditionalAbility(created);
+
+        ExecuteAndCaptureRequest(ability, user, enemies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+        var second = ExecuteAndCaptureRequest(ability, user, enemies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual(4, second.Hits.Count);
+
+        DestroyAll(created);
+    }
+
+    // バフの無い状態から続けて2回使うと、2回目からステート名が組のステート名になる
+    [Test]
+    public void Execute_同じアビリティを2回使うと2回目からステート名が組のステート名になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 1, created);
+        var ability = CreateSelfBuffingConditionalAbility(created);
+
+        ExecuteAndCaptureRequest(ability, user, enemies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+        var second = ExecuteAndCaptureRequest(ability, user, enemies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreEqual("ShippuGiri_Seiryu", second.MotionStateName);
+
+        DestroyAll(created);
+    }
+
+    // 疾風斬り相当: 土台3ヒット/ステートShippuGiri、自身に付与するバフ(青龍の加護相当)をまとっていれば4ヒット/ShippuGiri_Seiryu
+    static BuffConditionalAbilityDataAsset CreateSelfBuffingConditionalAbility(List<Object> created)
+    {
+        var buff = ScriptableObject.CreateInstance<BuffDataAsset>();
+        buff.Name = "青龍の加護";
+        buff.Frame = EffectFrame.Silver;
+        // OnValidateはCreateInstanceでは自動実行されずIdが空のままになるため、明示的に採番する
+        var onValidate = typeof(StatusEffectDataAsset).GetMethod("OnValidate", BindingFlags.NonPublic | BindingFlags.Instance);
+        onValidate.Invoke(buff, null);
+        created.Add(buff);
+
+        var ability = ScriptableObject.CreateInstance<BuffConditionalAbilityDataAsset>();
+        ability.Power = 10f;
+        ability.AttackCount = 3;
+        ability.Target = AbilityTarget.Single;
+        ability.MotionStateName = "ShippuGiri";
+        ability.TriggeredBuffs = new[] { buff };
+        ability.Conditions = new List<BuffConditionalAbilityDataAsset.BuffCondition>
+        {
+            new BuffConditionalAbilityDataAsset.BuffCondition
+            {
+                RequiredBuff = buff,
+                AttackCount = 4,
+                MotionStateName = "ShippuGiri_Seiryu",
+            },
+        };
+        created.Add(ability);
+        return ability;
+    }
+
+    static AbilityMotionRequest ExecuteAndCaptureRequest(
+        AbilityDataAsset ability,
+        CharacterStatus user,
+        List<CharacterStatus> enemies,
+        StatusEffectManager statusEffectManager,
+        SpecialParameterManager specialParameterManager,
+        TurnOrderCalculator turnOrderCalculator)
+    {
+        var abilityMotionState = new AbilityMotionState();
+        AbilityMotionRequest? received = null;
+        using var subscription = abilityMotionState.OnMotionRequested.Subscribe(r => received = r);
+
+        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
+
+        Assert.IsTrue(received.HasValue, "RequestMotionが呼ばれていない");
+        return received.Value;
+    }
+
     static (StatusEffectManager, SpecialParameterManager, TurnOrderCalculator, CharacterStatus user, List<CharacterStatus> enemies) CreateContext(int enemyCount, List<Object> created)
     {
         var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
