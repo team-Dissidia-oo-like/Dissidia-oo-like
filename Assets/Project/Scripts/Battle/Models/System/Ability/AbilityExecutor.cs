@@ -23,7 +23,11 @@ public static class AbilityExecutor
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager);
         var targets = ResolveTargets(ability.Target, user, characters, selectedTarget);
+        // 攻撃回数と再生するstate名は、下のTriggeredBuffs付与より前に続けて決める。
+        // contextは状態のコピーではなくStatusEffectManagerの中身をそのまま見ているため、付与の後に決めると
+        // 「攻撃回数は付与前、stateは付与後」と食い違い、クリップのOnHitの数とヒット数が合わなくなる
         var attackCount = ability.CalculateAttackCount(context);
+        var motionStateName = ability.ResolveMotionStateName(context);
         var powerPerHit = ability.CalculatePower(context);
 
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
@@ -59,7 +63,7 @@ public static class AbilityExecutor
             ability.ApplyAdditionalEffect(user.Id, target.Id, statusEffectManager, turnOrderCalculator, characters);
         }
 
-        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, ability.MotionStateName, hits, ability.Attribute, ability.AttackType));
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, motionStateName, hits, ability.Attribute, ability.AttackType));
     }
 
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))
