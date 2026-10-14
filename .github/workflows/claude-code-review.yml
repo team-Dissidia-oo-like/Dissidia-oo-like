@@ -12,6 +12,13 @@ jobs:
       pull-requests: write
       id-token: write
     steps:
+      # @reviewを受け付けたことがPR上で分かるよう、トリガーコメントに👀を付ける
+      - name: Add eyes reaction to trigger comment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh api -X POST "repos/${{ github.repository }}/issues/comments/${{ github.event.comment.id }}/reactions" -f content=eyes --silent
+
       - name: Resolve PR head branch
         id: pr
         env:
