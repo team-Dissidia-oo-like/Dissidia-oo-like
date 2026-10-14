@@ -79,6 +79,59 @@ public class AbilityExecutor_FocusTarget_Test
         DestroyAll(created);
     }
 
+    // 全体攻撃(All)で先頭以外の敵を選択していた場合、狙う相手は対象の先頭ではなく選択していた敵になる(D-148)
+    [Test]
+    public void Execute_All_選択した敵がいるとき狙う相手は選択した敵になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 3, created);
+        var ability = CreateAbility(AbilityTarget.All, created);
+
+        var received = ExecuteAndCaptureRequest(
+            ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator,
+            selectedTarget: enemies[2]);
+
+        Assert.AreSame(enemies[2], received.FocusTarget);
+
+        DestroyAll(created);
+    }
+
+    // 全体攻撃(All)で選択が無い場合、狙う相手は対象の先頭(生存している敵の先頭)になる
+    [Test]
+    public void Execute_All_選択が無いとき狙う相手は対象の先頭になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 2, created);
+        var ability = CreateAbility(AbilityTarget.All, created);
+
+        var received = ExecuteAndCaptureRequest(
+            ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreSame(enemies[0], received.FocusTarget);
+
+        DestroyAll(created);
+    }
+
+    // 全体攻撃(All)で選択が無く先頭の敵が戦闘不能の場合、狙う相手は対象から除外されない次の生存している敵になる
+    [Test]
+    public void Execute_All_選択が無く先頭の敵が戦闘不能のとき狙う相手は次の生存している敵になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
+            CreateContext(enemyCount: 2, created);
+        enemies[0].SetCurrentHp(0);
+        var ability = CreateAbility(AbilityTarget.All, created);
+
+        var received = ExecuteAndCaptureRequest(
+            ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreSame(enemies[1], received.FocusTarget);
+
+        DestroyAll(created);
+    }
+
     static AbilityMotionRequest ExecuteAndCaptureRequest(
         AbilityDataAsset ability,
         CharacterStatus user,
