@@ -35,6 +35,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleMenuManager>(Lifetime.Singleton);
         builder.Register<BattleCursorSystem>(Lifetime.Singleton);
         builder.Register<BattleLoop>(Lifetime.Singleton);
+        builder.Register<EnemyAbilitySelector>(Lifetime.Singleton);
+        builder.Register<SystemRandomSource>(Lifetime.Singleton).As<IRandomSource>();
         builder.Register<BattleIntroState>(Lifetime.Singleton);
         builder.Register<AbilityMotionState>(Lifetime.Singleton);
         builder.Register<TotalDamagePopupState>(Lifetime.Singleton);
