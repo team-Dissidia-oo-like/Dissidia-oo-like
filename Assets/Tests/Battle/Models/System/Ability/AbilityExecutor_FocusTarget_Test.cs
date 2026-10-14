@@ -132,6 +132,60 @@ public class AbilityExecutor_FocusTarget_Test
         DestroyAll(created);
     }
 
+    // SingleAllyで先頭以外の味方を選択した場合、狙う相手は選んだ味方になる
+    [Test]
+    public void Execute_SingleAlly_選択した味方がいるとき狙う相手は選んだ味方になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, allies) =
+            CreateAllyContext(allyCount: 3, created);
+        var ability = CreateAbility(AbilityTarget.SingleAlly, created);
+
+        var received = ExecuteAndCaptureRequest(
+            ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator,
+            selectedTarget: allies[2]);
+
+        Assert.AreSame(allies[2], received.FocusTarget);
+
+        DestroyAll(created);
+    }
+
+    // SingleAllyで選択が無い場合、狙う相手は対象の先頭(生存している味方の先頭)になる
+    [Test]
+    public void Execute_SingleAlly_選択が無いとき狙う相手は対象の先頭になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, allies) =
+            CreateAllyContext(allyCount: 2, created);
+        var ability = CreateAbility(AbilityTarget.SingleAlly, created);
+
+        var received = ExecuteAndCaptureRequest(
+            ability, user, allies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreSame(allies[0], received.FocusTarget);
+
+        DestroyAll(created);
+    }
+
+    // AllAllyで選択が無く先頭の味方が戦闘不能の場合、狙う相手は対象の先頭(次の生存している味方)になる
+    [Test]
+    public void Execute_AllAlly_選択が無いとき狙う相手は生存している味方の先頭になる()
+    {
+        var created = new List<Object>();
+        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, allies) =
+            CreateAllyContext(allyCount: 3, created);
+        allies[0].SetCurrentHp(0);
+        var ability = CreateAbility(AbilityTarget.AllAlly, created);
+
+        // 戦闘不能のallies[0]は対象から外れるため、対象の先頭はallies[1]になる(使用者はallies[2])
+        var received = ExecuteAndCaptureRequest(
+            ability, allies[2], allies, statusEffectManager, specialParameterManager, turnOrderCalculator);
+
+        Assert.AreSame(allies[1], received.FocusTarget);
+
+        DestroyAll(created);
+    }
+
     static AbilityMotionRequest ExecuteAndCaptureRequest(
         AbilityDataAsset ability,
         CharacterStatus user,
@@ -190,6 +244,37 @@ public class AbilityExecutor_FocusTarget_Test
         }
 
         return (statusEffectManager, specialParameterManager, new TurnOrderCalculator(), user, enemies);
+    }
+
+    // SingleAlly/AllAllyの狙う相手を検証するため、味方(プレイヤー)側だけを複数人用意するコンテキスト。使用者は先頭の味方
+    static (StatusEffectManager, SpecialParameterManager, TurnOrderCalculator, CharacterStatus user, List<CharacterStatus> allies) CreateAllyContext(int allyCount, List<Object> created)
+    {
+        var playerPairs = new List<PlayerDataPositionPair>();
+        for (var i = 0; i < allyCount; i++)
+        {
+            var playerAsset = ScriptableObject.CreateInstance<PlayerDataAsset>();
+            playerAsset.Speed = 10f;
+            playerAsset.HP = 100;
+            EnsureId(playerAsset);
+            created.Add(playerAsset);
+            playerPairs.Add(new PlayerDataPositionPair(playerAsset, i));
+        }
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(playerPairs, new List<EnemyDataPositionPair>());
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var turnManager = new TurnManager(battleMemberManager, new TurnOrderCalculator());
+        var statusEffectManager = new StatusEffectManager(turnManager, battleMemberManager);
+        var specialParameterManager = new SpecialParameterManager();
+
+        var allies = battleMemberManager.Characters.Where(c => c.Team == CharacterTeam.Player).ToList();
+        foreach (var ally in allies)
+        {
+            ally.SetCurrentHp(100);
+        }
+
+        return (statusEffectManager, specialParameterManager, new TurnOrderCalculator(), allies[0], allies);
     }
 
     static IReadOnlyList<CharacterStatus> AllCharacters(CharacterStatus player, List<CharacterStatus> enemies)
