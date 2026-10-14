@@ -214,6 +214,30 @@ public class StatusEffectDisplay_ViewModel_Test
         Assert.AreEqual("攻", latest[0].PlaceholderLetter);
     }
 
+    // 効果名が空文字の効果は、仮表示の文字が空文字になる
+    [Test]
+    public void ObserveEffects_効果名が空なら仮表示の文字は空文字になる()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("", 3, EffectFrame.Silver));
+
+        var latest = Observe(_player.Id).Last();
+
+        Assert.AreEqual(string.Empty, latest[0].PlaceholderLetter);
+    }
+
+    // アイコン画像が設定されている効果でも、仮表示の文字(効果名の1文字目)は値として持つ(出し分けはViewが行う)
+    [Test]
+    public void ObserveEffects_アイコン画像があっても仮表示の文字は効果名の1文字目を持つ()
+    {
+        var buff = CreateBuff("加速", 3, EffectFrame.Silver);
+        buff.Icon = CreateSprite();
+        _manager.TryApply(_player.Id, buff);
+
+        var latest = Observe(_player.Id).Last();
+
+        Assert.AreEqual("加", latest[0].PlaceholderLetter);
+    }
+
     // 対象キャラの手番終了で残りターンが減ると、減った後の残りターンを持つ一覧が流れる
     [Test]
     public void ObserveEffects_手番終了で残りターンが減った一覧が流れる()
