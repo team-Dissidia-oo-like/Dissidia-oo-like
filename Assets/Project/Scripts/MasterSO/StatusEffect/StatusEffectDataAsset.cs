@@ -5,6 +5,7 @@ public abstract class StatusEffectDataAsset : ScriptableObject
     [SerializeField, ReadOnly] string id;
     public string Id => id;
     public string Name;
+    public Sprite Icon; // 状態効果アイコンの画像。未設定(null)ならView側でバフ/デバフの色の地+効果名の1文字目の仮表示になる
 
     public int DurationTurns;
     public EffectFrame Frame;
