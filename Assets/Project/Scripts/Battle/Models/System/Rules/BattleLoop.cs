@@ -13,7 +13,7 @@ public enum BattleResult
 
 // TurnManagerを実際に周回させ、いずれかの陣営が全滅するまでターンを進行させる。
 // プレイヤーの手番ではBattleMenuManagerにアビリティ選択を開始させ、選択完了を待ってAbilityExecutorを実行する。
-// 敵の手番は最小限のAI(使えるアビリティのうち先頭のものを、対象未指定=AbilityExecutor側のフォールバックで相手0番目に対して実行する)。
+// 敵の手番はEnemyAbilitySelectorが選んだアビリティと対象を実行する。
 public class BattleLoop
 {
     public BattleLoop(
@@ -27,7 +27,9 @@ public class BattleLoop
         AbilityMotionState abilityMotionState,
         HpStopperManager hpStopperManager,
         HpStopperReleaseNoticeState hpStopperReleaseNoticeState,
-        TotalDamagePopupState totalDamagePopupState)
+        TotalDamagePopupState totalDamagePopupState,
+        // 省略時はSystemRandomSourceを使うものを作る(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        EnemyAbilitySelector enemyAbilitySelector = null)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -40,6 +42,7 @@ public class BattleLoop
         _hpStopperManager = hpStopperManager;
         _hpStopperReleaseNoticeState = hpStopperReleaseNoticeState;
         _totalDamagePopupState = totalDamagePopupState;
+        _enemyAbilitySelector = enemyAbilitySelector ?? new EnemyAbilitySelector(new SystemRandomSource());
     }
 
     readonly TurnManager _turnManager;
@@ -53,6 +56,7 @@ public class BattleLoop
     readonly HpStopperManager _hpStopperManager;
     readonly HpStopperReleaseNoticeState _hpStopperReleaseNoticeState;
     readonly TotalDamagePopupState _totalDamagePopupState;
+    readonly EnemyAbilitySelector _enemyAbilitySelector;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
     {
@@ -122,18 +126,17 @@ public class BattleLoop
         await WaitForMotionFinishedAsync(cancellation);
     }
 
-    // 最小限のAI: 使えるアビリティ(IsUsable)のうち先頭のものを、対象は指定せずAbilityExecutor側の
-    // フォールバック(相手0番目)に委ねて実行する。使えるアビリティが無い敵は何もしない。
+    // 使うアビリティと対象はEnemyAbilitySelectorが決める。選べるものが無ければ(null)何もしない
     async UniTask ExecuteEnemyTurnAsync(CharacterStatus actor, CancellationToken cancellation)
     {
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
         var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
-        var ability = actor.Abilities.FirstOrDefault(a => a.IsUsable(context));
-        if (ability == null) return;
+        var action = _enemyAbilitySelector.Select(actor, _characters, context);
+        if (action == null) return;
 
-        AbilityExecutor.Execute(ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState);
+        AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target);
         await WaitForMotionFinishedAsync(cancellation);
     }
 
