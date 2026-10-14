@@ -1,0 +1,21 @@
+using UnityEngine;
+
+// 状態効果アイコン1個ぶんの表示用の値。ViewにModelの型(ActiveStatusEffect等)を触らせないため、
+// StatusEffectDisplay_ViewModelが通知のたびにActiveStatusEffectから値を写して作り直す(可変なModelを握らせない)。
+public readonly struct StatusEffectIconData
+{
+    public StatusEffectIconData(Sprite icon, string placeholderLetter, bool isBuff, EffectFrame frame, int remainingTurns)
+    {
+        Icon = icon;
+        PlaceholderLetter = placeholderLetter;
+        IsBuff = isBuff;
+        Frame = frame;
+        RemainingTurns = remainingTurns;
+    }
+
+    public Sprite Icon { get; }               // アイコン画像。nullならView側で仮表示にする
+    public string PlaceholderLetter { get; }  // 仮表示用の文字(効果名の1文字目。効果名が空なら空文字)。画像の有無にかかわらず持つ
+    public bool IsBuff { get; }               // バフならtrue、デバフならfalse(仮表示の地の色の出し分けに使う)
+    public EffectFrame Frame { get; }         // 格(縁取りの出し分けに使う)
+    public int RemainingTurns { get; }        // 残りターン
+}

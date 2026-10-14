@@ -55,6 +55,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleMenu_ViewModel>(Lifetime.Singleton);
         builder.Register<AllyStatus_ViewModel>(Lifetime.Singleton);
         builder.Register<EnemyStatus_ViewModel>(Lifetime.Singleton);
+        builder.Register<StatusEffectDisplay_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleIntro_ViewModel>(Lifetime.Singleton);
         builder.Register<BattlePause_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleResult_ViewModel>(Lifetime.Singleton);
