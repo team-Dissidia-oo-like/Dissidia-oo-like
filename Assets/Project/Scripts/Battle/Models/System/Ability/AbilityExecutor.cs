@@ -63,7 +63,9 @@ public static class AbilityExecutor
             ability.ApplyAdditionalEffect(user.Id, target.Id, statusEffectManager, turnOrderCalculator, characters);
         }
 
-        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, motionStateName, hits, ability.Attribute, ability.AttackType));
+        // 狙う相手は、全体攻撃でもプレイヤーがカーソルで選んでいた相手を優先する(D-148)。選択の無い手番(敵)は対象の先頭
+        var focusTarget = selectedTarget ?? targets.FirstOrDefault();
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget));
     }
 
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))

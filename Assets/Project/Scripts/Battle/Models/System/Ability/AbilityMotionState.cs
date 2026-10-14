@@ -85,8 +85,10 @@ public readonly struct AbilityMotionRequest
     public readonly IReadOnlyList<AbilityHit> Hits;
     public readonly AttributeType Attribute;
     public readonly AttackType AttackType;
+    // 狙う相手。Viewが行為者の向き直りと移動先に使う(D-148)。選択された対象があればそれ、無ければ対象の先頭。対象が無ければnull
+    public readonly CharacterStatus FocusTarget;
 
-    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType)
+    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType, CharacterStatus focusTarget = null)
     {
         ActorId = actorId;
         AbilityName = abilityName;
@@ -94,6 +96,7 @@ public readonly struct AbilityMotionRequest
         Hits = hits;
         Attribute = attribute;
         AttackType = attackType;
+        FocusTarget = focusTarget;
     }
 }
 

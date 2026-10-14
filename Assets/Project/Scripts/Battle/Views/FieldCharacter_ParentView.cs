@@ -15,6 +15,8 @@ using VContainer;
 // Signalの配線は、シーン上のBattleIntroDirectorに付いたSignalReceiverがInspectorで行う。
 // また、AbilityMotionState.OnMotionRequestedを購読し、行為者のモーション再生をAbilityMotion_ChildViewへ仲介するほか、
 // モーション再生開始と同時にアビリティ名ポップアップ(AbilityNameObject)を表示する。
+// モーション中は行為者のルートTransformを狙う相手(AbilityMotionRequest.FocusTarget)へ向け、移動のAnimationEventで
+// 相手の手前へ動かし、終了時に元の位置・向きへ瞬間的に戻す(D-147〜D-149)。
 public class FieldCharacter_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _nodeRoot; // 生成した要素の親(3Dフィールド上のTransform)
@@ -36,6 +38,9 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] GameObject _stopperReleaseNoticePrefab; // HPストッパー解除通知のプレハブ(HpStopperReleaseNoticeObject)。表示先・表示位置はアビリティ名ポップアップと共用する
     [SerializeField] float _stopperReleaseNoticeSeconds = 4.5f; // HPストッパー解除通知を表示し続ける秒数
     [SerializeField] float _stopperReleaseNoticeGapSeconds = 1f; // 複数体同時解除時、1件の通知が消えてから次が表示されるまでの間隔
+
+    [SerializeField] float _approachStopDistance = 10f; // アビリティ中の移動で、狙う相手の位置からこの距離だけ手前で止まる(ワールド座標の水平距離)
+    [SerializeField] float _faceTurnSeconds = 0.1f; // モーション開始時、狙う相手の方へ向き直るのにかける秒数(0なら即座に向く)
 
     readonly List<Transform> _allyTransforms = new();
     readonly List<Transform> _enemyTransforms = new();
@@ -163,9 +168,66 @@ public class FieldCharacter_ParentView : MonoBehaviour
             return;
         }
 
-        motionChildView.Play(_abilityMotionState, request.MotionStateName);
+        // 元の位置・向きはモーション開始時に覚え、終了時にそのまま戻す
+        var homePosition = actorTransform.position;
+        var homeRotation = actorTransform.rotation;
+
+        Transform focusTransform = null;
+        if (request.FocusTarget != null && request.FocusTarget != actor)
+        {
+            TryGetTransform(request.FocusTarget, out focusTransform);
+        }
+        FaceTowards(actorTransform, focusTransform);
+
+        motionChildView.Play(
+            _abilityMotionState,
+            request.MotionStateName,
+            seconds => ApproachTarget(actorTransform, focusTransform, seconds),
+            () => ReturnHome(actorTransform, homePosition, homeRotation));
 
         ShowAbilityNameAsync(request.AbilityName).Forget();
+    }
+
+    // 行為者のルートTransformを狙う相手の方へ水平に向き直らせる。
+    // 相手が無い、または真上・真下など水平方向が決まらないときは向き直らない(LookRotationにゼロベクトルを渡せないため)
+    void FaceTowards(Transform actorTransform, Transform focusTransform)
+    {
+        if (focusTransform == null) return;
+
+        var direction = focusTransform.position - actorTransform.position;
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.0001f) return;
+
+        var lookRotation = Quaternion.LookRotation(direction);
+        if (_faceTurnSeconds <= 0f)
+        {
+            actorTransform.rotation = lookRotation;
+            return;
+        }
+        actorTransform.DORotateQuaternion(lookRotation, _faceTurnSeconds);
+    }
+
+    // 移動のAnimationEvent(OnApproachTarget)から呼ばれる。狙う相手の_approachStopDistanceだけ手前へ、seconds秒かけて移動する。
+    // 高さは行為者の今の高さのまま(ジャンプなどの上下はクリップ側の動きに任せる)
+    void ApproachTarget(Transform actorTransform, Transform focusTransform, float seconds)
+    {
+        if (focusTransform == null) return;
+
+        var direction = focusTransform.position - actorTransform.position;
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.0001f) return;
+
+        var destination = focusTransform.position - direction.normalized * _approachStopDistance;
+        destination.y = actorTransform.position.y;
+        actorTransform.DOMove(destination, seconds);
+    }
+
+    // OnMotionEnd(NotifyMotionFinishedより前)から呼ばれる。動いている途中のTweenを止め、位置・向きを代入で瞬間的に戻す(D-149)
+    void ReturnHome(Transform actorTransform, Vector3 homePosition, Quaternion homeRotation)
+    {
+        actorTransform.DOKill();
+        actorTransform.position = homePosition;
+        actorTransform.rotation = homeRotation;
     }
 
     // CharacterStatusのTeam/PartyIndexから、対応する配置済みTransformを解決する
