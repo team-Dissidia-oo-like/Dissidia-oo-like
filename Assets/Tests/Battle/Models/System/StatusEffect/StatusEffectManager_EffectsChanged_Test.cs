@@ -259,6 +259,137 @@ public class StatusEffectManager_EffectsChanged_Test
         CollectionAssert.DoesNotContain(_received, _enemy.Id);
     }
 
+    // 既に解除済みの効果をRemoveし直すなど、取り除く対象が無ければ一覧が変わらないので何も流れない
+    [Test]
+    public void Remove_取り除く対象が無ければ何も流れない()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        var active = _manager.GetActiveEffects(_player.Id)[0];
+        _manager.Remove(_player.Id, active);
+        _received.Clear();
+
+        _manager.Remove(_player.Id, active);
+
+        CollectionAssert.IsEmpty(_received);
+    }
+
+    // 付いていない効果をTryRemoveEffectで取り除こうとしても、一覧が変わらないので何も流れない
+    [Test]
+    public void TryRemoveEffect_取り除く対象が無ければ何も流れない()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        _received.Clear();
+
+        var result = _manager.TryRemoveEffect(_player.Id, CreateBuff("気合", 3, EffectFrame.Silver));
+
+        Assert.IsFalse(result, "前提: 付いていない効果なので取り除けないはず");
+        CollectionAssert.IsEmpty(_received);
+    }
+
+    // デバフしか持たないキャラにTryRemoveOneBuffしても、解除するバフが無く一覧が変わらないので何も流れない
+    [Test]
+    public void TryRemoveOneBuff_バフが無ければ何も流れない()
+    {
+        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン", 3, EffectFrame.None));
+        _received.Clear();
+
+        var result = _manager.TryRemoveOneBuff(_player.Id);
+
+        Assert.IsFalse(result, "前提: バフを持っていないので解除できないはず");
+        CollectionAssert.IsEmpty(_received);
+    }
+
+    // 奪われる側がバフを持っていなければ、どちらの一覧も変わらないので何も流れない
+    [Test]
+    public void TryTransferOneBuff_奪うバフが無ければ何も流れない()
+    {
+        _manager.TryApply(_enemy.Id, CreateDebuff("攻撃力ダウン", 3, EffectFrame.None));
+        _received.Clear();
+
+        var result = _manager.TryTransferOneBuff(_enemy.Id, _player.Id);
+
+        Assert.IsFalse(result, "前提: バフを持っていないので奪えないはず");
+        CollectionAssert.IsEmpty(_received);
+    }
+
+    // 奪ったバフが受け手の枠に入らなかった場合、受け手の一覧は変わらないので受け手のIDは流れない
+    [Test]
+    public void TryTransferOneBuff_受け手の枠に入らなかった場合は受け手のIDが流れない()
+    {
+        FillWithBuffs(_player.Id, 10, EffectFrame.Silver);
+        _manager.TryApply(_enemy.Id, CreateBuff("加速", 3, EffectFrame.None));
+        _received.Clear();
+
+        _manager.TryTransferOneBuff(_enemy.Id, _player.Id);
+
+        Assert.AreEqual(10, _manager.GetActiveEffects(_player.Id).Count, "前提: 受け手は満杯・無枠なしなので付与に失敗するはず");
+        Assert.IsFalse(_manager.GetActiveEffects(_player.Id).Any(e => e.Name == "加速"), "前提: 奪ったバフは受け手に入っていないはず");
+        CollectionAssert.DoesNotContain(_received, _player.Id);
+    }
+
+    // 奪ったバフが受け手の枠に入らなかった場合でも、奪われた側の一覧は変わっているので奪われた側のIDは流れる
+    [Test]
+    public void TryTransferOneBuff_受け手の枠に入らなかった場合も奪われた側のIDは流れる()
+    {
+        FillWithBuffs(_player.Id, 10, EffectFrame.Silver);
+        _manager.TryApply(_enemy.Id, CreateBuff("加速", 3, EffectFrame.None));
+        _received.Clear();
+
+        _manager.TryTransferOneBuff(_enemy.Id, _player.Id);
+
+        Assert.AreEqual(0, _manager.GetActiveEffects(_enemy.Id).Count, "前提: 奪われた側からはバフが取り除かれるはず");
+        CollectionAssert.Contains(_received, _enemy.Id);
+    }
+
+    // 移すバフが0件(デバフしか持たない)なら、どちらの一覧も変わらないので何も流れない
+    [Test]
+    public void TransferAllBuffs_移すものが0件なら何も流れない()
+    {
+        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン", 3, EffectFrame.None));
+        _received.Clear();
+
+        var count = _manager.TransferAllBuffs(_player.Id, _enemy.Id);
+
+        Assert.AreEqual(0, count, "前提: バフを持っていないので移す数は0のはず");
+        CollectionAssert.IsEmpty(_received);
+    }
+
+    // 移すデバフが0件(バフしか持たない)なら、どちらの一覧も変わらないので何も流れない
+    [Test]
+    public void TransferAllDebuffs_移すものが0件なら何も流れない()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        _received.Clear();
+
+        var count = _manager.TransferAllDebuffs(_player.Id, _enemy.Id);
+
+        Assert.AreEqual(0, count, "前提: デバフを持っていないので移す数は0のはず");
+        CollectionAssert.IsEmpty(_received);
+    }
+
+    // 一度も効果を持ったことのないキャラが手番を終えても、何も流れない
+    [Test]
+    public void TurnEnded_効果を一度も持っていないキャラの手番終了では何も流れない()
+    {
+        _turnManager.EndTurn(_player);
+
+        CollectionAssert.IsEmpty(_received);
+    }
+
+    // 効果がすべて期限切れで消えた後(効果を1つも持っていない状態)に手番を終えても、何も流れない
+    [Test]
+    public void TurnEnded_効果がすべて消えた後の手番終了では何も流れない()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("気合", 1, EffectFrame.Silver));
+        _turnManager.EndTurn(_player);
+        Assert.AreEqual(0, _manager.GetActiveEffects(_player.Id).Count, "前提: 期限切れで効果が1つも残っていないはず");
+        _received.Clear();
+
+        _turnManager.EndTurn(_player);
+
+        CollectionAssert.IsEmpty(_received);
+    }
+
     void FillWithBuffs(string characterId, int count, EffectFrame frame)
     {
         for (var i = 0; i < count; i++)
