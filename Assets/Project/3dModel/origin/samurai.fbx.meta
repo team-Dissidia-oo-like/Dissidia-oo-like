@@ -113,11 +113,25 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
+      - time: 0.0055555557
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone/Saya/Katana
+        objectReferenceParameter: {fileID: 2782802313619716098, guid: 611c692407f4a3b489c6fb0dc1e6d580, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.6222222
         functionName: OnApproachTarget
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0.1
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.62222224
+        functionName: OnPlayEffect
+        data: 
+        objectReferenceParameter: {fileID: 3921334578332823850, guid: 6a0768c422f05c8459ea16dcbe02efd0, type: 3}
+        floatParameter: 0
         intParameter: 0
         messageOptions: 0
       - time: 0.6611111
@@ -177,6 +191,20 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
+      - time: 0.0055555557
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone/Saya/Katana
+        objectReferenceParameter: {fileID: 6557531451298775883, guid: af9f70e34f004c14cb239cc067b5ad95, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.6333333
+        functionName: OnPlayEffect
+        data: 
+        objectReferenceParameter: {fileID: 5633472840029488682, guid: 887aed12beece9d4cb34352e48af7cfd, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.65555555
         functionName: OnHit
         data: 
@@ -220,6 +248,13 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
+      - time: 0.004166667
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone/Saya/Katana
+        objectReferenceParameter: {fileID: 2782802313619716098, guid: 611c692407f4a3b489c6fb0dc1e6d580, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.3541667
         functionName: OnApproachTarget
         data: 
@@ -298,6 +333,13 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
+      - time: 0.004166667
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone/Saya/Katana
+        objectReferenceParameter: {fileID: 6557531451298775883, guid: af9f70e34f004c14cb239cc067b5ad95, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.3541667
         functionName: OnApproachTarget
         data: 
@@ -362,11 +404,25 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
+      - time: 0.0055555557
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone/Saya/Katana
+        objectReferenceParameter: {fileID: 2782802313619716098, guid: 611c692407f4a3b489c6fb0dc1e6d580, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.6222222
         functionName: OnApproachTarget
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0.1
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.62222224
+        functionName: OnPlayEffect
+        data: 
+        objectReferenceParameter: {fileID: 3921334578332823850, guid: 6a0768c422f05c8459ea16dcbe02efd0, type: 3}
+        floatParameter: 0
         intParameter: 0
         messageOptions: 0
       - time: 0.6611111
@@ -433,6 +489,20 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
+      - time: 0.0055555557
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone/Saya/Katana
+        objectReferenceParameter: {fileID: 6557531451298775883, guid: af9f70e34f004c14cb239cc067b5ad95, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.6333333
+        functionName: OnPlayEffect
+        data: 
+        objectReferenceParameter: {fileID: 5633472840029488682, guid: 887aed12beece9d4cb34352e48af7cfd, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.65555555
         functionName: OnHit
         data: 
