@@ -18,13 +18,13 @@ public class EnemyStatus_ParentView : MonoBehaviour
     FieldCharacter_ParentView _fieldCharacterParentView;
 
     [Inject]
-    public void Construct(EnemyStatus_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel, FieldCharacter_ParentView fieldCharacterParentView, HpStopperReleaseNoticeState hpStopperReleaseNoticeState)
+    public void Construct(EnemyStatus_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel, FieldCharacter_ParentView fieldCharacterParentView, HpStopperReleaseNoticeState hpStopperReleaseNoticeState, StatusEffectDisplay_ViewModel statusEffectDisplayViewModel)
     {
         _fieldCharacterParentView = fieldCharacterParentView;
 
         foreach (var enemy in viewModel.Enemies)
         {
-            _childViews.Add(CreateNode(enemy));
+            _childViews.Add(CreateNode(enemy, statusEffectDisplayViewModel));
         }
 
         battleIntroViewModel.IsIntroFinished.Subscribe(OnIntroFinished).AddTo(this);
@@ -68,13 +68,17 @@ public class EnemyStatus_ParentView : MonoBehaviour
         _canvasGroup.blocksRaycasts = true;
     }
 
-    EnemyStatus_ChildView CreateNode(CharacterStatus enemy)
+    EnemyStatus_ChildView CreateNode(CharacterStatus enemy, StatusEffectDisplay_ViewModel statusEffectDisplayViewModel)
     {
         var instance = Instantiate(_nodePrefab, _nodeRoot);
 
         var childView = instance.GetComponent<EnemyStatus_ChildView>();
         if (childView == null) Debug.LogError($"{_nodePrefab.name} にEnemyStatus_ChildViewがアタッチされていません");
-        else childView.Setup(enemy);
+        else
+        {
+            childView.Setup(enemy);
+            childView.BindStatusEffects(statusEffectDisplayViewModel.ObserveEffects(enemy.Id));
+        }
 
         return childView;
     }

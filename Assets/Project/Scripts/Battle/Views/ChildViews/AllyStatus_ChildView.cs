@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using R3;
 using TMPro;
 using UnityEngine;
@@ -15,6 +16,7 @@ public class AllyStatus_ChildView : MonoBehaviour
     [SerializeField] Sprite _player1Icon;
     [SerializeField] Sprite _player2Icon;
     [SerializeField] Sprite _player3Icon;
+    [SerializeField] StatusEffectList_View _statusEffectList; // HPバー付近に置いた状態効果アイコン列
 
     static readonly Color AliveIconColor = Color.white;
     static readonly Color DeadIconColor = new Color32(100, 100, 100, 255);
@@ -28,6 +30,17 @@ public class AllyStatus_ChildView : MonoBehaviour
         _hpSlider.maxValue = character.MaxHp;
 
         character.CurrentHp.Subscribe(hp => UpdateHp(hp, character.MaxHp)).AddTo(this);
+    }
+
+    // 状態効果のアイコン列を結びつける。HP等の初期化(Setup)とは独立して、ParentViewがSetupの直後に呼ぶ
+    public void BindStatusEffects(Observable<IReadOnlyList<StatusEffectIconData>> effects)
+    {
+        if (_statusEffectList == null)
+        {
+            Debug.LogError($"{name} の{nameof(_statusEffectList)}が設定されていません。Inspectorで設定してください。");
+            return;
+        }
+        _statusEffectList.Bind(effects);
     }
 
     void UpdateHp(int currentHp, int maxHp)

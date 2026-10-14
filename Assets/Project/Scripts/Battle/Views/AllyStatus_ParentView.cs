@@ -13,7 +13,7 @@ public class AllyStatus_ParentView : MonoBehaviour
     [SerializeField] CanvasGroup _canvasGroup; // 戦闘開始演出が完了するまで非表示にしておくためのCanvasGroup(初期値はalpha:0)
 
     [Inject]
-    public void Construct(AllyStatus_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel)
+    public void Construct(AllyStatus_ViewModel viewModel, BattleIntro_ViewModel battleIntroViewModel, StatusEffectDisplay_ViewModel statusEffectDisplayViewModel)
     {
         var allies = viewModel.Allies;
         if (_slotPositions.Count < allies.Count)
@@ -24,7 +24,7 @@ public class AllyStatus_ParentView : MonoBehaviour
 
         for (int i = 0; i < allies.Count; i++)
         {
-            CreateNode(allies[i], _slotPositions[i]);
+            CreateNode(allies[i], _slotPositions[i], statusEffectDisplayViewModel);
         }
 
         battleIntroViewModel.IsIntroFinished.Subscribe(ShowIfIntroFinished).AddTo(this);
@@ -39,7 +39,7 @@ public class AllyStatus_ParentView : MonoBehaviour
         _canvasGroup.blocksRaycasts = true;
     }
 
-    void CreateNode(CharacterStatus ally, Vector2 position)
+    void CreateNode(CharacterStatus ally, Vector2 position, StatusEffectDisplay_ViewModel statusEffectDisplayViewModel)
     {
         var instance = Instantiate(_nodePrefab, _nodeRoot);
 
@@ -49,6 +49,10 @@ public class AllyStatus_ParentView : MonoBehaviour
 
         var childView = instance.GetComponent<AllyStatus_ChildView>();
         if (childView == null) Debug.LogError($"{_nodePrefab.name} にAllyStatus_ChildViewがアタッチされていません");
-        else childView.Setup(ally);
+        else
+        {
+            childView.Setup(ally);
+            childView.BindStatusEffects(statusEffectDisplayViewModel.ObserveEffects(ally.Id));
+        }
     }
 }
