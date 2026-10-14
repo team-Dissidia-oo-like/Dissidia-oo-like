@@ -48,15 +48,17 @@ public class BattleMenuManager
     // (OnSelectionConfirmedのようなイベント経由とは違い)購読タイミングに依存せず参照時点で必ず最新の値になる。
     public AbilityDataAsset LastConfirmedAbility { get; private set; }
 
-    // 手番キャラのアビリティ選択を開始する(プレイヤー手番開始時に呼ばれる想定)
-    public void StartSelection(CharacterStatus actor, IReadOnlyList<CharacterStatus> characters)
+    // 手番キャラのアビリティ選択を開始する(プレイヤー手番開始時に呼ばれる想定)。
+    // 各アビリティの使用可否はこの時点のcontextで1回だけ判定する(選択中にバフ状態が変わる経路は無い)。
+    // contextを渡さない場合はすべて使える扱い(使用条件を必要としない呼び出し元・テスト向け。本番のBattleLoopは必ず渡す)
+    public void StartSelection(CharacterStatus actor, IReadOnlyList<CharacterStatus> characters, IAbilityContext context = null)
     {
         _actor = actor;
         _characters = characters;
         _isSelectingAlly.Value = false;
 
         _abilitySelectElements.Value = actor.Abilities
-            .Select((ability, index) => new AbilitySelectElement(ability, index))
+            .Select((ability, index) => new AbilitySelectElement(ability, index, context == null || ability.IsUsable(context)))
             .ToList();
 
         _enemyTargetSelectElements.Value = _characters
@@ -71,8 +73,10 @@ public class BattleMenuManager
     {
         if (_isSelectingAlly.Value) return;
 
-        var ability = _abilitySelectElements.CurrentValue.FirstOrDefault(e => e.Index == abilityIndex)?.Ability;
-        if (ability == null) return;
+        var abilityElement = _abilitySelectElements.CurrentValue.FirstOrDefault(e => e.Index == abilityIndex);
+        // 使えない選択肢はグレーで一覧に残しカーソルも止まれるが、確定はさせない(D-146)
+        if (abilityElement == null || !abilityElement.IsUsable) return;
+        var ability = abilityElement.Ability;
 
         var enemyTarget = _enemyTargetSelectElements.CurrentValue.FirstOrDefault(e => e.Index == enemyTargetIndex)?.Target;
         if (enemyTarget == null) return;
