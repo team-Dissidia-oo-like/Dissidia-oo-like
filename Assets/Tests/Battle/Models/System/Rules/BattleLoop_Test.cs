@@ -271,7 +271,7 @@ public class BattleLoop_Test
     [Test]
     public async Task RunAsync_DoesNothing_WhenEnemyHasNoAbilities()
     {
-        var (battleLoop, players, _, cleanup) = CreateBattleLoopForEnemyTurn(hasAbility: false);
+        var (battleLoop, players, cleanup) = CreateBattleLoopForEnemyTurnWithoutAbilities();
         try
         {
             using var cts = new CancellationTokenSource();
@@ -602,10 +602,8 @@ public class BattleLoop_Test
         return (battleLoop, battleMenuManager, actor, ally, enemy, abilityMotionState, Cleanup);
     }
 
-    // 敵ターン検証用: 確実に先手を取る速い敵1体(hasAbilityで先頭アビリティの有無を切り替える)と、
-    // フォールバック対象(先頭)かどうかを見分けるための遅いプレイヤー2人を用意する
-    static (BattleLoop battleLoop, List<CharacterStatus> players, AbilityMotionState abilityMotionState, Action cleanup)
-        CreateBattleLoopForEnemyTurn(bool hasAbility)
+    // 敵ターン検証用: 確実に先手を取る、アビリティを持たない速い敵1体と、遅いプレイヤー2人を用意する
+    static (BattleLoop battleLoop, List<CharacterStatus> players, Action cleanup) CreateBattleLoopForEnemyTurnWithoutAbilities()
     {
         var created = new List<UnityEngine.Object>();
 
@@ -615,16 +613,6 @@ public class BattleLoop_Test
         enemyAsset.HP = 100;
         EnsureId(enemyAsset);
         created.Add(enemyAsset);
-
-        if (hasAbility)
-        {
-            var ability = ScriptableObject.CreateInstance<AbilityDataAsset>();
-            ability.Power = 10f;
-            ability.AttackCount = 1;
-            ability.Target = AbilityTarget.Single;
-            created.Add(ability);
-            enemyAsset.Abilities = new List<AbilityDataAsset> { ability };
-        }
 
         var playerPairs = new List<PlayerDataPositionPair>();
         for (var i = 0; i < 2; i++)
@@ -666,7 +654,7 @@ public class BattleLoop_Test
             }
         }
 
-        return (battleLoop, players, abilityMotionState, Cleanup);
+        return (battleLoop, players, Cleanup);
     }
 
     static (BattleLoop, Action cleanup) CreateBattleLoop(int playerHp, int enemyHp)
