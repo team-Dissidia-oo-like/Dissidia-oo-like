@@ -17,6 +17,7 @@ using VContainer;
 // モーション再生開始と同時にアビリティ名ポップアップ(AbilityNameObject)を表示する。
 // モーション中は行為者のルートTransformを狙う相手(AbilityMotionRequest.FocusTarget)へ向け、移動のAnimationEventで
 // 相手の手前へ動かし、終了時に元の位置・向きへ瞬間的に戻す(D-147〜D-149)。
+// キャラクターのモデルを生成したとき、モデルにBuffAura_ChildViewがあれば加護の状態を渡す(加護のオーラ。D-151)。
 public class FieldCharacter_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _nodeRoot; // 生成した要素の親(3Dフィールド上のTransform)
@@ -52,13 +53,16 @@ public class FieldCharacter_ParentView : MonoBehaviour
     BattleMemberManager _battleMemberManager;
     AbilityMotionState _abilityMotionState;
     HpStopperReleaseNoticeState _hpStopperReleaseNoticeState;
+    StatusEffectManager _statusEffectManager;
     int _enemyCount;
     GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
 
     [Inject]
-    public void Construct(BattleIntro_ViewModel viewModel, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState, HpStopperReleaseNoticeState hpStopperReleaseNoticeState)
+    // statusEffectManagerは加護のオーラにだけ使う。渡されなければオーラを結びつけない(オーラと関係の無い既存テストが渡さないため)
+    public void Construct(BattleIntro_ViewModel viewModel, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState, HpStopperReleaseNoticeState hpStopperReleaseNoticeState, StatusEffectManager statusEffectManager = null)
     {
         _viewModel = viewModel;
+        _statusEffectManager = statusEffectManager;
         _battleMemberManager = battleMemberManager;
         _abilityMotionState = abilityMotionState;
         _hpStopperReleaseNoticeState = hpStopperReleaseNoticeState;
@@ -83,7 +87,9 @@ public class FieldCharacter_ParentView : MonoBehaviour
         for (int i = 0; i < viewModel.AllyCount; i++)
         {
             var prefab = ResolveModelPrefab(CharacterTeam.Player, i, _allyNodePrefab);
-            _allyTransforms.Add(CreateNode(prefab, _allySlotPositions[i] - _allyEntryOffset));
+            var node = CreateNode(prefab, _allySlotPositions[i] - _allyEntryOffset);
+            BindBuffAura(CharacterTeam.Player, i, node);
+            _allyTransforms.Add(node);
         }
 
         // 以降の演出の進行は、すべてTimeline上のSignal Emitterが駆動する
@@ -123,7 +129,9 @@ public class FieldCharacter_ParentView : MonoBehaviour
         for (int i = 0; i < _enemyCount; i++)
         {
             var prefab = ResolveModelPrefab(CharacterTeam.Enemy, i, _enemyNodePrefab);
-            _enemyTransforms.Add(CreateNode(prefab, _enemySlotPositions[i]));
+            var node = CreateNode(prefab, _enemySlotPositions[i]);
+            BindBuffAura(CharacterTeam.Enemy, i, node);
+            _enemyTransforms.Add(node);
         }
     }
 
@@ -294,6 +302,20 @@ public class FieldCharacter_ParentView : MonoBehaviour
     {
         var character = _battleMemberManager.Characters.FirstOrDefault(c => c.Team == team && c.PartyIndex == partyIndex);
         return character != null && character.ModelPrefab != null ? character.ModelPrefab : defaultPrefab;
+    }
+
+    // 生成したモデルにBuffAura_ChildViewがあれば、そのキャラの加護の状態を渡す。オーラを持たないモデルでは何もしない
+    void BindBuffAura(CharacterTeam team, int partyIndex, Transform node)
+    {
+        if (_statusEffectManager == null) return;
+
+        var buffAura = node.GetComponentInChildren<BuffAura_ChildView>(true);
+        if (buffAura == null) return;
+
+        var character = _battleMemberManager.Characters.FirstOrDefault(c => c.Team == team && c.PartyIndex == partyIndex);
+        if (character == null) return;
+
+        buffAura.Bind(_statusEffectManager.GetBuffState(character.Id));
     }
 
     Transform CreateNode(GameObject prefab, Vector3 position)
