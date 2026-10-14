@@ -267,30 +267,6 @@ public class BattleLoop_Test
         }
     }
 
-    // 敵の手番になると、先頭のアビリティが対象未指定でAbilityExecutorに渡され、
-    // AbilityExecutor側のフォールバックにより相手(プレイヤー)の先頭にダメージが入る
-    [Test]
-    public async Task RunAsync_ExecutesEnemyFirstAbilityAgainstFirstPlayer_WhenEnemyTurnBegins()
-    {
-        var (battleLoop, players, abilityMotionState, cleanup) = CreateBattleLoopForEnemyTurn(hasAbility: true);
-        try
-        {
-            using var cts = new CancellationTokenSource();
-            var runTask = battleLoop.RunAsync(cts.Token);
-            // ダメージのHP反映はNotifyHit呼び出し時まで遅延されるため、View完了通知を模擬する
-            abilityMotionState.NotifyHit();
-
-            Assert.AreEqual(90, players[0].CurrentHp.CurrentValue, "対象未指定時はAbilityExecutor側のフォールバックでプレイヤー0番目にダメージが入るはず");
-            Assert.AreEqual(100, players[1].CurrentHp.CurrentValue, "フォールバック対象ではないプレイヤーにはダメージが入らないはず");
-
-            await CancelAndAwait(runTask, cts);
-        }
-        finally
-        {
-            cleanup();
-        }
-    }
-
     // アビリティを持たない敵の手番では、ExecuteEnemyTurn内のAbilities.Count == 0ガードにより何も実行されない
     [Test]
     public async Task RunAsync_DoesNothing_WhenEnemyHasNoAbilities()

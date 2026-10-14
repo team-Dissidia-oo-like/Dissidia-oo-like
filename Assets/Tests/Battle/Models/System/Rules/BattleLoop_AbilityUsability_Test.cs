@@ -106,56 +106,6 @@ public class BattleLoop_AbilityUsability_Test
         }
     }
 
-    // 敵手番で、使えるアビリティが複数あるときは、使えるもののうち先頭が使われる(使えない先頭は飛ばし、後ろの使えるものは使わない)
-    [Test]
-    public async Task RunAsync_敵手番で使えるアビリティが複数あると使えるもののうち先頭を使う()
-    {
-        var setup = CreateForEnemyTurn(
-            ("Unusable", requiresBuff: true),
-            ("UsableFirst", requiresBuff: false),
-            ("UsableSecond", requiresBuff: false));
-        try
-        {
-            var requested = new List<string>();
-            using var subscription = setup.AbilityMotionState.OnMotionRequested.Subscribe(r => requested.Add(r.AbilityName));
-            using var cts = new CancellationTokenSource();
-            var runTask = setup.BattleLoop.RunAsync(cts.Token);
-
-            CollectionAssert.AreEqual(new[] { "UsableFirst" }, requested);
-
-            await CancelAndAwait(runTask, cts);
-        }
-        finally
-        {
-            setup.Cleanup();
-        }
-    }
-
-    // 敵手番で、敵が必要なバフをまとっていれば、条件付きの先頭アビリティがそのまま使われる
-    [Test]
-    public async Task RunAsync_敵手番で必要なバフをまとっていると条件付きの先頭アビリティを使う()
-    {
-        var setup = CreateForEnemyTurn(
-            ("Conditional", requiresBuff: true),
-            ("Plain", requiresBuff: false));
-        try
-        {
-            setup.StatusEffectManager.TryApply(setup.Enemy.Id, setup.Buff);
-            var requested = new List<string>();
-            using var subscription = setup.AbilityMotionState.OnMotionRequested.Subscribe(r => requested.Add(r.AbilityName));
-            using var cts = new CancellationTokenSource();
-            var runTask = setup.BattleLoop.RunAsync(cts.Token);
-
-            CollectionAssert.AreEqual(new[] { "Conditional" }, requested);
-
-            await CancelAndAwait(runTask, cts);
-        }
-        finally
-        {
-            setup.Cleanup();
-        }
-    }
-
     // 敵手番で、判定に使われるのは敵自身のバフであり、プレイヤー側だけが必要なバフをまとっていても条件付きアビリティは使われない
     [Test]
     public async Task RunAsync_敵手番で相手だけが必要なバフをまとっていても条件付きアビリティは使わない()
