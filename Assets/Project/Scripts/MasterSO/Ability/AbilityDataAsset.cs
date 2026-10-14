@@ -23,6 +23,10 @@ public class AbilityDataAsset : ScriptableObject
     // 使うのに必要なバフ。使用者がすべてまとっているときだけ使える。空(またはnull)なら常に使える
     public BuffDataAsset[] RequiredBuffs;
 
+    // 敵AIがこのアビリティを優先して使う発動条件。すべて成立したときだけ優先する(D-153・D-154)。
+    // 空(またはnull)なら条件なし。使用可否(RequiredBuffs)とは別物で、プレイヤーのメニューには影響しない
+    public AbilityActivationConditionDataAsset[] ActivationConditions;
+
     // 使用者の状態から、このアビリティを今使えるかを判定する。既定はRequiredBuffsをすべてまとっているか。
     // バフ以外の条件が必要な派生はこれを上書きする
     public virtual bool IsUsable(IAbilityContext context)
