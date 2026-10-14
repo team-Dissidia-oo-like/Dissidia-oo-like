@@ -121,6 +121,66 @@ public class StatusEffectIcon_ChildView_Test
         Assert.Greater(color.r, color.b, $"赤系であれば赤成分が青成分より大きいはず(実際: {color})");
     }
 
+    // 残りターン0以下の値が渡された場合も、加工せずそのまま数字で表示する
+    [TestCase(0, "0")]
+    [TestCase(-1, "-1")]
+    public void Set_残りターン0以下もそのまま数字で表示される(int remainingTurns, string expected)
+    {
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.None, remainingTurns: remainingTurns));
+
+        Assert.AreEqual(expected, _remainingTurnsText.text);
+    }
+
+    // 画像が用意されている効果は、画像の色味を変えないようアイコンの色が白になる
+    [Test]
+    public void Set_画像があればアイコンの色は白になる()
+    {
+        _view.Set(CreateData(icon: CreateSprite(), isBuff: false, frame: EffectFrame.None, remainingTurns: 3));
+
+        Assert.AreEqual(Color.white, _iconImage.color);
+    }
+
+    // 使い回しのため、画像なし(色の地)の後に画像ありでSetし直すと、アイコンの色が白に戻る
+    [Test]
+    public void Set_画像なしの後に画像ありでSetし直すとアイコンの色が白に戻る()
+    {
+        _view.Set(CreateData(icon: null, isBuff: false, frame: EffectFrame.None, remainingTurns: 3));
+
+        _view.Set(CreateData(icon: CreateSprite(), isBuff: false, frame: EffectFrame.None, remainingTurns: 3));
+
+        Assert.AreEqual(Color.white, _iconImage.color);
+    }
+
+    // 画像が無く効果名も空(仮表示の文字が空文字)の効果は、文字を出さない
+    [Test]
+    public void Set_画像が無く効果名が空なら文字は出ない()
+    {
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.None, remainingTurns: 3, placeholderLetter: ""));
+
+        Assert.IsFalse(IsTextShown(_placeholderText));
+    }
+
+    // 画像が無く効果名が空の効果でも、色の地(バフなら青系)は出る
+    [Test]
+    public void Set_画像が無く効果名が空でもバフなら青系の地になる()
+    {
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.None, remainingTurns: 3, placeholderLetter: ""));
+
+        var color = _iconImage.color;
+        Assert.Greater(color.b, color.r, $"青系であれば青成分が赤成分より大きいはず(実際: {color})");
+    }
+
+    // 使い回しのため、文字ありの仮表示の後に効果名が空の値でSetし直すと、前の文字が残らない
+    [Test]
+    public void Set_文字ありの後に効果名が空でSetし直すと前の文字が残らない()
+    {
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.None, remainingTurns: 3, placeholderLetter: "加"));
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.None, remainingTurns: 3, placeholderLetter: ""));
+
+        Assert.IsFalse(IsTextShown(_placeholderText));
+    }
+
     // 無枠の効果には縁取りが付かない
     [Test]
     public void Set_無枠なら縁取りが出ない()
