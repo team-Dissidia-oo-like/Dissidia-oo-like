@@ -12,7 +12,8 @@ public class AbilityEffect_ChildView : MonoBehaviour
 
     // AnimationEventから呼ぶ。
     // objectReferenceParameter: 生成するエフェクトのプレハブ
-    // stringParameter: 付け先の子Transformの名前(刀のボーン名など)。空ならこのGameObject自身に付ける
+    // stringParameter: 付け先の子Transformの、このGameObjectからの相対パス(transform.Findで引ける形。刀のボーンなど)。空ならこのGameObject自身に付ける
+    //   名前ではなくパスにしているのは、FBXには刀のボーンと刀のメッシュのように同じ名前のノードがあり、名前では取り違えるため
     // プレハブのローカル位置・回転は付け先から見た値として使う(付け先ごとの向きの合わせ込みはプレハブ側で行う)
     public void OnPlayEffect(AnimationEvent animationEvent)
     {
@@ -43,14 +44,6 @@ public class AbilityEffect_ChildView : MonoBehaviour
         _spawnedEffects.Clear();
     }
 
-    Transform ResolveParent(string parentName)
-    {
-        if (string.IsNullOrEmpty(parentName)) return transform;
-
-        foreach (var child in GetComponentsInChildren<Transform>(true))
-        {
-            if (child.name == parentName) return child;
-        }
-        return null;
-    }
+    Transform ResolveParent(string parentPath) =>
+        string.IsNullOrEmpty(parentPath) ? transform : transform.Find(parentPath);
 }
