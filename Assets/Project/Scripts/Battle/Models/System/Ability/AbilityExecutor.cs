@@ -47,7 +47,7 @@ public static class AbilityExecutor
             var targetDamages = new List<AbilityHitTargetDamage>();
             foreach (var target in targets)
             {
-                var hitDamage = (int)Math.Round(CalculateDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute));
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute);
                 targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage));
             }
             hits.Add(new AbilityHit(targetDamages));
@@ -67,6 +67,14 @@ public static class AbilityExecutor
         var focusTarget = selectedTarget ?? targets.FirstOrDefault();
         abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget));
     }
+
+    // 実際に撃ったときの1発のダメージを、HPを変えずに求める。敵AIの「倒せる」判定が使う(D-155)。
+    // 実行時(Execute)と同じ式・同じ丸めを通すので、予測と実際がずれない
+    public static int PredictDamagePerHit(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context) =>
+        CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute);
+
+    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute) =>
+        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute));
 
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))
     static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute)
