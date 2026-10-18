@@ -87,8 +87,11 @@ public readonly struct AbilityMotionRequest
     public readonly AttackType AttackType;
     // 狙う相手。Viewが行為者の向き直りと移動先に使う(D-148)。選択された対象があればそれ、無ければ対象の先頭。対象が無ければnull
     public readonly CharacterStatus FocusTarget;
+    // トラップの演出のプレハブ。トラップの要求ではMotionStateNameが空で、Viewは行為者のモーションの代わりにこれを対象の位置に出す(D-159)。
+    // アビリティの要求ではnull
+    public readonly GameObject EffectPrefab;
 
-    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType, CharacterStatus focusTarget = null)
+    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType, CharacterStatus focusTarget = null, GameObject effectPrefab = null)
     {
         ActorId = actorId;
         AbilityName = abilityName;
@@ -97,6 +100,7 @@ public readonly struct AbilityMotionRequest
         Attribute = attribute;
         AttackType = attackType;
         FocusTarget = focusTarget;
+        EffectPrefab = effectPrefab;
     }
 }
 
