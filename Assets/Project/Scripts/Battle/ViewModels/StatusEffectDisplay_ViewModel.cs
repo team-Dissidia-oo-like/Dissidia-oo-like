@@ -33,7 +33,8 @@ public class StatusEffectDisplay_ViewModel
         ResolvePlaceholderLetter(effect.Name),
         effect.Asset is BuffDataAsset,
         effect.Frame,
-        effect.RemainingTurns);
+        effect.RemainingTurns,
+        effect.AppliedOrder);
 
     // 効果名の1文字目(サロゲートペア等で2文字以上になる文字も1文字として扱う)。効果名が空なら空文字
     static string ResolvePlaceholderLetter(string name) =>
