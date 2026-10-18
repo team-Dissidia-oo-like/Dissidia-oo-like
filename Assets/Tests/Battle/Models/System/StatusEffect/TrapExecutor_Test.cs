@@ -422,6 +422,59 @@ public class TrapExecutor_Test
         TrapExecutor.CreateRequests(enemies[0], characters, manager);
     }
 
+    // 要求を作っただけではHPは減らない(HPへの反映はAbilityMotionStateのNotifyHitの時点)
+    [Test]
+    public void CreateRequests_要求を作っただけではHPは減らない()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        manager.TryApply(enemies[0].Id, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, basePower: 100f), mage);
+
+        TrapExecutor.CreateRequests(enemies[0], characters, manager);
+
+        Assert.AreEqual(100, enemies[0].CurrentHp.CurrentValue);
+    }
+
+    // 要求を作っても(発動しても)トラップの持続ターンは減らない
+    [Test]
+    public void CreateRequests_発動しても持続ターンは減らない()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        manager.TryApply(enemies[0].Id, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, duration: 3), mage);
+
+        TrapExecutor.CreateRequests(enemies[0], characters, manager);
+
+        Assert.AreEqual(3, manager.GetActiveEffects(enemies[0].Id).Single().RemainingTurns);
+    }
+
+    // 持続3ターンのトラップは、本人の手番が2回終わった後(残り1ターン)でもまだ発動する
+    [Test]
+    public void CreateRequests_持続ターンが残っている間は発動する()
+    {
+        var (manager, mage, enemies, characters, turnManager) = CreateBattleWithTurnManager(enemyCount: 1);
+        manager.TryApply(enemies[0].Id, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, duration: 3), mage);
+        turnManager.EndTurn(enemies[0]);
+        turnManager.EndTurn(enemies[0]);
+
+        var requests = TrapExecutor.CreateRequests(enemies[0], characters, manager);
+
+        Assert.AreEqual(1, requests.Count);
+    }
+
+    // 持続3ターンのトラップは、本人の手番が3回終わると切れて発動しなくなる(発動回数の上限は付けたターン数)
+    [Test]
+    public void CreateRequests_持続ターンが切れたら発動しない()
+    {
+        var (manager, mage, enemies, characters, turnManager) = CreateBattleWithTurnManager(enemyCount: 1);
+        manager.TryApply(enemies[0].Id, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, duration: 3), mage);
+        turnManager.EndTurn(enemies[0]);
+        turnManager.EndTurn(enemies[0]);
+        turnManager.EndTurn(enemies[0]);
+
+        var requests = TrapExecutor.CreateRequests(enemies[0], characters, manager);
+
+        Assert.AreEqual(0, requests.Count);
+    }
+
     (StatusEffectManager manager, CharacterStatus mage, List<CharacterStatus> enemies, IReadOnlyList<CharacterStatus> characters)
         CreateBattle(int enemyCount)
     {
