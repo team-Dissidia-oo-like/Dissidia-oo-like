@@ -171,7 +171,9 @@ MonoBehaviour:
   _nodeRoot: {fileID: 49345689}
   _nodePrefab: {fileID: 4409299913918738546, guid: fb6b90b3bbfd5ae4a9aaf276375c21f8, type: 3}
   _canvasGroup: {fileID: 49345691}
-  _allyWorldOffset: {x: 0, y: 1.8, z: 0}
+  _allyHeadMargin: 0.15
+  _allyCanvasOffset: {x: 0, y: 12}
+  _allyFallbackWorldOffset: {x: 0, y: 1.8, z: 0}
   _enemyWorldOffset: {x: 0, y: 1.5, z: 0}
   _enemyCanvasOffset: {x: 0, y: 45}
 --- !u!225 &49345691
@@ -4490,7 +4492,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_TargetDisplay: 0
 --- !u!114 &1001000000000000101
 MonoBehaviour:
