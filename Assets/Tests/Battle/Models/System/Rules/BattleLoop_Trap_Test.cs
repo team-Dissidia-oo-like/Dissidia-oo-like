@@ -160,6 +160,79 @@ public class BattleLoop_Trap_Test
         Assert.AreEqual(0, battle.BattleMenuManager.AbilitySelectElements.CurrentValue.Count, "2つ目のトラップの演出が終わるまではアビリティ選択は始まらないはず");
     }
 
+    // トラップで倒れたキャラは、その手番の行動(アビリティ選択)をしない
+    [Test]
+    public async Task RunAsync_トラップで倒れたキャラは行動しない()
+    {
+        var battle = CreatePlayerTurnWithTraps(trapCount: 1, trapBasePower: 1000f);
+        var beforeAdvance = battle.TurnManager.UpcomingTurns.CurrentValue;
+
+        using var cts = new CancellationTokenSource();
+        var runTask = battle.BattleLoop.RunAsync(cts.Token);
+        battle.AbilityMotionState.NotifyHit();
+        battle.AbilityMotionState.NotifyMotionFinished();
+
+        Assert.IsFalse(battle.Player.IsAlive, "事前条件: トラップで倒れているはず");
+        Assert.AreNotSame(beforeAdvance, battle.TurnManager.UpcomingTurns.CurrentValue, "事前条件: 演出の終わりの後の処理が進んでいるはず");
+        Assert.AreEqual(0, battle.BattleMenuManager.AbilitySelectElements.CurrentValue.Count, "トラップで倒れたキャラはアビリティ選択をしないはず");
+
+        await CancelAllowingCompletion(runTask, cts);
+    }
+
+    // トラップで倒れたキャラの手番は、行動を待たずにそのまま終わる(EndTurnが呼ばれ、ターン順が更新される)
+    [Test]
+    public async Task RunAsync_トラップで倒れたら手番を終える()
+    {
+        var battle = CreatePlayerTurnWithTraps(trapCount: 1, trapBasePower: 1000f);
+        var beforeAdvance = battle.TurnManager.UpcomingTurns.CurrentValue;
+
+        using var cts = new CancellationTokenSource();
+        var runTask = battle.BattleLoop.RunAsync(cts.Token);
+        battle.AbilityMotionState.NotifyHit();
+        battle.AbilityMotionState.NotifyMotionFinished();
+
+        Assert.AreNotSame(beforeAdvance, battle.TurnManager.UpcomingTurns.CurrentValue, "倒れたら行動を待たずにEndTurnが呼ばれるはず");
+
+        await CancelAllowingCompletion(runTask, cts);
+    }
+
+    // トラップが発動しても持続ターンは減らない(行動の選択待ちの時点では付けたときのまま)
+    [Test]
+    public async Task RunAsync_トラップの発動では持続ターンが減らない()
+    {
+        var battle = CreatePlayerTurnWithTraps(trapCount: 1, duration: 3);
+
+        using var cts = new CancellationTokenSource();
+        var runTask = battle.BattleLoop.RunAsync(cts.Token);
+        battle.AbilityMotionState.NotifyHit();
+        battle.AbilityMotionState.NotifyMotionFinished();
+
+        await CancelAndAwait(runTask, cts);
+
+        Assert.AreEqual(3, battle.StatusEffectManager.GetActiveEffects(battle.Player.Id).Single().RemainingTurns);
+    }
+
+    // トラップの持続ターンは、トラップが付いたキャラの手番の終わり(行動の後)に1減る
+    [Test]
+    public async Task RunAsync_トラップの持続ターンは手番の終わりに1減る()
+    {
+        var battle = CreatePlayerTurnWithTraps(trapCount: 1, duration: 3);
+
+        using var cts = new CancellationTokenSource();
+        var runTask = battle.BattleLoop.RunAsync(cts.Token);
+        // トラップの演出
+        battle.AbilityMotionState.NotifyHit();
+        battle.AbilityMotionState.NotifyMotionFinished();
+        // 手番のキャラ自身の行動
+        battle.BattleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
+        battle.AbilityMotionState.NotifyHit();
+        battle.AbilityMotionState.NotifyMotionFinished();
+
+        await CancelAndAwait(runTask, cts);
+
+        Assert.AreEqual(2, battle.StatusEffectManager.GetActiveEffects(battle.Player.Id).Single().RemainingTurns);
+    }
+
     class TrapBattle
     {
         public BattleLoop BattleLoop;
