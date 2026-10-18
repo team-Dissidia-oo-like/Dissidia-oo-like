@@ -355,6 +355,73 @@ public class TrapExecutor_Test
         Assert.AreEqual("（トラップ）サンダークレイモア", request.AbilityName);
     }
 
+    // 付与したキャラが倒れていても、トラップは発動する
+    [Test]
+    public void CreateRequests_付与したキャラが倒れていても発動する()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        manager.TryApply(enemies[0].Id, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self), mage);
+        mage.SetCurrentHp(0);
+
+        var requests = TrapExecutor.CreateRequests(enemies[0], characters, manager);
+
+        Assert.AreEqual(1, requests.Count);
+    }
+
+    // 付与したキャラが倒れていても、そのキャラの残っている攻撃力でダメージを計算する
+    [Test]
+    public void CreateRequests_付与したキャラが倒れていてもその攻撃力で計算する()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        mage.Attack = 50f;
+        manager.TryApply(enemies[0].Id, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, basePower: 50f), mage);
+        mage.SetCurrentHp(0);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        // (50 + 50) × 0.7 = 70
+        Assert.AreEqual(70, request.Hits[0].TargetDamages.Single().Damage);
+    }
+
+    // 付与したキャラが記録されていない(null)トラップは飛ばし、要求を作らない
+    [Test]
+    public void CreateRequests_付与したキャラがnullのトラップは飛ばす()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        manager.TryApply(enemies[0].Id, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self));
+
+        var requests = TrapExecutor.CreateRequests(enemies[0], characters, manager);
+
+        Assert.AreEqual(0, requests.Count);
+    }
+
+    // 付与したキャラがnullのトラップを飛ばしても、他のトラップは発動する
+    [Test]
+    public void CreateRequests_付与したキャラがnullのトラップを飛ばしても他のトラップは発動する()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        var withoutSource = CreateTrap("トラップA", TrapScope.Self);
+        var withSource = CreateTrap("トラップB", TrapScope.Self);
+        manager.TryApply(enemies[0].Id, withoutSource);
+        manager.TryApply(enemies[0].Id, withSource, mage);
+
+        var requests = TrapExecutor.CreateRequests(enemies[0], characters, manager);
+
+        CollectionAssert.AreEqual(new[] { withSource.Name }, requests.Select(r => r.AbilityName).ToArray());
+    }
+
+    // 付与したキャラがnullのトラップを飛ばすときは、警告を出す
+    [Test]
+    public void CreateRequests_付与したキャラがnullのトラップを飛ばすときは警告を出す()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        manager.TryApply(enemies[0].Id, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self));
+        LogAssert.Expect(LogType.Warning, new Regex(".*"));
+
+        // 警告の文言は設計書に無いので問わない。Expectした警告が出なければテスト終了時に失敗する
+        TrapExecutor.CreateRequests(enemies[0], characters, manager);
+    }
+
     (StatusEffectManager manager, CharacterStatus mage, List<CharacterStatus> enemies, IReadOnlyList<CharacterStatus> characters)
         CreateBattle(int enemyCount)
     {
