@@ -72,7 +72,14 @@ public class BattleLoop
             var actor = _turnManager.AdvanceTurn();
             await WaitForTurnDisplayReadyAsync(cancellation);
 
-            if (actor.Team == CharacterTeam.Player)
+            // 手番の最初に、このキャラに付いたトラップを付いた順に発動する(D-159)。トラップで倒れたらこの手番は行動しない
+            await ExecuteTrapsAsync(actor, cancellation);
+
+            if (!actor.IsAlive)
+            {
+                // 行動は飛ばすが、手番の終わり(持続ターンの消化・行動順の更新)は通常どおり通す
+            }
+            else if (actor.Team == CharacterTeam.Player)
             {
                 await ExecutePlayerTurnAsync(actor, cancellation);
             }
@@ -124,6 +131,19 @@ public class BattleLoop
 
         AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
         await WaitForMotionFinishedAsync(cancellation);
+    }
+
+    // トラップの要求を1つずつAbilityMotionStateに渡し、演出の終わりを待ってから次へ進む(AbilityMotionStateは1度に1つの要求が前提)。
+    // 待ち受けは要求より先に始める(演出が同じフレームで終わっても終了通知を取りこぼさないため)
+    async UniTask ExecuteTrapsAsync(CharacterStatus actor, CancellationToken cancellation)
+    {
+        var requests = TrapExecutor.CreateRequests(actor, _characters, _statusEffectManager);
+        foreach (var request in requests)
+        {
+            var finished = WaitForMotionFinishedAsync(cancellation);
+            _abilityMotionState.RequestMotion(request);
+            await finished;
+        }
     }
 
     // 使うアビリティと対象はEnemyAbilitySelectorが決める。選べるものが無ければ(null)何もしない

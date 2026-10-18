@@ -43,6 +43,8 @@ public class FieldCharacter_ParentView : MonoBehaviour
 
     [SerializeField] float _approachStopDistance = 10f; // アビリティ中の移動で、狙う相手の位置からこの距離だけ手前で止まる(ワールド座標の水平距離)
     [SerializeField] float _faceTurnSeconds = 0.1f; // モーション開始時、狙う相手の方へ向き直るのにかける秒数(0なら即座に向く)
+    [SerializeField] float _trapFallbackHitSeconds = 0.5f; // 演出プレハブが未設定のトラップで、当たりを通知するまでの秒数
+    [SerializeField] float _trapFallbackEndSeconds = 1f;   // 演出プレハブが未設定のトラップで、終了を通知するまでの秒数
 
     readonly List<Transform> _allyTransforms = new();
     readonly List<Transform> _enemyTransforms = new();
@@ -158,6 +160,13 @@ public class FieldCharacter_ParentView : MonoBehaviour
     // ActorIdから行為者のTeam/PartyIndexを引き、対応するModel子オブジェクトのAbilityMotion_ChildViewへ再生を委ねる
     void OnMotionRequested(AbilityMotionRequest request)
     {
+        // トラップの要求(ステート名が空)は行為者のモーションを再生せず、演出を対象の位置に出す(D-159)
+        if (string.IsNullOrEmpty(request.MotionStateName))
+        {
+            PlayTrapEffect(request);
+            return;
+        }
+
         var actor = _battleMemberManager.Characters.FirstOrDefault(c => c.Id == request.ActorId);
         if (actor == null)
         {
@@ -196,6 +205,46 @@ public class FieldCharacter_ParentView : MonoBehaviour
             () => ReturnHome(actorTransform, homePosition, homeRotation));
 
         ShowAbilityNameAsync(request.AbilityName).Forget();
+    }
+
+    // トラップの演出プレハブを、当たる対象それぞれの足元に生成する。当たり・終了の通知は最初の1つだけが行う。
+    // プレハブが無いトラップは演出なしで、決めた秒数の後に当たりと終了だけを通知する
+    void PlayTrapEffect(AbilityMotionRequest request)
+    {
+        ShowAbilityNameAsync(request.AbilityName).Forget();
+
+        var targets = request.Hits.SelectMany(h => h.TargetDamages).Select(d => d.Target).Distinct().ToList();
+        var notifier = (TrapEffect_View)null;
+        if (request.EffectPrefab != null)
+        {
+            foreach (var target in targets)
+            {
+                if (!TryGetTransform(target, out var targetTransform)) continue;
+                var instance = Instantiate(request.EffectPrefab, targetTransform.position, targetTransform.rotation, _nodeRoot);
+                var view = instance.GetComponent<TrapEffect_View>();
+                if (view == null)
+                {
+                    Debug.LogWarning($"{nameof(FieldCharacter_ParentView)}: トラップの演出プレハブ {request.EffectPrefab.name} に{nameof(TrapEffect_View)}がありません。");
+                    continue;
+                }
+                view.Bind(_abilityMotionState, notifier == null);
+                notifier ??= view;
+            }
+        }
+
+        if (notifier == null)
+        {
+            NotifyTrapWithoutEffectAsync(request.Hits.Count).Forget();
+        }
+    }
+
+    async UniTaskVoid NotifyTrapWithoutEffectAsync(int hitCount)
+    {
+        var token = this.GetCancellationTokenOnDestroy();
+        await UniTask.Delay(TimeSpan.FromSeconds(_trapFallbackHitSeconds), cancellationToken: token);
+        for (var i = 0; i < hitCount; i++) _abilityMotionState.NotifyHit();
+        await UniTask.Delay(TimeSpan.FromSeconds(Mathf.Max(0f, _trapFallbackEndSeconds - _trapFallbackHitSeconds)), cancellationToken: token);
+        _abilityMotionState.NotifyMotionFinished();
     }
 
     // 当たりごとに、対象のモデルで被弾か戦闘不能のモーションを再生する。
