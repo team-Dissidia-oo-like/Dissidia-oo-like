@@ -18,6 +18,8 @@ using VContainer;
 // モーション中は行為者のルートTransformを狙う相手(AbilityMotionRequest.FocusTarget)へ向け、移動のAnimationEventで
 // 相手の手前へ動かし、終了時に元の位置・向きへ瞬間的に戻す(D-147〜D-149)。
 // キャラクターのモデルを生成したとき、モデルにBuffAura_ChildViewがあれば加護の状態を渡す(加護のオーラ。D-151)。
+// AbilityMotionState.OnHitを購読し、当たった対象のモデルのHitReaction_ChildViewに被弾か戦闘不能のモーションを再生させる(D-158)。
+// モーション開始時に、要求のヒット内訳に出てくる対象のTransformを行為者のAbilityEffect_ChildViewへ渡す(敵の位置に出すエフェクト。D-161)。
 public class FieldCharacter_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _nodeRoot; // 生成した要素の親(3Dフィールド上のTransform)
@@ -42,6 +44,9 @@ public class FieldCharacter_ParentView : MonoBehaviour
 
     [SerializeField] float _approachStopDistance = 10f; // アビリティ中の移動で、狙う相手の位置からこの距離だけ手前で止まる(ワールド座標の水平距離)
     [SerializeField] float _faceTurnSeconds = 0.1f; // モーション開始時、狙う相手の方へ向き直るのにかける秒数(0なら即座に向く)
+    [SerializeField] float _trapFallbackHitSeconds = 0.5f; // 演出プレハブが未設定のトラップで、当たりを通知するまでの秒数
+    [SerializeField] float _trapFallbackEndSeconds = 1f;   // 演出プレハブが未設定のトラップで、終了を通知するまでの秒数
+    [SerializeField] float _effectGroundHeight = -5.38f;   // 敵の位置に出すエフェクト・トラップの演出を置く地面の高さ(ワールド座標のY)。キャラのスロットは足元より上にあるため、ルートの高さは使わない
 
     readonly List<Transform> _allyTransforms = new();
     readonly List<Transform> _enemyTransforms = new();
@@ -96,6 +101,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
         _introDirector.Play();
 
         abilityMotionState.OnMotionRequested.Subscribe(OnMotionRequested).AddTo(this);
+        abilityMotionState.OnHit.Subscribe(OnHit).AddTo(this);
         hpStopperReleaseNoticeState.OnNoticeRequested.Subscribe(message => ShowStopperReleaseNoticeAsync(message).Forget()).AddTo(this);
     }
 
@@ -156,6 +162,13 @@ public class FieldCharacter_ParentView : MonoBehaviour
     // ActorIdから行為者のTeam/PartyIndexを引き、対応するModel子オブジェクトのAbilityMotion_ChildViewへ再生を委ねる
     void OnMotionRequested(AbilityMotionRequest request)
     {
+        // トラップの要求(ステート名が空)は行為者のモーションを再生せず、演出を対象の位置に出す(D-159)
+        if (string.IsNullOrEmpty(request.MotionStateName))
+        {
+            PlayTrapEffect(request);
+            return;
+        }
+
         var actor = _battleMemberManager.Characters.FirstOrDefault(c => c.Id == request.ActorId);
         if (actor == null)
         {
@@ -187,6 +200,12 @@ public class FieldCharacter_ParentView : MonoBehaviour
         }
         FaceTowards(actorTransform, focusTransform);
 
+        var effectChildView = actorTransform.GetComponentInChildren<AbilityEffect_ChildView>();
+        if (effectChildView != null)
+        {
+            effectChildView.SetTargets(ResolveTargetTransforms(request), _nodeRoot, _effectGroundHeight);
+        }
+
         motionChildView.Play(
             _abilityMotionState,
             request.MotionStateName,
@@ -194,6 +213,81 @@ public class FieldCharacter_ParentView : MonoBehaviour
             () => ReturnHome(actorTransform, homePosition, homeRotation));
 
         ShowAbilityNameAsync(request.AbilityName).Forget();
+    }
+
+    // 要求のヒット内訳に出てくる対象のTransform(重複なし、出てきた順)
+    List<Transform> ResolveTargetTransforms(AbilityMotionRequest request)
+    {
+        var transforms = new List<Transform>();
+        foreach (var target in request.Hits.SelectMany(h => h.TargetDamages).Select(d => d.Target).Distinct())
+        {
+            if (TryGetTransform(target, out var targetTransform)) transforms.Add(targetTransform);
+        }
+        return transforms;
+    }
+
+    // トラップの演出プレハブを、当たる対象それぞれの足元に生成する。当たり・終了の通知は最初の1つだけが行う。
+    // プレハブが無いトラップは演出なしで、決めた秒数の後に当たりと終了だけを通知する
+    void PlayTrapEffect(AbilityMotionRequest request)
+    {
+        ShowAbilityNameAsync(request.AbilityName).Forget();
+
+        var targets = request.Hits.SelectMany(h => h.TargetDamages).Select(d => d.Target).Distinct().ToList();
+        var notifier = (TrapEffect_View)null;
+        if (request.EffectPrefab != null)
+        {
+            foreach (var target in targets)
+            {
+                if (!TryGetTransform(target, out var targetTransform)) continue;
+                var position = targetTransform.position;
+                position.y = _effectGroundHeight;
+                var instance = Instantiate(request.EffectPrefab, position, targetTransform.rotation, _nodeRoot);
+                var view = instance.GetComponent<TrapEffect_View>();
+                if (view == null)
+                {
+                    Debug.LogWarning($"{nameof(FieldCharacter_ParentView)}: トラップの演出プレハブ {request.EffectPrefab.name} に{nameof(TrapEffect_View)}がありません。");
+                    continue;
+                }
+                view.Bind(_abilityMotionState, notifier == null);
+                notifier ??= view;
+            }
+        }
+
+        if (notifier == null)
+        {
+            NotifyTrapWithoutEffectAsync(request.Hits.Count).Forget();
+        }
+    }
+
+    async UniTaskVoid NotifyTrapWithoutEffectAsync(int hitCount)
+    {
+        var token = this.GetCancellationTokenOnDestroy();
+        await UniTask.Delay(TimeSpan.FromSeconds(_trapFallbackHitSeconds), cancellationToken: token);
+        for (var i = 0; i < hitCount; i++) _abilityMotionState.NotifyHit();
+        await UniTask.Delay(TimeSpan.FromSeconds(Mathf.Max(0f, _trapFallbackEndSeconds - _trapFallbackHitSeconds)), cancellationToken: token);
+        _abilityMotionState.NotifyMotionFinished();
+    }
+
+    // 当たりごとに、対象のモデルで被弾か戦闘不能のモーションを再生する。
+    // OnHitが流れる時点でHPへの反映は済んでいるので、IsAliveで「この当たりで倒れたか」が分かる(D-158)
+    void OnHit(IReadOnlyList<AbilityHitTargetDamage> targetDamages)
+    {
+        foreach (var targetDamage in targetDamages)
+        {
+            if (!TryGetTransform(targetDamage.Target, out var targetTransform)) continue;
+
+            var hitReaction = targetTransform.GetComponentInChildren<HitReaction_ChildView>();
+            if (hitReaction == null) continue;
+
+            if (targetDamage.Target.IsAlive)
+            {
+                hitReaction.PlayDamaged();
+            }
+            else
+            {
+                hitReaction.PlayDown();
+            }
+        }
     }
 
     // 行為者のルートTransformを狙う相手の方へ水平に向き直らせる。

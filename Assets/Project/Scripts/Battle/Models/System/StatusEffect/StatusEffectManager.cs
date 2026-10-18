@@ -49,7 +49,8 @@ public class StatusEffectManager
         _effectsChanged.OnNext(actor.Id);
     }
 
-    public bool TryApply(string characterId, StatusEffectDataAsset effect)
+    // source: 効果を付与したキャラ。トラップは発動時点のこのキャラの能力値でダメージを計算する(D-160)。付与元が無い経路ではnull
+    public bool TryApply(string characterId, StatusEffectDataAsset effect, CharacterStatus source = null)
     {
         var target = ResolveCharacter(characterId);
         var list = GetOrCreateList(characterId);
@@ -59,7 +60,7 @@ public class StatusEffectManager
         {
             list.Remove(sameName);
             sameName.Asset.OnRemoved(target, this);
-            list.Add(CreateActive(effect));
+            list.Add(CreateActive(effect, source));
             effect.OnApplied(target, this);
             _effectsChanged.OnNext(characterId);
             return true;
@@ -67,7 +68,7 @@ public class StatusEffectManager
 
         if (list.Count < MaxSlotCount)
         {
-            list.Add(CreateActive(effect));
+            list.Add(CreateActive(effect, source));
             effect.OnApplied(target, this);
             _effectsChanged.OnNext(characterId);
             return true;
@@ -81,7 +82,7 @@ public class StatusEffectManager
         {
             list.Remove(mostRecentNoneFrame);
             mostRecentNoneFrame.Asset.OnRemoved(target, this);
-            list.Add(CreateActive(effect));
+            list.Add(CreateActive(effect, source));
             effect.OnApplied(target, this);
             _effectsChanged.OnNext(characterId);
             return true;
@@ -104,7 +105,7 @@ public class StatusEffectManager
         }
         list.Remove(evictTarget);
         evictTarget.Asset.OnRemoved(target, this);
-        list.Add(CreateActive(effect));
+        list.Add(CreateActive(effect, source));
         effect.OnApplied(target, this);
         _effectsChanged.OnNext(characterId);
         return true;
@@ -163,7 +164,7 @@ public class StatusEffectManager
         buff.Asset.OnRemoved(ResolveCharacter(fromCharacterId), this);
         _effectsChanged.OnNext(fromCharacterId);
         // 受け手側の通知はTryApplyが付与に成功したときだけ流す(枠に入らなければ受け手の一覧は変わらない)
-        TryApply(toCharacterId, buff.Asset);
+        TryApply(toCharacterId, buff.Asset, buff.Source); // 奪っても付与したキャラは元のまま
         return true;
     }
 
@@ -185,7 +186,7 @@ public class StatusEffectManager
             fromList.Remove(effect);
             effect.Asset.OnRemoved(fromTarget, this);
             _effectsChanged.OnNext(fromCharacterId);
-            TryApply(toCharacterId, effect.Asset);
+            TryApply(toCharacterId, effect.Asset, effect.Source); // 移しても付与したキャラは元のまま
         }
         return targets.Count;
     }
@@ -206,5 +207,5 @@ public class StatusEffectManager
 
     CharacterStatus ResolveCharacter(string characterId) => _characters.FirstOrDefault(c => c.Id == characterId);
 
-    ActiveStatusEffect CreateActive(StatusEffectDataAsset effect) => new(effect, _appliedOrderCounter++);
+    ActiveStatusEffect CreateActive(StatusEffectDataAsset effect, CharacterStatus source) => new(effect, _appliedOrderCounter++, source);
 }
