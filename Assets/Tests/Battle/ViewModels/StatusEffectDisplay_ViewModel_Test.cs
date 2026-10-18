@@ -355,6 +355,115 @@ public class StatusEffectDisplay_ViewModel_Test
         Assert.AreEqual(1, received.Count, "購読直後の1回以外は流れないはず");
     }
 
+    // Keyは、Model側の付与順の通し番号(ActiveStatusEffect.AppliedOrder)と同じ値になる
+    [Test]
+    public void ObserveEffects_KeyはAppliedOrderと同じ値になる()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン", 3, EffectFrame.None));
+        var expected = _manager.GetActiveEffects(_player.Id).OrderBy(e => e.AppliedOrder).Select(e => e.AppliedOrder).ToList();
+
+        var latest = Observe(_player.Id).Last();
+
+        CollectionAssert.AreEqual(expected, latest.Select(d => d.Key));
+    }
+
+    // 別々に付与された効果は、それぞれ異なるKeyを持つ(付与1回ごとに一意)
+    [Test]
+    public void ObserveEffects_別々に付与された効果はKeyが重複しない()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        _manager.TryApply(_player.Id, CreateBuff("気合", 3, EffectFrame.Silver));
+        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン", 3, EffectFrame.None));
+
+        var latest = Observe(_player.Id).Last();
+
+        Assert.AreEqual(3, latest.Select(d => d.Key).Distinct().Count());
+    }
+
+    // 別キャラに付与された効果とも、Keyは重複しない(付与1回ごとに一意)
+    [Test]
+    public void ObserveEffects_別キャラに付与された効果ともKeyが重複しない()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        _manager.TryApply(_enemy.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+
+        var playerKey = Observe(_player.Id).Last()[0].Key;
+        var enemyKey = Observe(_enemy.Id).Last()[0].Key;
+
+        Assert.AreNotEqual(playerKey, enemyKey);
+    }
+
+    // 同名の効果を付け直すと、付け直した効果は新しいKeyになる
+    [Test]
+    public void ObserveEffects_同名の効果を付け直すと新しいKeyになる()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        var received = Observe(_player.Id);
+        var keyBefore = received.Last()[0].Key;
+
+        _manager.TryApply(_player.Id, CreateBuff("加速", 5, EffectFrame.Silver));
+
+        Assert.AreNotEqual(keyBefore, received.Last()[0].Key);
+    }
+
+    // 奪取で移ったバフは、奪った側では奪われる前と異なる新しいKeyになる
+    [Test]
+    public void ObserveEffects_奪取で移ったバフは新しいKeyになる()
+    {
+        _manager.TryApply(_enemy.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        var keyBefore = Observe(_enemy.Id).Last()[0].Key;
+        var received = Observe(_player.Id);
+
+        _manager.TryTransferOneBuff(_enemy.Id, _player.Id);
+
+        Assert.AreEqual(1, received.Last().Count, "前提: 奪ったバフが付いているはず");
+        Assert.AreNotEqual(keyBefore, received.Last()[0].Key);
+    }
+
+    // 全移動で移ったバフは、移された側では移る前と異なる新しいKeyになる
+    [Test]
+    public void ObserveEffects_全移動で移ったバフは新しいKeyになる()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        var keyBefore = Observe(_player.Id).Last()[0].Key;
+        var received = Observe(_enemy.Id);
+
+        _manager.TransferAllBuffs(_player.Id, _enemy.Id);
+
+        Assert.AreEqual(1, received.Last().Count, "前提: 移ったバフが付いているはず");
+        Assert.AreNotEqual(keyBefore, received.Last()[0].Key);
+    }
+
+    // 手番終了で残りターンが減っただけでは、Keyは変わらない
+    [Test]
+    public void ObserveEffects_残りターンが減っただけではKeyは変わらない()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        var received = Observe(_player.Id);
+        var keyBefore = received.Last()[0].Key;
+
+        _turnManager.EndTurn(_player);
+
+        Assert.AreEqual(2, received.Last()[0].RemainingTurns, "前提: 残りターンが減っているはず");
+        Assert.AreEqual(keyBefore, received.Last()[0].Key);
+    }
+
+    // 他の効果が解除されても、残った効果のKeyは変わらない
+    [Test]
+    public void ObserveEffects_他の効果が解除されても残った効果のKeyは変わらない()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
+        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン", 3, EffectFrame.None));
+        var received = Observe(_player.Id);
+        var debuffKeyBefore = received.Last()[1].Key;
+
+        _manager.TryRemoveOneBuff(_player.Id);
+
+        Assert.AreEqual(1, received.Last().Count, "前提: バフだけが解除されているはず");
+        Assert.AreEqual(debuffKeyBefore, received.Last()[0].Key);
+    }
+
     // 表示用の値StatusEffectIconDataは構造体(値型)である
     [Test]
     public void StatusEffectIconData_値型である()
