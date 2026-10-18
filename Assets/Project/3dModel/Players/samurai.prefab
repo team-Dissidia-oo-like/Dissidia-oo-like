@@ -181,6 +181,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: bb7fc240c8dac2b489c10946a6fdd7ac, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6633077363089466188}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: bb7fc240c8dac2b489c10946a6fdd7ac, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 4478020625261152310}
   m_SourcePrefab: {fileID: 100100000, guid: bb7fc240c8dac2b489c10946a6fdd7ac, type: 3}
 --- !u!4 &4777158669772130894 stripped
 Transform:
@@ -245,6 +248,18 @@ MonoBehaviour:
     Aura: {fileID: 5144806463137253329}
   - Buff: {fileID: 11400000, guid: fe391d33e1da16b3025d97304928d457, type: 2}
     Aura: {fileID: 2862861971531498361}
+--- !u!114 &4478020625261152310
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5260258049473532148}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 371a657b69e42994ba91681b6ed08890, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScriptsAssembly::HitReaction_ChildView
 --- !u!1001 &5320415885128383976
 PrefabInstance:
   m_ObjectHideFlags: 0
