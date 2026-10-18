@@ -41,7 +41,8 @@ public class StatusEffectManager
         }
     }
 
-    public bool TryApply(string characterId, StatusEffectDataAsset effect)
+    // source: 効果を付与したキャラ。トラップは発動時点のこのキャラの能力値でダメージを計算する(D-160)。付与元が無い経路ではnull
+    public bool TryApply(string characterId, StatusEffectDataAsset effect, CharacterStatus source = null)
     {
         var target = ResolveCharacter(characterId);
         var list = GetOrCreateList(characterId);
@@ -51,14 +52,14 @@ public class StatusEffectManager
         {
             list.Remove(sameName);
             sameName.Asset.OnRemoved(target, this);
-            list.Add(CreateActive(effect));
+            list.Add(CreateActive(effect, source));
             effect.OnApplied(target, this);
             return true;
         }
 
         if (list.Count < MaxSlotCount)
         {
-            list.Add(CreateActive(effect));
+            list.Add(CreateActive(effect, source));
             effect.OnApplied(target, this);
             return true;
         }
@@ -71,7 +72,7 @@ public class StatusEffectManager
         {
             list.Remove(mostRecentNoneFrame);
             mostRecentNoneFrame.Asset.OnRemoved(target, this);
-            list.Add(CreateActive(effect));
+            list.Add(CreateActive(effect, source));
             effect.OnApplied(target, this);
             return true;
         }
@@ -93,7 +94,7 @@ public class StatusEffectManager
         }
         list.Remove(evictTarget);
         evictTarget.Asset.OnRemoved(target, this);
-        list.Add(CreateActive(effect));
+        list.Add(CreateActive(effect, source));
         effect.OnApplied(target, this);
         return true;
     }
@@ -188,5 +189,5 @@ public class StatusEffectManager
 
     CharacterStatus ResolveCharacter(string characterId) => _characters.FirstOrDefault(c => c.Id == characterId);
 
-    ActiveStatusEffect CreateActive(StatusEffectDataAsset effect) => new(effect, _appliedOrderCounter++);
+    ActiveStatusEffect CreateActive(StatusEffectDataAsset effect, CharacterStatus source) => new(effect, _appliedOrderCounter++, source);
 }
