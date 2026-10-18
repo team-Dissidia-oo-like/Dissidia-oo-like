@@ -177,6 +177,128 @@ public class TrapExecutor_Test
         CollectionAssert.AreEquivalent(new[] { mage }, request.Hits[0].TargetDamages.Select(d => d.Target).ToArray());
     }
 
+    // 1発のダメージは、元のアビリティの1発分(威力 + 付与したキャラの攻撃力 - 対象の防御力)に既定の倍率0.7を掛けたもの
+    [Test]
+    public void CreateRequests_ダメージは元のアビリティの1発分に既定の倍率を掛けたもの()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        mage.Attack = 30f;
+        enemies[0].Defense = 30f;
+        var trap = CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, basePower: 100f);
+        manager.TryApply(enemies[0].Id, trap, mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        // (100 + 30 - 30) × 0.7 = 70
+        Assert.AreEqual(70, request.Hits[0].TargetDamages.Single().Damage);
+    }
+
+    // 付与したキャラの攻撃力は付与した時点ではなく、要求を作る(発動する)時点の値を使う
+    [Test]
+    public void CreateRequests_付与したキャラの発動時点の攻撃力で計算する()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        mage.Attack = 0f;
+        var trap = CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, basePower: 50f);
+        manager.TryApply(enemies[0].Id, trap, mage);
+        mage.Attack = 50f;
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        // 付与時の攻撃力なら (50 + 0) × 0.7 = 35、発動時の攻撃力なら (50 + 50) × 0.7 = 70
+        Assert.AreEqual(70, request.Hits[0].TargetDamages.Single().Damage);
+    }
+
+    // 倍率はトラップごとのデータで変えられ、その値が使われる
+    [Test]
+    public void CreateRequests_データで変えた倍率が使われる()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        var trap = CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, basePower: 100f);
+        trap.PowerMultiplier = 0.5f;
+        manager.TryApply(enemies[0].Id, trap, mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        Assert.AreEqual(50, request.Hits[0].TargetDamages.Single().Damage);
+    }
+
+    // ダメージ計算には元のアビリティの属性が使われ、対象の属性耐性が効く
+    [Test]
+    public void CreateRequests_元のアビリティの属性で対象の耐性が効く()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        enemies[0].AttributeResistance = new List<AttributeTypeResistanceEntry>
+        {
+            new AttributeTypeResistanceEntry { Type = AttributeType.Thunder, Value = 0.5f },
+        };
+        var trap = CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, basePower: 100f, attribute: AttributeType.Thunder);
+        manager.TryApply(enemies[0].Id, trap, mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        // 100 × (1 - 0.5) × 0.7 = 35
+        Assert.AreEqual(35, request.Hits[0].TargetDamages.Single().Damage);
+    }
+
+    // ダメージ計算には元のアビリティの攻撃種別が使われ、対象の攻撃種別耐性が効く
+    [Test]
+    public void CreateRequests_元のアビリティの攻撃種別で対象の耐性が効く()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        enemies[0].AttackTypeResistance = new List<AttackTypeResistanceEntry>
+        {
+            new AttackTypeResistanceEntry { Type = AttackType.Magic, Value = 0.5f },
+        };
+        var trap = CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, basePower: 100f, attackType: AttackType.Magic);
+        manager.TryApply(enemies[0].Id, trap, mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        // 100 × (1 - 0.5) × 0.7 = 35
+        Assert.AreEqual(35, request.Hits[0].TargetDamages.Single().Damage);
+    }
+
+    // 要求の属性・攻撃種別は元のアビリティのもの(HPストッパーの解除条件の評価に使われる)
+    [Test]
+    public void CreateRequests_要求の属性と攻撃種別は元のアビリティのもの()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        var trap = CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, attribute: AttributeType.Thunder, attackType: AttackType.Magic);
+        manager.TryApply(enemies[0].Id, trap, mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        Assert.AreEqual(AttributeType.Thunder, request.Attribute);
+        Assert.AreEqual(AttackType.Magic, request.AttackType);
+    }
+
+    // 既定の攻撃回数は1で、ヒットは1つだけ作られる
+    [Test]
+    public void CreateRequests_既定の攻撃回数ではヒットが1つ()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        manager.TryApply(enemies[0].Id, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self), mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        Assert.AreEqual(1, request.Hits.Count);
+    }
+
+    // 攻撃回数をデータで変えると、その回数どおりのヒットが作られる(元のアビリティの攻撃回数ではない)
+    [Test]
+    public void CreateRequests_データの攻撃回数どおりのヒット数になる()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        var trap = CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, baseAttackCount: 5);
+        trap.AttackCount = 3;
+        manager.TryApply(enemies[0].Id, trap, mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        Assert.AreEqual(3, request.Hits.Count);
+    }
+
     (StatusEffectManager manager, CharacterStatus mage, List<CharacterStatus> enemies, IReadOnlyList<CharacterStatus> characters)
         CreateBattle(int enemyCount)
     {
