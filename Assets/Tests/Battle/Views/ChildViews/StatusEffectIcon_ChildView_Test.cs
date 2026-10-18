@@ -258,9 +258,10 @@ public class StatusEffectIcon_ChildView_Test
         Assert.AreEqual("2", _remainingTurnsText.text);
     }
 
+    // Key(付与1回ごとの識別子)はアイコン1個の見た目には影響しないため、固定値を渡す
     static StatusEffectIconData CreateData(Sprite icon, bool isBuff, EffectFrame frame, int remainingTurns, string placeholderLetter = "仮")
     {
-        return new StatusEffectIconData(icon, placeholderLetter, isBuff, frame, remainingTurns);
+        return new StatusEffectIconData(icon, placeholderLetter, isBuff, frame, remainingTurns, 0);
     }
 
     // 表示されている = GameObjectがアクティブかつコンポーネントが有効
