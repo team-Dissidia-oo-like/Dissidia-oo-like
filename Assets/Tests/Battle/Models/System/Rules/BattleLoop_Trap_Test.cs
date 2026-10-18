@@ -233,6 +233,65 @@ public class BattleLoop_Trap_Test
         Assert.AreEqual(2, battle.StatusEffectManager.GetActiveEffects(battle.Player.Id).Single().RemainingTurns);
     }
 
+    // トラップが付いていないキャラの手番では、行動の前に何も要求されずにアビリティ選択が始まる
+    [Test]
+    public async Task RunAsync_トラップが無ければ要求を出さずに行動が始まる()
+    {
+        var battle = CreatePlayerTurnWithTraps(trapCount: 0);
+        var requests = new List<AbilityMotionRequest>();
+        using var subscription = battle.AbilityMotionState.OnMotionRequested.Subscribe(requests.Add);
+
+        using var cts = new CancellationTokenSource();
+        var runTask = battle.BattleLoop.RunAsync(cts.Token);
+
+        Assert.AreEqual(0, requests.Count);
+        Assert.AreEqual(1, battle.BattleMenuManager.AbilitySelectElements.CurrentValue.Count);
+
+        await CancelAndAwait(runTask, cts);
+    }
+
+    // トラップ以外のデバフだけが付いている手番では、行動の前に何も要求されない
+    [Test]
+    public async Task RunAsync_トラップ以外のデバフでは要求を出さない()
+    {
+        var battle = CreatePlayerTurnWithTraps(trapCount: 0);
+        var debuff = ScriptableObject.CreateInstance<DebuffDataAsset>();
+        debuff.Name = "攻撃力ダウン";
+        debuff.DurationTurns = 3;
+        _created.Add(debuff);
+        battle.StatusEffectManager.TryApply(battle.Player.Id, debuff, battle.Mage);
+        var requests = new List<AbilityMotionRequest>();
+        using var subscription = battle.AbilityMotionState.OnMotionRequested.Subscribe(requests.Add);
+
+        using var cts = new CancellationTokenSource();
+        var runTask = battle.BattleLoop.RunAsync(cts.Token);
+
+        Assert.AreEqual(0, requests.Count);
+
+        await CancelAndAwait(runTask, cts);
+    }
+
+    // 敵の手番でも、トラップの演出が終わった後に敵の行動(アビリティ)が要求される
+    [Test]
+    public async Task RunAsync_敵の手番でもトラップの後に行動する()
+    {
+        var battle = CreateEnemyTurnWithTrap();
+        var requests = new List<AbilityMotionRequest>();
+        using var subscription = battle.AbilityMotionState.OnMotionRequested.Subscribe(requests.Add);
+
+        using var cts = new CancellationTokenSource();
+        var runTask = battle.BattleLoop.RunAsync(cts.Token);
+        Assert.AreEqual(1, requests.Count, "事前条件: トラップの演出が終わるまでは敵は行動しないはず");
+        battle.AbilityMotionState.NotifyHit();
+        battle.AbilityMotionState.NotifyMotionFinished();
+
+        await CancelAndAwait(runTask, cts);
+
+        Assert.AreEqual(2, requests.Count);
+        Assert.AreEqual(TrapName, requests[0].AbilityName);
+        Assert.AreEqual(battle.Enemy.Id, requests[1].ActorId, "2つ目の要求は手番の敵自身の行動のはず");
+    }
+
     class TrapBattle
     {
         public BattleLoop BattleLoop;
