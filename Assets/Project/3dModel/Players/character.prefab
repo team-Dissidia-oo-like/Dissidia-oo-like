@@ -1436,6 +1436,7 @@ GameObject:
   - component: {fileID: 5420229604914173465}
   - component: {fileID: 1389369622461531957}
   - component: {fileID: 1454294646901710997}
+  - component: {fileID: 1511989668728481364}
   m_Layer: 0
   m_Name: model
   m_TagString: Untagged
@@ -1527,6 +1528,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a51f616161025c961e3a12f25d8d2535, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ScriptsAssembly::AbilityMotion_ChildView
+--- !u!114 &1511989668728481364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4061649114965425361}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 371a657b69e42994ba91681b6ed08890, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScriptsAssembly::HitReaction_ChildView
 --- !u!1 &4124777561877835025
 GameObject:
   m_ObjectHideFlags: 0
