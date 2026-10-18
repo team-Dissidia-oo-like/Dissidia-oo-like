@@ -35,7 +35,7 @@ public static class AbilityExecutor
         // 空配列として扱う
         foreach (var buff in ability.TriggeredBuffs ?? Array.Empty<BuffDataAsset>())
         {
-            statusEffectManager.TryApply(user.Id, buff);
+            statusEffectManager.TryApply(user.Id, buff, user);
         }
 
         // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
@@ -57,7 +57,7 @@ public static class AbilityExecutor
         {
             foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
             {
-                statusEffectManager.TryApply(target.Id, debuff);
+                statusEffectManager.TryApply(target.Id, debuff, user); // 付与したキャラ(使用者)を覚えさせる。トラップの威力計算に使う(D-160)
             }
 
             ability.ApplyAdditionalEffect(user.Id, target.Id, statusEffectManager, turnOrderCalculator, characters);
@@ -77,7 +77,8 @@ public static class AbilityExecutor
         (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute));
 
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))
-    static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute)
+    // トラップ(TrapExecutor)も同じ式を使う(D-160)
+    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute)
     {
         var rawDamage = power + (user.Attack - target.Defense);
         var attributeMultiplier = 1f - target.GetAttributeResistance(attribute);
