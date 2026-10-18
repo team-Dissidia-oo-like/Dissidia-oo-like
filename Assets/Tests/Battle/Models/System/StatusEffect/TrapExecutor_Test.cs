@@ -299,6 +299,62 @@ public class TrapExecutor_Test
         Assert.AreEqual(3, request.Hits.Count);
     }
 
+    // 要求の行為者はトラップを付けたキャラ(手番のキャラではない)
+    [Test]
+    public void CreateRequests_要求の行為者は付与したキャラ()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        manager.TryApply(enemies[0].Id, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self), mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        Assert.AreEqual(mage.Id, request.ActorId);
+    }
+
+    // トラップの要求はステート名が空(付与したキャラのモーションを再生しない)
+    [Test]
+    public void CreateRequests_要求のステート名は空()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        var trap = CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self);
+        trap.BaseAbility.MotionStateName = "Thunder";
+        manager.TryApply(enemies[0].Id, trap, mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        Assert.IsTrue(string.IsNullOrEmpty(request.MotionStateName), $"ステート名は空のはず: {request.MotionStateName}");
+    }
+
+    // トラップの要求は、トラップのデータに設定した演出のプレハブを持つ
+    [Test]
+    public void CreateRequests_要求はトラップの演出プレハブを持つ()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        var trap = CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self);
+        var prefab = new GameObject("TrapEffect");
+        _created.Add(prefab);
+        trap.EffectPrefab = prefab;
+        manager.TryApply(enemies[0].Id, trap, mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        Assert.AreSame(prefab, request.EffectPrefab);
+    }
+
+    // トラップの要求の名前(表示されるアビリティ名)はトラップの名前
+    [Test]
+    public void CreateRequests_要求の名前はトラップの名前()
+    {
+        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
+        var trap = CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self);
+        trap.BaseAbility.Name = "1-サンダークレイモア";
+        manager.TryApply(enemies[0].Id, trap, mage);
+
+        var request = TrapExecutor.CreateRequests(enemies[0], characters, manager).Single();
+
+        Assert.AreEqual("（トラップ）サンダークレイモア", request.AbilityName);
+    }
+
     (StatusEffectManager manager, CharacterStatus mage, List<CharacterStatus> enemies, IReadOnlyList<CharacterStatus> characters)
         CreateBattle(int enemyCount)
     {
