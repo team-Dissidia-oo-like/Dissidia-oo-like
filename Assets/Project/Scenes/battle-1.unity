@@ -1263,6 +1263,11 @@ MonoBehaviour:
   _stopperReleaseNoticePrefab: {fileID: 1224830803404469058, guid: 0e5b7fd32c601884f80d33ddd4df67e4, type: 3}
   _stopperReleaseNoticeSeconds: 4.5
   _stopperReleaseNoticeGapSeconds: 1
+  _approachStopDistance: 10
+  _faceTurnSeconds: 0.1
+  _trapFallbackHitSeconds: 0.5
+  _trapFallbackEndSeconds: 1
+  _effectGroundHeight: -5.38
 --- !u!1001 &599547426
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3127,7 +3132,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10303, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: 743ccd86c863a7348a73fc78ea5be8a8, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -3168,7 +3173,7 @@ Transform:
   m_GameObject: {fileID: 1405628180}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 12.91448, y: -12.66, z: 25.93259}
+  m_LocalPosition: {x: 12.91448, y: -5.88, z: 25.93259}
   m_LocalScale: {x: 101.61, y: 1, z: 104.17}
   m_ConstrainProportionsScale: 0
   m_Children: []
