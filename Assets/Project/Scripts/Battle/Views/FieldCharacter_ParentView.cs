@@ -18,6 +18,7 @@ using VContainer;
 // モーション中は行為者のルートTransformを狙う相手(AbilityMotionRequest.FocusTarget)へ向け、移動のAnimationEventで
 // 相手の手前へ動かし、終了時に元の位置・向きへ瞬間的に戻す(D-147〜D-149)。
 // キャラクターのモデルを生成したとき、モデルにBuffAura_ChildViewがあれば加護の状態を渡す(加護のオーラ。D-151)。
+// AbilityMotionState.OnHitを購読し、当たった対象のモデルのHitReaction_ChildViewに被弾か戦闘不能のモーションを再生させる(D-158)。
 public class FieldCharacter_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _nodeRoot; // 生成した要素の親(3Dフィールド上のTransform)
@@ -98,6 +99,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
         _introDirector.Play();
 
         abilityMotionState.OnMotionRequested.Subscribe(OnMotionRequested).AddTo(this);
+        abilityMotionState.OnHit.Subscribe(OnHit).AddTo(this);
         hpStopperReleaseNoticeState.OnNoticeRequested.Subscribe(message => ShowStopperReleaseNoticeAsync(message).Forget()).AddTo(this);
     }
 
@@ -243,6 +245,28 @@ public class FieldCharacter_ParentView : MonoBehaviour
         for (var i = 0; i < hitCount; i++) _abilityMotionState.NotifyHit();
         await UniTask.Delay(TimeSpan.FromSeconds(Mathf.Max(0f, _trapFallbackEndSeconds - _trapFallbackHitSeconds)), cancellationToken: token);
         _abilityMotionState.NotifyMotionFinished();
+    }
+
+    // 当たりごとに、対象のモデルで被弾か戦闘不能のモーションを再生する。
+    // OnHitが流れる時点でHPへの反映は済んでいるので、IsAliveで「この当たりで倒れたか」が分かる(D-158)
+    void OnHit(IReadOnlyList<AbilityHitTargetDamage> targetDamages)
+    {
+        foreach (var targetDamage in targetDamages)
+        {
+            if (!TryGetTransform(targetDamage.Target, out var targetTransform)) continue;
+
+            var hitReaction = targetTransform.GetComponentInChildren<HitReaction_ChildView>();
+            if (hitReaction == null) continue;
+
+            if (targetDamage.Target.IsAlive)
+            {
+                hitReaction.PlayDamaged();
+            }
+            else
+            {
+                hitReaction.PlayDown();
+            }
+        }
     }
 
     // 行為者のルートTransformを狙う相手の方へ水平に向き直らせる。
