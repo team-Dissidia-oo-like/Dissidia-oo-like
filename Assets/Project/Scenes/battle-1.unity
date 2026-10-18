@@ -119,6 +119,73 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &49345688
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 49345689}
+  - component: {fileID: 49345691}
+  - component: {fileID: 49345690}
+  m_Layer: 0
+  m_Name: StatusEffectOverheadRoot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &49345689
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 49345688}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1001000000000000111}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &49345690
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 49345688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c503b0592ce49ba8c72107fe2020999, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScriptsAssembly::StatusEffectOverhead_ParentView
+  _nodeRoot: {fileID: 49345689}
+  _nodePrefab: {fileID: 4409299913918738546, guid: fb6b90b3bbfd5ae4a9aaf276375c21f8, type: 3}
+  _canvasGroup: {fileID: 49345691}
+  _allyWorldOffset: {x: 0, y: 1.8, z: 0}
+  _enemyWorldOffset: {x: 0, y: 1.5, z: 0}
+  _enemyCanvasOffset: {x: 0, y: 45}
+--- !u!225 &49345691
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 49345688}
+  m_Enabled: 1
+  m_Alpha: 0
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
 --- !u!1 &133201893
 GameObject:
   m_ObjectHideFlags: 0
@@ -1263,6 +1330,8 @@ MonoBehaviour:
   _stopperReleaseNoticePrefab: {fileID: 1224830803404469058, guid: 0e5b7fd32c601884f80d33ddd4df67e4, type: 3}
   _stopperReleaseNoticeSeconds: 4.5
   _stopperReleaseNoticeGapSeconds: 1
+  _approachStopDistance: 10
+  _faceTurnSeconds: 0.1
 --- !u!1001 &599547426
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -4525,7 +4594,8 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 49345689}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
