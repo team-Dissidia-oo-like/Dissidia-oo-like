@@ -73,6 +73,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<AllyStatus_ParentView>();
         // インスペクターで配置済みの EnemyStatus_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<EnemyStatus_ParentView>();
+        // インスペクターで配置済みの StatusEffectOverhead_ParentView をコンテナに登録
+        builder.RegisterComponentInHierarchy<StatusEffectOverhead_ParentView>();
         // インスペクターで配置済みの FieldCharacter_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<FieldCharacter_ParentView>();
         // インスペクターで配置済みの DamagePopup_ParentView をコンテナに登録
@@ -92,6 +94,9 @@ public class BattleLifetimeScope : LifetimeScope
         // QuestName_Viewも他のクラスから依存注入されない(Constructでテキストを流し込むだけの)ため、
         // 明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<QuestName_View>());
+        // StatusEffectOverhead_ParentViewも他のクラスから依存注入されない(Constructで頭上のアイコン列を生成するだけの)ため、
+        // 明示的にResolveして構築を強制する
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<StatusEffectOverhead_ParentView>());
         // SpecialParameterTriggerSystemも同様に、コンストラクタで特殊パラメータの登録と
         // TurnEnded・HPの購読を行うだけで他クラスから依存注入されないため、明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<SpecialParameterTriggerSystem>());
