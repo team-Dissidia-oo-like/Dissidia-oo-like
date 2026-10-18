@@ -147,7 +147,7 @@ public class StatusEffectManager
         }
         fromList.Remove(buff);
         buff.Asset.OnRemoved(ResolveCharacter(fromCharacterId), this);
-        TryApply(toCharacterId, buff.Asset);
+        TryApply(toCharacterId, buff.Asset, buff.Source); // 奪っても付与したキャラは元のまま
         return true;
     }
 
@@ -168,7 +168,7 @@ public class StatusEffectManager
         {
             fromList.Remove(effect);
             effect.Asset.OnRemoved(fromTarget, this);
-            TryApply(toCharacterId, effect.Asset);
+            TryApply(toCharacterId, effect.Asset, effect.Source); // 移しても付与したキャラは元のまま
         }
         return targets.Count;
     }
