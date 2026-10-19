@@ -12,8 +12,10 @@ public class StatusEffectIcon_ChildView : MonoBehaviour
     [SerializeField] TMP_Text _remainingTurnsText; // 残りターン数(アイコン右下)
     [SerializeField] Color _buffColor = new(0.25f, 0.45f, 0.9f); // 仮表示の地の色(バフ、青系)
     [SerializeField] Color _debuffColor = new(0.85f, 0.25f, 0.25f); // 仮表示の地の色(デバフ、赤系)
-    [SerializeField] Color _silverFrameColor = new(0.78f, 0.8f, 0.85f); // 銀枠の縁取りの色
-    [SerializeField] Color _goldFrameColor = new(0.95f, 0.78f, 0.2f); // 金枠の縁取りの色
+    [SerializeField] Color _silverFrameColor = new(0.78f, 0.8f, 0.85f); // 銀枠の縁取りの色(縁取り画像が未設定のときだけ使う)
+    [SerializeField] Color _goldFrameColor = new(0.95f, 0.78f, 0.2f); // 金枠の縁取りの色(縁取り画像が未設定のときだけ使う)
+    [SerializeField] Sprite _silverFrameSprite; // 銀枠の縁取り画像(中が透明なリング)。設定されていれば色は白で画像をそのまま出す
+    [SerializeField] Sprite _goldFrameSprite; // 金枠の縁取り画像(中が透明なリング)
 
     public void Set(StatusEffectIconData data)
     {
@@ -25,7 +27,10 @@ public class StatusEffectIcon_ChildView : MonoBehaviour
         _placeholderText.enabled = !hasIcon && !string.IsNullOrEmpty(data.PlaceholderLetter);
 
         _frameImage.enabled = data.Frame != EffectFrame.None;
-        _frameImage.color = data.Frame == EffectFrame.Gold ? _goldFrameColor : _silverFrameColor;
+        var isGold = data.Frame == EffectFrame.Gold;
+        var frameSprite = isGold ? _goldFrameSprite : _silverFrameSprite;
+        _frameImage.sprite = frameSprite;
+        _frameImage.color = frameSprite != null ? Color.white : (isGold ? _goldFrameColor : _silverFrameColor);
 
         _remainingTurnsText.text = data.RemainingTurns.ToString();
     }
