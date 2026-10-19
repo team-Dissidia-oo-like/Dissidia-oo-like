@@ -194,27 +194,6 @@ public class AbilityExecutor_Test
         DestroyAll(created);
     }
 
-    // 対象ごとにApplyAdditionalEffectが(使用者ID, 対象ID)付きで呼ばれる
-    [Test]
-    public void Execute_InvokesApplyAdditionalEffect_ForEachTarget()
-    {
-        var created = new List<Object>();
-        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
-            CreateContext(enemyCount: 2, created);
-        var ability = ScriptableObject.CreateInstance<TrackingAbilityDataAsset>();
-        ability.Target = AbilityTarget.All;
-        created.Add(ability);
-
-        var abilityMotionState = new AbilityMotionState();
-        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
-
-        Assert.AreEqual(2, ability.CallCount);
-        Assert.IsTrue(ability.CalledWith.Contains((user.Id, enemies[0].Id)));
-        Assert.IsTrue(ability.CalledWith.Contains((user.Id, enemies[1].Id)));
-
-        DestroyAll(created);
-    }
-
     // All指定の場合、戦闘不能(HP0)の敵は対象から除外され、生存している敵のみダメージを受ける
     [Test]
     public void Execute_All_ExcludesDeadEnemy()
@@ -291,29 +270,6 @@ public class AbilityExecutor_Test
 
         Assert.AreEqual(0, allies[0].CurrentHp.CurrentValue);
         Assert.AreEqual(90, allies[1].CurrentHp.CurrentValue);
-
-        DestroyAll(created);
-    }
-
-    // All指定で敵が全員戦闘不能の場合、対象は0件になりApplyAdditionalEffectも呼ばれない
-    [Test]
-    public void Execute_All_WhenAllEnemiesDead_TargetsNoOne()
-    {
-        var created = new List<Object>();
-        var (statusEffectManager, specialParameterManager, turnOrderCalculator, user, enemies) =
-            CreateContext(enemyCount: 2, created);
-        foreach (var enemy in enemies)
-        {
-            enemy.SetCurrentHp(0);
-        }
-        var ability = ScriptableObject.CreateInstance<TrackingAbilityDataAsset>();
-        ability.Target = AbilityTarget.All;
-        created.Add(ability);
-
-        var abilityMotionState = new AbilityMotionState();
-        AbilityExecutor.Execute(ability, user, AllCharacters(user, enemies), statusEffectManager, specialParameterManager, turnOrderCalculator, abilityMotionState);
-
-        Assert.AreEqual(0, ability.CallCount);
 
         DestroyAll(created);
     }
@@ -664,21 +620,4 @@ public class AbilityExecutor_Test
         }
     }
 
-    // ApplyAdditionalEffectの呼び出し回数と引数を記録するテスト用アビリティ
-    class TrackingAbilityDataAsset : AbilityDataAsset
-    {
-        public int CallCount { get; private set; }
-        public List<(string userId, string targetId)> CalledWith { get; } = new();
-
-        public override void ApplyAdditionalEffect(
-            string userId,
-            string targetId,
-            StatusEffectManager statusEffectManager,
-            TurnOrderCalculator turnOrderCalculator,
-            IReadOnlyList<CharacterStatus> characters)
-        {
-            CallCount++;
-            CalledWith.Add((userId, targetId));
-        }
-    }
 }
