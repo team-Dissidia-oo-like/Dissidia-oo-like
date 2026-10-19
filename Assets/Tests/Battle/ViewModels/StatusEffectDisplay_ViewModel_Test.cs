@@ -464,6 +464,155 @@ public class StatusEffectDisplay_ViewModel_Test
         Assert.AreEqual(debuffKeyBefore, received.Last()[0].Key);
     }
 
+    // ---- 分類→画像の対応表(StatusEffectIconTableDataAsset)による画像の決め方 ----
+
+    // 対応表があっても、効果アセットのIconが設定されていればそれが優先される(個別の上書き)
+    [Test]
+    public void ObserveEffects_対応表があっても効果アセットのIconが優先される()
+    {
+        var table = CreateIconTable();
+        var ownIcon = CreateSprite();
+        var buff = CreateBuff("かばう", 3, EffectFrame.Silver, BuffCategory.Cover);
+        buff.Icon = ownIcon;
+        _manager.TryApply(_player.Id, buff);
+
+        var latest = ObserveWithTable(table, _player.Id).Last();
+
+        Assert.AreSame(ownIcon, latest[0].Icon);
+    }
+
+    // Icon未設定でCategory=Coverのバフは、対応表のCoverBuffIconになる
+    [Test]
+    public void ObserveEffects_Icon未設定のCoverバフは対応表のCoverBuffIconになる()
+    {
+        var table = CreateIconTable();
+        _manager.TryApply(_player.Id, CreateBuff("かばう", 3, EffectFrame.Silver, BuffCategory.Cover));
+
+        var latest = ObserveWithTable(table, _player.Id).Last();
+
+        Assert.AreSame(table.CoverBuffIcon, latest[0].Icon);
+    }
+
+    // Icon未設定でCover以外のバフは、対応表のOtherBuffIconになる
+    [Test]
+    public void ObserveEffects_Icon未設定のCover以外のバフは対応表のOtherBuffIconになる()
+    {
+        var table = CreateIconTable();
+        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver, BuffCategory.Other));
+
+        var latest = ObserveWithTable(table, _player.Id).Last();
+
+        Assert.AreSame(table.OtherBuffIcon, latest[0].Icon);
+    }
+
+    // Icon未設定でCategory=AttackDownのデバフは、対応表のAttackDownIconになる
+    [Test]
+    public void ObserveEffects_Icon未設定のAttackDownデバフは対応表のAttackDownIconになる()
+    {
+        var table = CreateIconTable();
+        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン", 3, EffectFrame.None, DebuffCategory.AttackDown));
+
+        var latest = ObserveWithTable(table, _player.Id).Last();
+
+        Assert.AreSame(table.AttackDownIcon, latest[0].Icon);
+    }
+
+    // Icon未設定でCategory=DefenseDownのデバフは、対応表のDefenseDownIconになる
+    [Test]
+    public void ObserveEffects_Icon未設定のDefenseDownデバフは対応表のDefenseDownIconになる()
+    {
+        var table = CreateIconTable();
+        _manager.TryApply(_player.Id, CreateDebuff("守備力ダウン", 3, EffectFrame.None, DebuffCategory.DefenseDown));
+
+        var latest = ObserveWithTable(table, _player.Id).Last();
+
+        Assert.AreSame(table.DefenseDownIcon, latest[0].Icon);
+    }
+
+    // Icon未設定でCategory=SpeedDownのデバフは、対応表のSpeedDownIconになる
+    [Test]
+    public void ObserveEffects_Icon未設定のSpeedDownデバフは対応表のSpeedDownIconになる()
+    {
+        var table = CreateIconTable();
+        _manager.TryApply(_player.Id, CreateDebuff("素早さダウン", 3, EffectFrame.None, DebuffCategory.SpeedDown));
+
+        var latest = ObserveWithTable(table, _player.Id).Last();
+
+        Assert.AreSame(table.SpeedDownIcon, latest[0].Icon);
+    }
+
+    // Icon未設定でCategory=Trapのデバフは、対応表のTrapIconになる
+    [Test]
+    public void ObserveEffects_Icon未設定のTrapデバフは対応表のTrapIconになる()
+    {
+        var table = CreateIconTable();
+        _manager.TryApply(_player.Id, CreateDebuff("トラップ", 3, EffectFrame.None, DebuffCategory.Trap));
+
+        var latest = ObserveWithTable(table, _player.Id).Last();
+
+        Assert.AreSame(table.TrapIcon, latest[0].Icon);
+    }
+
+    // Icon未設定でCategory=Otherのデバフは、対応表のOtherDebuffIconになる
+    [Test]
+    public void ObserveEffects_Icon未設定のOtherデバフは対応表のOtherDebuffIconになる()
+    {
+        var table = CreateIconTable();
+        _manager.TryApply(_player.Id, CreateDebuff("毒", 3, EffectFrame.None, DebuffCategory.Other));
+
+        var latest = ObserveWithTable(table, _player.Id).Last();
+
+        Assert.AreSame(table.OtherDebuffIcon, latest[0].Icon);
+    }
+
+    // 対応表の該当欄(バフ)が未設定なら、他の欄へ流用せず画像はnullになる
+    [Test]
+    public void ObserveEffects_対応表のバフの該当欄が未設定なら画像はnullになる()
+    {
+        var table = CreateIconTable();
+        table.CoverBuffIcon = null;
+        _manager.TryApply(_player.Id, CreateBuff("かばう", 3, EffectFrame.Silver, BuffCategory.Cover));
+
+        var latest = ObserveWithTable(table, _player.Id).Last();
+
+        Assert.IsTrue(latest[0].Icon == null);
+    }
+
+    // 対応表の該当欄(デバフ)が未設定なら、他の欄へ流用せず画像はnullになる
+    [Test]
+    public void ObserveEffects_対応表のデバフの該当欄が未設定なら画像はnullになる()
+    {
+        var table = CreateIconTable();
+        table.TrapIcon = null;
+        _manager.TryApply(_player.Id, CreateDebuff("トラップ", 3, EffectFrame.None, DebuffCategory.Trap));
+
+        var latest = ObserveWithTable(table, _player.Id).Last();
+
+        Assert.IsTrue(latest[0].Icon == null);
+    }
+
+    // 対応表にnullを渡した場合は対応表なしと同じで、Icon未設定なら画像はnullになる
+    [Test]
+    public void ObserveEffects_対応表がnullならIcon未設定の画像はnullになる()
+    {
+        _manager.TryApply(_player.Id, CreateBuff("かばう", 3, EffectFrame.Silver, BuffCategory.Cover));
+
+        var latest = ObserveWithTable(null, _player.Id).Last();
+
+        Assert.IsTrue(latest[0].Icon == null);
+    }
+
+    // 1引数のコンストラクタ(対応表なし)では、分類に関係なくIcon未設定なら画像はnullになる
+    [Test]
+    public void ObserveEffects_対応表なしのコンストラクタではIcon未設定のデバフの画像はnullになる()
+    {
+        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン", 3, EffectFrame.None, DebuffCategory.AttackDown));
+
+        var latest = Observe(_player.Id).Last();
+
+        Assert.IsTrue(latest[0].Icon == null);
+    }
+
     // 表示用の値StatusEffectIconDataは構造体(値型)である
     [Test]
     public void StatusEffectIconData_値型である()
@@ -496,6 +645,44 @@ public class StatusEffectDisplay_ViewModel_Test
         asset.DurationTurns = duration;
         asset.Frame = frame;
         _created.Add(asset);
+        return asset;
+    }
+
+    // 対応表付きのViewModelで購読し、流れてきた一覧をその時点の複製として記録する
+    List<List<StatusEffectIconData>> ObserveWithTable(StatusEffectIconTableDataAsset table, string characterId)
+    {
+        var viewModel = new StatusEffectDisplay_ViewModel(_manager, table);
+        var received = new List<List<StatusEffectIconData>>();
+        _subscriptions.Add(viewModel.ObserveEffects(characterId).Subscribe(list => received.Add(list.ToList())));
+        return received;
+    }
+
+    // 全欄にそれぞれ別のSpriteを入れた対応表を作る(どの欄から引かれたかをAssert.AreSameで区別できるようにする)
+    StatusEffectIconTableDataAsset CreateIconTable()
+    {
+        var table = ScriptableObject.CreateInstance<StatusEffectIconTableDataAsset>();
+        _created.Add(table);
+        table.CoverBuffIcon = CreateSprite();
+        table.OtherBuffIcon = CreateSprite();
+        table.AttackDownIcon = CreateSprite();
+        table.DefenseDownIcon = CreateSprite();
+        table.SpeedDownIcon = CreateSprite();
+        table.TrapIcon = CreateSprite();
+        table.OtherDebuffIcon = CreateSprite();
+        return table;
+    }
+
+    BuffDataAsset CreateBuff(string name, int duration, EffectFrame frame, BuffCategory category)
+    {
+        var asset = CreateBuff(name, duration, frame);
+        asset.Category = category;
+        return asset;
+    }
+
+    DebuffDataAsset CreateDebuff(string name, int duration, EffectFrame frame, DebuffCategory category)
+    {
+        var asset = CreateDebuff(name, duration, frame);
+        asset.Category = category;
         return asset;
     }
 
