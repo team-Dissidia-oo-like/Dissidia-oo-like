@@ -35,7 +35,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 0}
+  m_SizeDelta: {x: 4, y: 4}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &5365197826266370491
 CanvasRenderer:
@@ -105,9 +105,9 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4045898287938877889}
+  - {fileID: 1617186536781794132}
   - {fileID: 3785076829358426571}
   - {fileID: 7129446865375399825}
-  - {fileID: 1617186536781794132}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -135,6 +135,8 @@ MonoBehaviour:
   _debuffColor: {r: 0.85, g: 0.25, b: 0.25, a: 1}
   _silverFrameColor: {r: 0.78, g: 0.8, b: 0.85, a: 1}
   _goldFrameColor: {r: 0.95, g: 0.78, b: 0.2, a: 1}
+  _silverFrameSprite: {fileID: 21300000, guid: 2d82b693384b4684aa676cd06eb2396f, type: 3}
+  _goldFrameSprite: {fileID: 21300000, guid: 06ac89563e384cdfa6d9d043a7294333, type: 3}
 --- !u!1 &6991491569220960984
 GameObject:
   m_ObjectHideFlags: 0
