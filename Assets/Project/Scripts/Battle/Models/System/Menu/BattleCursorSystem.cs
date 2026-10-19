@@ -53,11 +53,19 @@ public class BattleCursorSystem
     int _enemyTargetMaxIndex = -1;
     int _allyTargetMaxIndex = -1;
 
+    // 前回のMove入力での上下方向(-1=上, 1=下, 0=なし)。上下が新たに押されたときだけカーソルを動かすために使う
+    int _previousVertical;
+
     void OnMove(Dictionary<Vector, bool> moveVector)
     {
-        int i = 0;
-        if (moveVector[Vector.Up]) i = -1;
-        else if (moveVector[Vector.Down]) i = 1;
+        int vertical = 0;
+        if (moveVector[Vector.Up]) vertical = -1;
+        else if (moveVector[Vector.Down]) vertical = 1;
+
+        // WASDは合成入力のため、左右キーの押下・解放でもOnMoveが呼ばれる。上下を押したまま左右を操作しただけで
+        // カーソルが再度動かないよう、上下方向が前回から変化したときだけ移動量として扱う
+        int i = vertical != _previousVertical ? vertical : 0;
+        _previousVertical = vertical;
 
         if (_battleMenuManager.IsSelectingAlly.CurrentValue)
         {
