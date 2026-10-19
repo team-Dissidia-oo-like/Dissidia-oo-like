@@ -1708,6 +1708,7 @@ MonoBehaviour:
     TypeName: RootLifeTimeScope
   autoRun: 1
   autoInjectGameObjects: []
+  _statusEffectIconTable: {fileID: 11400000, guid: 0c987a2120d1466f908e76c0e52faaf1, type: 2}
   _debugPlayers:
   - {fileID: 11400000, guid: 81666ab1cdaee684c82a59a2d39f6567, type: 2}
   - {fileID: 11400000, guid: 3539997b377507b409116fc8f6eb5ff3, type: 2}
