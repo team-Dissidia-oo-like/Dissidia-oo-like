@@ -213,6 +213,131 @@ public class StatusEffectIcon_ChildView_Test
         Assert.AreNotEqual(silverColor, goldColor);
     }
 
+    // ---- 銀枠・金枠の縁取り画像(_silverFrameSprite / _goldFrameSprite) ----
+
+    // 銀枠の縁取り画像が設定されていれば、銀枠の効果では縁取りにその画像が出る
+    [Test]
+    public void Set_銀枠の画像が設定されていれば銀枠で縁取りにその画像が出る()
+    {
+        var (silverSprite, _) = SetFrameSprites();
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Silver, remainingTurns: 3));
+
+        Assert.IsTrue(IsGraphicShown(_frameImage), "前提: 銀枠なので縁取りが出るはず");
+        Assert.AreSame(silverSprite, _frameImage.sprite);
+    }
+
+    // 銀枠の縁取り画像が設定されていれば、縁取りの色は白になる(画像の色味を変えない)
+    [Test]
+    public void Set_銀枠の画像が設定されていれば縁取りの色は白になる()
+    {
+        SetFrameSprites();
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Silver, remainingTurns: 3));
+
+        Assert.AreEqual(Color.white, _frameImage.color);
+    }
+
+    // 金枠の縁取り画像が設定されていれば、金枠の効果では縁取りにその画像が出る
+    [Test]
+    public void Set_金枠の画像が設定されていれば金枠で縁取りにその画像が出る()
+    {
+        var (_, goldSprite) = SetFrameSprites();
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Gold, remainingTurns: 3));
+
+        Assert.IsTrue(IsGraphicShown(_frameImage), "前提: 金枠なので縁取りが出るはず");
+        Assert.AreSame(goldSprite, _frameImage.sprite);
+    }
+
+    // 金枠の縁取り画像が設定されていれば、縁取りの色は白になる(画像の色味を変えない)
+    [Test]
+    public void Set_金枠の画像が設定されていれば縁取りの色は白になる()
+    {
+        SetFrameSprites();
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Gold, remainingTurns: 3));
+
+        Assert.AreEqual(Color.white, _frameImage.color);
+    }
+
+    // 縁取り画像が設定されていても、無枠の効果には縁取りが出ない
+    [Test]
+    public void Set_縁取り画像が設定されていても無枠なら縁取りが出ない()
+    {
+        SetFrameSprites();
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.None, remainingTurns: 3));
+
+        Assert.IsFalse(IsGraphicShown(_frameImage));
+    }
+
+    // 縁取り画像が未設定なら、従来どおり銀枠の色(_silverFrameColor)の単色で縁取りが出る
+    [Test]
+    public void Set_銀枠の画像が未設定なら銀枠の色の単色になる()
+    {
+        var silverColor = new Color(0.1f, 0.2f, 0.3f);
+        SetPrivateField(_view, "_silverFrameColor", silverColor);
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Silver, remainingTurns: 3));
+
+        Assert.IsTrue(_frameImage.sprite == null, "画像が未設定なので縁取りに画像は入らないはず");
+        Assert.AreEqual(silverColor, _frameImage.color);
+    }
+
+    // 金枠の画像だけが設定されている場合、銀枠の効果は金枠の画像を流用せず銀枠の色の単色になる
+    [Test]
+    public void Set_金枠の画像だけ設定されているとき銀枠は金枠の画像を使わず単色になる()
+    {
+        var silverColor = new Color(0.1f, 0.2f, 0.3f);
+        SetPrivateField(_view, "_silverFrameColor", silverColor);
+        SetPrivateField(_view, "_goldFrameSprite", CreateSprite());
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Silver, remainingTurns: 3));
+
+        Assert.IsTrue(_frameImage.sprite == null, "銀枠の画像は未設定なので縁取りに画像は入らないはず");
+        Assert.AreEqual(silverColor, _frameImage.color);
+    }
+
+    // 使い回しのため、金枠の後に銀枠でSetし直すと、縁取りが銀枠の画像に切り替わる
+    [Test]
+    public void Set_金枠の後に銀枠でSetし直すと銀枠の画像に切り替わる()
+    {
+        var (silverSprite, _) = SetFrameSprites();
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Gold, remainingTurns: 3));
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Silver, remainingTurns: 3));
+
+        Assert.IsTrue(IsGraphicShown(_frameImage), "前提: 銀枠なので縁取りが出るはず");
+        Assert.AreSame(silverSprite, _frameImage.sprite);
+    }
+
+    // 使い回しのため、金枠→銀枠→無枠とSetし直すと、最後は縁取りが出ない
+    [Test]
+    public void Set_金枠から銀枠を経て無枠でSetし直すと縁取りが出ない()
+    {
+        SetFrameSprites();
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Gold, remainingTurns: 3));
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Silver, remainingTurns: 3));
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.None, remainingTurns: 3));
+
+        Assert.IsFalse(IsGraphicShown(_frameImage));
+    }
+
+    // 使い回しのため、無枠の後に金枠でSetし直すと、縁取りが金枠の画像で再び出る
+    [Test]
+    public void Set_無枠の後に金枠でSetし直すと金枠の画像で縁取りが出る()
+    {
+        var (_, goldSprite) = SetFrameSprites();
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.None, remainingTurns: 3));
+
+        _view.Set(CreateData(icon: null, isBuff: true, frame: EffectFrame.Gold, remainingTurns: 3));
+
+        Assert.IsTrue(IsGraphicShown(_frameImage));
+        Assert.AreSame(goldSprite, _frameImage.sprite);
+    }
+
     // 使い回しのため、金枠を表示した後に無枠の値でSetし直すと縁取りが消える
     [Test]
     public void Set_金枠の後に無枠でSetし直すと縁取りが消える()
@@ -262,6 +387,16 @@ public class StatusEffectIcon_ChildView_Test
     static StatusEffectIconData CreateData(Sprite icon, bool isBuff, EffectFrame frame, int remainingTurns, string placeholderLetter = "仮")
     {
         return new StatusEffectIconData(icon, placeholderLetter, isBuff, frame, remainingTurns, 0);
+    }
+
+    // 銀枠・金枠の縁取り画像(別々のSprite)をprivateフィールドへ注入する
+    (Sprite silver, Sprite gold) SetFrameSprites()
+    {
+        var silver = CreateSprite();
+        var gold = CreateSprite();
+        SetPrivateField(_view, "_silverFrameSprite", silver);
+        SetPrivateField(_view, "_goldFrameSprite", gold);
+        return (silver, gold);
     }
 
     // 表示されている = GameObjectがアクティブかつコンポーネントが有効
