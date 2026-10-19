@@ -285,6 +285,94 @@ public class AbilityExecutor_AdditionalEffectTiming_Test
         CollectionAssert.AreEqual(new List<string> { _enemies[1].Id }, ability.LastTargetIds);
     }
 
+    // 全体アビリティで生きている対象が0人でも、ApplyAdditionalEffectは空の一覧で1回呼ばれる
+    [Test]
+    public void 対象が0人でもApplyAdditionalEffectは空の一覧で1回呼ばれる()
+    {
+        foreach (var enemy in _enemies)
+        {
+            enemy.SetCurrentHp(0);
+        }
+        var ability = CreateTrackingAbility(AbilityTarget.All);
+        Execute(ability);
+
+        _abilityMotionState.NotifyMotionFinished();
+
+        Assert.AreEqual(1, ability.CallCount);
+        CollectionAssert.IsEmpty(ability.LastTargetIds);
+    }
+
+    // ---- 未発動のまま次の要求が来た場合(破棄して警告) ----
+
+    // 前の追加効果が未発動のまま次のRequestMotionが来たら、前の追加効果は破棄され、その後どの通知でも発動しない
+    [Test]
+    public void 未発動のまま次の要求が来たら前の追加効果は破棄される()
+    {
+        var first = CreateTrackingAbility(AbilityTarget.Single);
+        Execute(first);
+        _abilityMotionState.NotifyHit();
+        var second = CreateAbility(AbilityTarget.Single);
+
+        Execute(second);
+        _abilityMotionState.NotifyHit();
+        _abilityMotionState.NotifyAdditionalEffect();
+        _abilityMotionState.NotifyMotionFinished();
+
+        Assert.AreEqual(0, first.CallCount);
+    }
+
+    // 前の追加効果が未発動のまま次のRequestMotionが来たら、警告(Debug.LogWarning)が出る
+    [Test]
+    public void 未発動のまま次の要求が来たら警告を出す()
+    {
+        var first = CreateTrackingAbility(AbilityTarget.Single);
+        Execute(first);
+        _abilityMotionState.NotifyHit(); // ヒットは消化済みにして、未消化ヒットの警告と混ざらないようにする
+        var second = CreateAbility(AbilityTarget.Single);
+
+        LogAssert.Expect(LogType.Warning, new Regex(".+"));
+        Execute(second);
+    }
+
+    // 未発動の追加効果が破棄されても、次のアビリティの追加効果は普通に1回起きる
+    [Test]
+    public void 前の追加効果が破棄されても次の追加効果は起きる()
+    {
+        var first = CreateTrackingAbility(AbilityTarget.Single);
+        Execute(first);
+        _abilityMotionState.NotifyHit();
+        var second = CreateTrackingAbility(AbilityTarget.Single);
+
+        Execute(second);
+        _abilityMotionState.NotifyAdditionalEffect();
+
+        Assert.AreEqual(0, first.CallCount);
+        Assert.AreEqual(1, second.CallCount);
+    }
+
+    // ---- 発動するものが無いときのNotifyAdditionalEffect(何もせず警告) ----
+
+    // 追加効果の無いアビリティのモーション中にNotifyAdditionalEffectが来たら、警告を出す
+    [Test]
+    public void NotifyAdditionalEffect_追加効果の無いアビリティでは警告を出す()
+    {
+        var ability = CreateAbility(AbilityTarget.Single);
+        Execute(ability);
+
+        LogAssert.Expect(LogType.Warning, new Regex(".+"));
+        _abilityMotionState.NotifyAdditionalEffect();
+    }
+
+    // 一度もRequestMotionが来ていないときにNotifyAdditionalEffectが来ても、例外にならず警告だけ出す
+    [Test]
+    public void NotifyAdditionalEffect_要求の前に呼ばれても警告だけで例外にならない()
+    {
+        var abilityMotionState = new AbilityMotionState();
+
+        LogAssert.Expect(LogType.Warning, new Regex(".+"));
+        Assert.DoesNotThrow(() => abilityMotionState.NotifyAdditionalEffect());
+    }
+
     // ---- 自身のバフ・デバフ付与は遅れない ----
 
     // アビリティ自身のバフ付与(TriggeredBuffs)は、Executeの直後に付いている(遅れるのは追加効果だけ)
