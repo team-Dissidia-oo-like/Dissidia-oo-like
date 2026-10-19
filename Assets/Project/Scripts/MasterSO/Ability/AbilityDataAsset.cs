@@ -7,6 +7,8 @@ public class AbilityDataAsset : ScriptableObject
     [SerializeField, ReadOnly] string id;
     public string Id => id;
     public string Name;
+    // アビリティ選択中にAキーを押している間、吹き出しに表示する詳細説明文
+    [TextArea] public string Description;
 
     public float Power;
     public int AttackCount;
