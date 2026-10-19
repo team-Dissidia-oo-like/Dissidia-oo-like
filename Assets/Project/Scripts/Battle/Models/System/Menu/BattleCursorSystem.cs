@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using R3;
 
 // State A(アビリティ+敵ターゲット選択中、通常はこちら): アビリティカーソル・敵ターゲットカーソルの2つを同時に保持する。
-// Up/Downは常にアビリティカーソルのみを動かす。Left/Rightは現時点では何もしない(将来のアビリティ説明文表示機能向けの予約)。
+// Up/Downは常にアビリティカーソルのみを動かす。Leftを押している間はアビリティの詳細説明を表示する状態(IsShowingAbilityDetail)になる。
+// Rightは何もしない。
 // Fireは両カーソルの現在地をまとめてBattleMenuManager.Confirmに渡す(SingleAllyの場合はState Bへ遷移する)。
 //
 // State B(味方ターゲット選択中、SingleAlly確定後のみ発生): 味方ターゲットカーソルのみが有効になる。
@@ -20,7 +21,9 @@ public class BattleCursorSystem
         {
             _abilityMaxIndex = elements.Count - 1;
             _abilityCursorIndex.Value = 0;
+            UpdateIsShowingAbilityDetail();
         });
+        battleMenuManager.IsSelectingAlly.Subscribe(_ => UpdateIsShowingAbilityDetail());
         battleMenuManager.EnemyTargetSelectElements.Subscribe(elements =>
         {
             _enemyTargetMaxIndex = elements.Count - 1;
@@ -49,6 +52,13 @@ public class BattleCursorSystem
     readonly ReactiveProperty<int> _allyTargetCursorIndex = new(0);
     public ReadOnlyReactiveProperty<int> AllyTargetCursorIndex => _allyTargetCursorIndex;
 
+    // アビリティの詳細説明を表示すべき状態か。Leftを押している・State A・アビリティ一覧が1件以上、のすべてを満たすときtrue
+    readonly ReactiveProperty<bool> _isShowingAbilityDetail = new(false);
+    public ReadOnlyReactiveProperty<bool> IsShowingAbilityDetail => _isShowingAbilityDetail;
+
+    // 直近のMove入力でLeftが押されているか。State遷移や一覧の更新時にも表示状態を計算し直すため保持しておく
+    bool _isLeftPressed;
+
     int _abilityMaxIndex = -1;
     int _enemyTargetMaxIndex = -1;
     int _allyTargetMaxIndex = -1;
@@ -67,14 +77,15 @@ public class BattleCursorSystem
         int i = vertical != _previousVertical ? vertical : 0;
         _previousVertical = vertical;
 
+        _isLeftPressed = moveVector[Vector.Left];
+        UpdateIsShowingAbilityDetail();
+
         if (_battleMenuManager.IsSelectingAlly.CurrentValue)
         {
             if (i == 0) return;
             _allyTargetCursorIndex.Value = Clamp(_allyTargetCursorIndex.Value, i, _allyTargetMaxIndex);
             return;
         }
-
-        // Left/Rightは現時点では何もしない(将来のアビリティ説明文表示機能向けの予約)
 
         if (i == 0) return;
 
@@ -96,6 +107,13 @@ public class BattleCursorSystem
     void OnEnemyTargetShortcut(int delta)
     {
         _enemyTargetCursorIndex.Value = Clamp(_enemyTargetCursorIndex.Value, delta, _enemyTargetMaxIndex);
+    }
+
+    void UpdateIsShowingAbilityDetail()
+    {
+        _isShowingAbilityDetail.Value = _isLeftPressed
+            && !_battleMenuManager.IsSelectingAlly.CurrentValue
+            && _abilityMaxIndex >= 0;
     }
 
     static int Clamp(int current, int delta, int maxIndex) =>
