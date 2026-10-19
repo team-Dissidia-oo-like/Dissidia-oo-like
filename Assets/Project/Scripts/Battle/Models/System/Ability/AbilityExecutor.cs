@@ -75,8 +75,25 @@ public static class AbilityExecutor
             additionalEffect: additionalEffect));
     }
 
-    static bool HasAdditionalEffect(AbilityDataAsset ability) =>
-        ability.GetType().GetMethod(nameof(AbilityDataAsset.ApplyAdditionalEffect)).DeclaringType != typeof(AbilityDataAsset);
+    // 追加効果を持つか = ApplyAdditionalEffectを上書きしているか。型ごとに1回だけ調べて覚える。
+    // 派生に「持つ」フラグを別に立てさせる形にしないのは、立て忘れると上書きした追加効果が黙って発動しなくなるため
+    // (こちらの判定は、上書きしたのに中身が空の派生を「持つ」と扱うだけで、効果が消えることは無い)。
+    // 引数の型まで指定して引くので、将来ApplyAdditionalEffectにオーバーロードが増えても曖昧にならない
+    static readonly Dictionary<Type, bool> HasAdditionalEffectCache = new();
+    static readonly Type[] ApplyAdditionalEffectParameters =
+        { typeof(string), typeof(IReadOnlyList<string>), typeof(StatusEffectManager), typeof(TurnOrderCalculator), typeof(IReadOnlyList<CharacterStatus>) };
+
+    static bool HasAdditionalEffect(AbilityDataAsset ability)
+    {
+        var type = ability.GetType();
+        if (!HasAdditionalEffectCache.TryGetValue(type, out var has))
+        {
+            var method = type.GetMethod(nameof(AbilityDataAsset.ApplyAdditionalEffect), ApplyAdditionalEffectParameters);
+            has = method != null && method.DeclaringType != typeof(AbilityDataAsset);
+            HasAdditionalEffectCache[type] = has;
+        }
+        return has;
+    }
 
     // 実際に撃ったときの1発のダメージを、HPを変えずに求める。敵AIの「倒せる」判定が使う(D-155)。
     // 実行時(Execute)と同じ式・同じ丸めを通すので、予測と実際がずれない
