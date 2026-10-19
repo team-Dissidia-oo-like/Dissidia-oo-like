@@ -35,7 +35,7 @@ public class BattleMenu_ParentView : MonoBehaviour
     [SerializeField] Vector3 _enemyTargetHeadOffset; // 敵オブジェクトのワールド座標からのオフセット
 
     [SerializeField] AbilityDetail_ChildView _abilityDetailWindow; // シーンにあらかじめ1つだけ配置しておいた詳細説明の吹き出し(Instantiate/Destroyはしない)。どのUIよりも上に出すため、SortOrderの高い専用Canvasに置く
-    [SerializeField] Vector2 _abilityDetailOffset; // 選択中のアビリティパネルの位置から、吹き出しのpivot(しっぽの先端)をどれだけずらすか
+    [SerializeField] Vector2 _abilityDetailOffset; // 選択中のアビリティパネルの位置から、吹き出しのpivot(しっぽの付け根)をどれだけずらすか
 
     BattleMenu_ViewModel _viewModel;
     FieldCharacter_ParentView _fieldCharacterParentView;
@@ -195,10 +195,8 @@ public class BattleMenu_ParentView : MonoBehaviour
         var panel = _abilityInstances[abilityIndex];
         _abilityDetailWindow.Setup(panel.Ability);
 
-        // 吹き出しはアビリティパネルと別の親に置いてもよいよう、ワールド座標でパネルに重ねてから親基準のオフセットを足す
-        var windowRect = _abilityDetailWindow.RectTransform;
-        windowRect.position = panel.RectTransform.position;
-        windowRect.anchoredPosition += _abilityDetailOffset;
+        // 吹き出しはアビリティパネルと別のCanvasに置いているため、ワールド座標でパネルに重ねてから親基準のオフセットを足す
+        _abilityDetailWindow.PointTo(panel.RectTransform.position, _abilityDetailOffset);
 
         _abilityDetailWindow.gameObject.SetActive(true);
     }
