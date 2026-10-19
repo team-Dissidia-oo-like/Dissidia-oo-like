@@ -17,6 +17,8 @@ using VContainer;
 // 表示可否はアビリティリストのスライドインアニメーションが完了しているか否かで判定し(スライドアウト中・完了前は非表示)、
 // IsSelectingAlly(State B)であっても非表示にはしない。
 // 味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
+// 詳細説明の吹き出し(_abilityDetailWindow)もターゲットカーソルと同様にシーンへ1つだけ配置し、
+// IsShowingAbilityDetailとスライドイン完了の両方を満たす間だけ、選択中のアビリティパネルの横に表示する。
 public class BattleMenu_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _abilityListRoot;
@@ -31,6 +33,9 @@ public class BattleMenu_ParentView : MonoBehaviour
     [SerializeField] RectTransform _canvasRectTransform; // ターゲットカーソルの位置計算に使うCanvasのRectTransform
     [SerializeField] Camera _worldCamera; // ワールド→スクリーン座標変換に使うカメラ
     [SerializeField] Vector3 _enemyTargetHeadOffset; // 敵オブジェクトのワールド座標からのオフセット
+
+    [SerializeField] AbilityDetail_ChildView _abilityDetailWindow; // シーンにあらかじめ1つだけ配置しておいた詳細説明の吹き出し(Instantiate/Destroyはしない)
+    [SerializeField] Vector2 _abilityDetailOffset; // 選択中のアビリティパネルの位置から、吹き出しのpivot(しっぽの先端)をどれだけずらすか
 
     BattleMenu_ViewModel _viewModel;
     FieldCharacter_ParentView _fieldCharacterParentView;
@@ -48,7 +53,12 @@ public class BattleMenu_ParentView : MonoBehaviour
 
         _viewModel.AbilitySelectElements.Subscribe(UpdateAbilityElements).AddTo(this);
 
-        _viewModel.AbilityCursorIndex.Subscribe(_ => UpdateSelection()).AddTo(this);
+        _viewModel.AbilityCursorIndex.Subscribe(_ =>
+        {
+            UpdateSelection();
+            UpdateAbilityDetail();
+        }).AddTo(this);
+        _viewModel.IsShowingAbilityDetail.Subscribe(_ => UpdateAbilityDetail()).AddTo(this);
 
         _viewModel.EnemyTargetSelectElements.Subscribe(_ => UpdateEnemyTargetCursor()).AddTo(this);
         _viewModel.EnemyTargetCursorIndex.Subscribe(_ => UpdateEnemyTargetCursor()).AddTo(this);
@@ -108,6 +118,7 @@ public class BattleMenu_ParentView : MonoBehaviour
         {
             _isAbilityMenuAnimationFinished = true;
             UpdateEnemyTargetCursor();
+            UpdateAbilityDetail();
         });
 
         UpdateSelection();
@@ -163,6 +174,33 @@ public class BattleMenu_ParentView : MonoBehaviour
     {
         _isAbilityMenuAnimationFinished = false;
         UpdateEnemyTargetCursor();
+        UpdateAbilityDetail();
+    }
+
+    // 詳細説明の吹き出しは、IsShowingAbilityDetailがtrueかつスライドイン完了後(スライドアウト中でない)のときだけ表示する。
+    // 表示中は選択中のアビリティパネルの位置へ合わせ、文面もそのアビリティのものに差し替える
+    void UpdateAbilityDetail()
+    {
+        int abilityIndex = _viewModel.AbilityCursorIndex.CurrentValue;
+        bool canShow = _viewModel.IsShowingAbilityDetail.CurrentValue
+            && _isAbilityMenuAnimationFinished
+            && abilityIndex >= 0 && abilityIndex < _abilityInstances.Count;
+
+        if (!canShow)
+        {
+            _abilityDetailWindow.gameObject.SetActive(false);
+            return;
+        }
+
+        var panel = _abilityInstances[abilityIndex];
+        _abilityDetailWindow.Setup(panel.Ability);
+
+        // 吹き出しはアビリティパネルと別の親に置いてもよいよう、ワールド座標でパネルに重ねてから親基準のオフセットを足す
+        var windowRect = _abilityDetailWindow.RectTransform;
+        windowRect.position = panel.RectTransform.position;
+        windowRect.anchoredPosition += _abilityDetailOffset;
+
+        _abilityDetailWindow.gameObject.SetActive(true);
     }
 
     // アビリティリストのスライドイン完了前・スライドアウト中はターゲットカーソルも非表示にする
