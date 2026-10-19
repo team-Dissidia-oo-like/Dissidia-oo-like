@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using R3;
@@ -23,6 +24,7 @@ public class AbilityMotionState
     public Observable<IReadOnlyList<AbilityHitTargetDamage>> OnMotionFinished => _onMotionFinished;
 
     readonly Queue<AbilityHit> _pendingHits = new();
+    Action _pendingAdditionalEffect; // まだ発動していない追加効果(D-168)。発動したら、または次のRequestMotionで捨てたらnull
     readonly Dictionary<CharacterStatus, int> _totalDamageByTarget = new(); // 対象ごとの累積ダメージ(RequestMotion時にクリア)
 
     // AbilityExecutorがアビリティ実行後に呼ぶ。この時点ではまだ対象のHPへ反映しない。
@@ -35,6 +37,11 @@ public class AbilityMotionState
             Debug.LogWarning($"{nameof(AbilityMotionState)}: {nameof(RequestMotion)}の時点で前回モーションの未消化のヒットが{_pendingHits.Count}件残っています。NotifyMotionFinishedを経ずに次のRequestMotionが呼ばれた可能性があります。");
         }
         _pendingHits.Clear();
+        if (_pendingAdditionalEffect != null)
+        {
+            Debug.LogWarning($"{nameof(AbilityMotionState)}: {nameof(RequestMotion)}の時点で前回モーションの追加効果がまだ発動していません。NotifyMotionFinishedを経ずに次のRequestMotionが呼ばれた可能性があります。前回の追加効果は捨てます。");
+        }
+        _pendingAdditionalEffect = request.AdditionalEffect;
         foreach (var hit in request.Hits)
         {
             _pendingHits.Enqueue(hit);
@@ -63,7 +70,27 @@ public class AbilityMotionState
         _onHit.OnNext(hit.TargetDamages);
     }
 
+    // モーション再生View側が追加効果のAnimationEvent(OnApplyAdditionalEffect)で呼ぶ。追加効果を1回だけ発動する(D-168)。
+    // 発動するものが無い(追加効果の無いアビリティ・発動済み・要求の前)ときは警告を出して何もしない
+    public void NotifyAdditionalEffect()
+    {
+        if (_pendingAdditionalEffect == null)
+        {
+            Debug.LogWarning($"{nameof(AbilityMotionState)}: {nameof(NotifyAdditionalEffect)}が呼ばれましたが、発動する追加効果がありません(発動済み、または追加効果の無いアビリティ)。AnimationClip上のOnApplyAdditionalEffectイベントを確認してください。");
+            return;
+        }
+        ApplyPendingAdditionalEffect();
+    }
+
+    void ApplyPendingAdditionalEffect()
+    {
+        var effect = _pendingAdditionalEffect;
+        _pendingAdditionalEffect = null;
+        effect?.Invoke();
+    }
+
     // モーション再生View側が再生終了のAnimationEventで呼ぶ。
+    // 追加効果がまだ発動していなければ(クリップにOnApplyAdditionalEffectが無い)、終了を流す前にここで発動する(D-168)。
     // AnimationClip上のOnHitイベント数がAttackCountに満たない場合、未消化のヒットが残ったままになり
     // 該当分のダメージがHPへ反映されずに消えるため警告を出す
     public void NotifyMotionFinished()
@@ -72,6 +99,7 @@ public class AbilityMotionState
         {
             Debug.LogWarning($"{nameof(AbilityMotionState)}: {nameof(NotifyMotionFinished)}の時点で未消化のヒットが{_pendingHits.Count}件残っています。AnimationClip上のOnHitイベント数がAttackCountに満たず、ダメージが反映されていません。");
         }
+        ApplyPendingAdditionalEffect();
         _onMotionFinished.OnNext(_totalDamageByTarget.Select(kv => new AbilityHitTargetDamage(kv.Key, kv.Value)).ToList());
     }
 }
@@ -90,9 +118,12 @@ public readonly struct AbilityMotionRequest
     // トラップの演出のプレハブ。トラップの要求ではMotionStateNameが空で、Viewは行為者のモーションの代わりにこれを対象の位置に出す(D-159)。
     // アビリティの要求ではnull
     public readonly GameObject EffectPrefab;
+    // まだ発動していないアビリティの追加効果(D-168)。AbilityMotionStateがNotifyAdditionalEffect、無ければ再生終了時に1回だけ呼ぶ。無ければnull
+    public readonly Action AdditionalEffect;
 
-    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType, CharacterStatus focusTarget = null, GameObject effectPrefab = null)
+    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType, CharacterStatus focusTarget = null, GameObject effectPrefab = null, Action additionalEffect = null)
     {
+        AdditionalEffect = additionalEffect;
         ActorId = actorId;
         AbilityName = abilityName;
         MotionStateName = motionStateName;
