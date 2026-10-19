@@ -6,6 +6,8 @@ using VContainer.Unity;
 
 public class BattleLifetimeScope : LifetimeScope
 {
+    [SerializeField] StatusEffectIconTableDataAsset _statusEffectIconTable; // 状態効果の分類 → アイコン画像の対応表。未設定なら効果アセットのIconだけで表示する(無ければ仮表示)
+
     [Header("デバッグ用: BattleSetupDataが空の場合のみ使う仮データ(Edit画面を経由せずbattle系シーン単体Playで動作確認するため)")]
     [SerializeField] List<PlayerDataAsset> _debugPlayers = new();
     [SerializeField] List<EnemyDataAsset> _debugEnemies = new();
@@ -55,6 +57,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleMenu_ViewModel>(Lifetime.Singleton);
         builder.Register<AllyStatus_ViewModel>(Lifetime.Singleton);
         builder.Register<EnemyStatus_ViewModel>(Lifetime.Singleton);
+        // 対応表はInspectorで設定するアセットで未設定(null)もありうるため、型登録ではなく生成関数で渡す
+        builder.Register(resolver => new StatusEffectDisplay_ViewModel(resolver.Resolve<StatusEffectManager>(), _statusEffectIconTable), Lifetime.Singleton);
         builder.Register<BattleIntro_ViewModel>(Lifetime.Singleton);
         builder.Register<BattlePause_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleResult_ViewModel>(Lifetime.Singleton);
@@ -72,6 +76,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<AllyStatus_ParentView>();
         // インスペクターで配置済みの EnemyStatus_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<EnemyStatus_ParentView>();
+        // インスペクターで配置済みの StatusEffectOverhead_ParentView をコンテナに登録
+        builder.RegisterComponentInHierarchy<StatusEffectOverhead_ParentView>();
         // インスペクターで配置済みの FieldCharacter_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<FieldCharacter_ParentView>();
         // インスペクターで配置済みの DamagePopup_ParentView をコンテナに登録
@@ -91,6 +97,9 @@ public class BattleLifetimeScope : LifetimeScope
         // QuestName_Viewも他のクラスから依存注入されない(Constructでテキストを流し込むだけの)ため、
         // 明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<QuestName_View>());
+        // StatusEffectOverhead_ParentViewも他のクラスから依存注入されない(Constructで頭上のアイコン列を生成するだけの)ため、
+        // 明示的にResolveして構築を強制する
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<StatusEffectOverhead_ParentView>());
         // SpecialParameterTriggerSystemも同様に、コンストラクタで特殊パラメータの登録と
         // TurnEnded・HPの購読を行うだけで他クラスから依存注入されないため、明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<SpecialParameterTriggerSystem>());

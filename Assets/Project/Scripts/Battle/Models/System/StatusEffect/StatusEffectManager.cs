@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using R3;
 
 // 枠の上書きアルゴリズム(1キャラ10枠、無/銀/金共通プール):
 // 1. 同名の効果が既にあれば、枠を問わず常にそれを上書き
@@ -19,13 +20,18 @@ public class StatusEffectManager
     }
 
     readonly Dictionary<string, List<ActiveStatusEffect>> _activeEffectsByCharacterId = new();
+    readonly Subject<string> _effectsChanged = new();
     readonly IReadOnlyList<CharacterStatus> _characters;
     int _appliedOrderCounter;
+
+    // いずれかのキャラの効果一覧が変わるたびに、そのキャラIDを流す(中身は載せない。購読側がGetActiveEffectsで読み直す)。
+    // 一覧が実際に変わらなかった操作(付与失敗・取り除く対象が無い等)では流れない。1回の操作で複数回流れることがある
+    public Observable<string> EffectsChanged => _effectsChanged;
 
     // 対象キャラ自身の手番が終わるタイミングで持続ターンを1減らし、0以下になった効果を解除する
     void HandleTurnEnded(CharacterStatus actor)
     {
-        if (!_activeEffectsByCharacterId.TryGetValue(actor.Id, out var list))
+        if (!_activeEffectsByCharacterId.TryGetValue(actor.Id, out var list) || list.Count == 0)
         {
             return;
         }
@@ -39,6 +45,8 @@ public class StatusEffectManager
                 effect.Asset.OnRemoved(actor, this);
             }
         }
+        // 解除が起きなくても残りターンが減っているので、表示を更新させるために流す
+        _effectsChanged.OnNext(actor.Id);
     }
 
     // source: 効果を付与したキャラ。トラップは発動時点のこのキャラの能力値でダメージを計算する(D-160)。付与元が無い経路ではnull
@@ -54,6 +62,7 @@ public class StatusEffectManager
             sameName.Asset.OnRemoved(target, this);
             list.Add(CreateActive(effect, source));
             effect.OnApplied(target, this);
+            _effectsChanged.OnNext(characterId);
             return true;
         }
 
@@ -61,6 +70,7 @@ public class StatusEffectManager
         {
             list.Add(CreateActive(effect, source));
             effect.OnApplied(target, this);
+            _effectsChanged.OnNext(characterId);
             return true;
         }
 
@@ -74,6 +84,7 @@ public class StatusEffectManager
             mostRecentNoneFrame.Asset.OnRemoved(target, this);
             list.Add(CreateActive(effect, source));
             effect.OnApplied(target, this);
+            _effectsChanged.OnNext(characterId);
             return true;
         }
 
@@ -96,6 +107,7 @@ public class StatusEffectManager
         evictTarget.Asset.OnRemoved(target, this);
         list.Add(CreateActive(effect, source));
         effect.OnApplied(target, this);
+        _effectsChanged.OnNext(characterId);
         return true;
     }
 
@@ -104,6 +116,7 @@ public class StatusEffectManager
         if (_activeEffectsByCharacterId.TryGetValue(characterId, out var list) && list.Remove(effect))
         {
             effect.Asset.OnRemoved(ResolveCharacter(characterId), this);
+            _effectsChanged.OnNext(characterId);
         }
     }
 
@@ -118,6 +131,7 @@ public class StatusEffectManager
         }
         list.Remove(active);
         effect.OnRemoved(ResolveCharacter(characterId), this);
+        _effectsChanged.OnNext(characterId);
         return true;
     }
 
@@ -132,6 +146,7 @@ public class StatusEffectManager
         }
         list.Remove(buff);
         buff.Asset.OnRemoved(ResolveCharacter(characterId), this);
+        _effectsChanged.OnNext(characterId);
         return true;
     }
 
@@ -147,6 +162,8 @@ public class StatusEffectManager
         }
         fromList.Remove(buff);
         buff.Asset.OnRemoved(ResolveCharacter(fromCharacterId), this);
+        _effectsChanged.OnNext(fromCharacterId);
+        // 受け手側の通知はTryApplyが付与に成功したときだけ流す(枠に入らなければ受け手の一覧は変わらない)
         TryApply(toCharacterId, buff.Asset, buff.Source); // 奪っても付与したキャラは元のまま
         return true;
     }
@@ -168,6 +185,7 @@ public class StatusEffectManager
         {
             fromList.Remove(effect);
             effect.Asset.OnRemoved(fromTarget, this);
+            _effectsChanged.OnNext(fromCharacterId);
             TryApply(toCharacterId, effect.Asset, effect.Source); // 移しても付与したキャラは元のまま
         }
         return targets.Count;

@@ -119,6 +119,75 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
+--- !u!1 &49345688
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 49345689}
+  - component: {fileID: 49345691}
+  - component: {fileID: 49345690}
+  m_Layer: 0
+  m_Name: StatusEffectOverheadRoot
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &49345689
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 49345688}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1001000000000000111}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &49345690
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 49345688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8c503b0592ce49ba8c72107fe2020999, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ScriptsAssembly::StatusEffectOverhead_ParentView
+  _nodeRoot: {fileID: 49345689}
+  _nodePrefab: {fileID: 4409299913918738546, guid: fb6b90b3bbfd5ae4a9aaf276375c21f8, type: 3}
+  _canvasGroup: {fileID: 49345691}
+  _allyHeadMargin: 0.15
+  _allyCanvasOffset: {x: 0, y: 12}
+  _allyFallbackWorldOffset: {x: 0, y: 1.8, z: 0}
+  _enemyWorldOffset: {x: 0, y: 1.5, z: 0}
+  _enemyCanvasOffset: {x: 0, y: 45}
+--- !u!225 &49345691
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 49345688}
+  m_Enabled: 1
+  m_Alpha: 0
+  m_Interactable: 0
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
 --- !u!1 &133201893
 GameObject:
   m_ObjectHideFlags: 0
@@ -1639,6 +1708,7 @@ MonoBehaviour:
     TypeName: RootLifeTimeScope
   autoRun: 1
   autoInjectGameObjects: []
+  _statusEffectIconTable: {fileID: 11400000, guid: 0c987a2120d1466f908e76c0e52faaf1, type: 2}
   _debugPlayers:
   - {fileID: 11400000, guid: 81666ab1cdaee684c82a59a2d39f6567, type: 2}
   - {fileID: 11400000, guid: 3539997b377507b409116fc8f6eb5ff3, type: 2}
@@ -4426,7 +4496,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_TargetDisplay: 0
 --- !u!114 &1001000000000000101
 MonoBehaviour:
@@ -4530,7 +4600,8 @@ RectTransform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 0, y: 0, z: 0}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 49345689}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
