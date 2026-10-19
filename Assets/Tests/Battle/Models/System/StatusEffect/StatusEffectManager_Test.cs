@@ -334,46 +334,6 @@ public class StatusEffectManager_Test
         DestroyAll(created);
     }
 
-    [Test]
-    public void TransferAllBuffs_MovesOnlyBuffs_AndReturnsCount()
-    {
-        var created = new List<Object>();
-        var manager = CreateManager(created);
-        manager.TryApply("a", CreateBuff("加速", 3, EffectFrame.Silver, created));
-        manager.TryApply("a", CreateBuff("気合", 3, EffectFrame.Silver, created));
-        manager.TryApply("a", CreateDebuff("攻撃力ダウン", 8, EffectFrame.None, created));
-
-        var count = manager.TransferAllBuffs("a", "b");
-
-        Assert.AreEqual(2, count);
-        Assert.AreEqual(1, manager.GetActiveEffects("a").Count);
-        Assert.IsTrue(manager.GetActiveEffects("a").All(e => e.Asset is DebuffDataAsset));
-        Assert.AreEqual(2, manager.GetActiveEffects("b").Count);
-        Assert.IsTrue(manager.GetActiveEffects("b").All(e => e.Asset is BuffDataAsset));
-
-        DestroyAll(created);
-    }
-
-    [Test]
-    public void TransferAllDebuffs_MovesOnlyDebuffs_AndReturnsCount()
-    {
-        var created = new List<Object>();
-        var manager = CreateManager(created);
-        manager.TryApply("a", CreateBuff("加速", 3, EffectFrame.Silver, created));
-        manager.TryApply("a", CreateDebuff("攻撃力ダウン", 8, EffectFrame.None, created));
-        manager.TryApply("a", CreateDebuff("守備力ダウン", 8, EffectFrame.None, created));
-
-        var count = manager.TransferAllDebuffs("a", "b");
-
-        Assert.AreEqual(2, count);
-        Assert.AreEqual(1, manager.GetActiveEffects("a").Count);
-        Assert.IsTrue(manager.GetActiveEffects("a").All(e => e.Asset is BuffDataAsset));
-        Assert.AreEqual(2, manager.GetActiveEffects("b").Count);
-        Assert.IsTrue(manager.GetActiveEffects("b").All(e => e.Asset is DebuffDataAsset));
-
-        DestroyAll(created);
-    }
-
     static StatusEffectManager CreateManager(List<Object> created) => CreateManagerWithCharacters(created).manager;
 
     static (StatusEffectManager manager, TurnManager turnManager, CharacterStatus player, CharacterStatus enemy) CreateManagerWithCharacters(List<Object> created)

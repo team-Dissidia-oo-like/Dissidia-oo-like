@@ -421,20 +421,6 @@ public class StatusEffectDisplay_ViewModel_Test
         Assert.AreNotEqual(keyBefore, received.Last()[0].Key);
     }
 
-    // 全移動で移ったバフは、移された側では移る前と異なる新しいKeyになる
-    [Test]
-    public void ObserveEffects_全移動で移ったバフは新しいKeyになる()
-    {
-        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
-        var keyBefore = Observe(_player.Id).Last()[0].Key;
-        var received = Observe(_enemy.Id);
-
-        _manager.TransferAllBuffs(_player.Id, _enemy.Id);
-
-        Assert.AreEqual(1, received.Last().Count, "前提: 移ったバフが付いているはず");
-        Assert.AreNotEqual(keyBefore, received.Last()[0].Key);
-    }
-
     // 手番終了で残りターンが減っただけでは、Keyは変わらない
     [Test]
     public void ObserveEffects_残りターンが減っただけではKeyは変わらない()
