@@ -200,6 +200,8 @@ public class BattleMenu_ParentView : MonoBehaviour
         windowRect.position = panel.RectTransform.position;
         windowRect.anchoredPosition += _abilityDetailOffset;
 
+        // アビリティパネルと同じ親に置いた場合、後からInstantiateされたパネルの下に隠れないよう最前面へ移す
+        windowRect.SetAsLastSibling();
         _abilityDetailWindow.gameObject.SetActive(true);
     }
 
