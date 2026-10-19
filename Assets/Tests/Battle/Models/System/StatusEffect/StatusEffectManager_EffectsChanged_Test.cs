@@ -176,34 +176,6 @@ public class StatusEffectManager_EffectsChanged_Test
         CollectionAssert.Contains(_received, _player.Id);
     }
 
-    // バフの全移動では、移した側と移された側の両方のIDが流れる
-    [Test]
-    public void TransferAllBuffs_移した側と移された側の両方のIDが流れる()
-    {
-        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
-        _manager.TryApply(_player.Id, CreateBuff("気合", 3, EffectFrame.Silver));
-        _received.Clear();
-
-        _manager.TransferAllBuffs(_player.Id, _enemy.Id);
-
-        CollectionAssert.Contains(_received, _player.Id);
-        CollectionAssert.Contains(_received, _enemy.Id);
-    }
-
-    // デバフの全移動では、移した側と移された側の両方のIDが流れる
-    [Test]
-    public void TransferAllDebuffs_移した側と移された側の両方のIDが流れる()
-    {
-        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン", 3, EffectFrame.None));
-        _manager.TryApply(_player.Id, CreateDebuff("守備力ダウン", 3, EffectFrame.None));
-        _received.Clear();
-
-        _manager.TransferAllDebuffs(_player.Id, _enemy.Id);
-
-        CollectionAssert.Contains(_received, _player.Id);
-        CollectionAssert.Contains(_received, _enemy.Id);
-    }
-
     // 手番終了で残りターンが減っただけ(解除は起きない)でも、手番を終えたキャラのIDが流れる
     [Test]
     public void TurnEnded_解除が起きなくても残りターンが減れば手番を終えたキャラのIDが流れる()
@@ -339,32 +311,6 @@ public class StatusEffectManager_EffectsChanged_Test
 
         Assert.AreEqual(0, _manager.GetActiveEffects(_enemy.Id).Count, "前提: 奪われた側からはバフが取り除かれるはず");
         CollectionAssert.Contains(_received, _enemy.Id);
-    }
-
-    // 移すバフが0件(デバフしか持たない)なら、どちらの一覧も変わらないので何も流れない
-    [Test]
-    public void TransferAllBuffs_移すものが0件なら何も流れない()
-    {
-        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン", 3, EffectFrame.None));
-        _received.Clear();
-
-        var count = _manager.TransferAllBuffs(_player.Id, _enemy.Id);
-
-        Assert.AreEqual(0, count, "前提: バフを持っていないので移す数は0のはず");
-        CollectionAssert.IsEmpty(_received);
-    }
-
-    // 移すデバフが0件(バフしか持たない)なら、どちらの一覧も変わらないので何も流れない
-    [Test]
-    public void TransferAllDebuffs_移すものが0件なら何も流れない()
-    {
-        _manager.TryApply(_player.Id, CreateBuff("加速", 3, EffectFrame.Silver));
-        _received.Clear();
-
-        var count = _manager.TransferAllDebuffs(_player.Id, _enemy.Id);
-
-        Assert.AreEqual(0, count, "前提: デバフを持っていないので移す数は0のはず");
-        CollectionAssert.IsEmpty(_received);
     }
 
     // 一度も効果を持ったことのないキャラが手番を終えても、何も流れない

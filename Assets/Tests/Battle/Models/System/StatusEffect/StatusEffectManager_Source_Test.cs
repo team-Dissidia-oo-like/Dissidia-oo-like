@@ -86,42 +86,6 @@ public class StatusEffectManager_Source_Test
         Assert.AreSame(_third, _manager.GetActiveEffects(_player.Id).Single().Source);
     }
 
-    // バフを全て移しても、移した先のバフのSourceは元の付与したキャラのまま
-    [Test]
-    public void TransferAllBuffs_付与したキャラを引き継ぐ()
-    {
-        _manager.TryApply(_enemy.Id, CreateBuff("加速"), _third);
-        _manager.TryApply(_enemy.Id, CreateBuff("気合"), _enemy);
-
-        _manager.TransferAllBuffs(_enemy.Id, _player.Id);
-
-        var moved = _manager.GetActiveEffects(_player.Id);
-        Assert.AreSame(_third, moved.Single(e => e.Name == "加速").Source);
-        Assert.AreSame(_enemy, moved.Single(e => e.Name == "気合").Source);
-    }
-
-    // デバフを全て移しても、移した先のデバフ(トラップを含む)のSourceは元の付与したキャラのまま
-    [Test]
-    public void TransferAllDebuffs_付与したキャラを引き継ぐ()
-    {
-        _manager.TryApply(_player.Id, CreateDebuff("（トラップ）サンダークレイモア"), _enemy);
-
-        _manager.TransferAllDebuffs(_player.Id, _enemy.Id);
-
-        Assert.AreSame(_enemy, _manager.GetActiveEffects(_enemy.Id).Single().Source);
-    }
-
-    // 付与したキャラが記録されていない(null)効果は、移してもnullのまま
-    [Test]
-    public void TransferAllDebuffs_Sourceがnullの効果は移してもnullのまま()
-    {
-        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン"));
-
-        _manager.TransferAllDebuffs(_player.Id, _enemy.Id);
-
-        Assert.IsNull(_manager.GetActiveEffects(_enemy.Id).Single().Source);
-    }
-
     // 付与したキャラが倒れても、記録されたSourceは消えない
     [Test]
     public void TryApply_付与したキャラが倒れてもSourceは残る()

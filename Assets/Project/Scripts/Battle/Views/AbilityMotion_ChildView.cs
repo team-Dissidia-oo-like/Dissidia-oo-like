@@ -34,6 +34,12 @@ public class AbilityMotion_ChildView : MonoBehaviour
         _abilityMotionState?.NotifyHit();
     }
 
+    // AnimationEventから呼ぶ(引数なし)。アビリティの追加効果(奪取・入れ替えなど)をこの瞬間に発動させる(D-168)
+    public void OnApplyAdditionalEffect()
+    {
+        _abilityMotionState?.NotifyAdditionalEffect();
+    }
+
     // AnimationEventから呼ぶ(float引数=移動にかける秒数)。狙う相手の手前へ移動を始める
     public void OnApproachTarget(float seconds)
     {

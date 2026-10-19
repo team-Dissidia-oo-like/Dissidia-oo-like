@@ -51,9 +51,11 @@ public class AbilityDataAsset : ScriptableObject
     public virtual float CalculatePower(IAbilityContext context) => Power;
 
     // ダメージ計算に収まらない追加効果(バフ奪取・デバフ付与・行動順操作など)を発動する。デフォルトは何もしない。
+    // アビリティ1回につき1回だけ、対象全員のIDを渡して呼ぶ(D-169)。呼ばれるのはモーションの決まった瞬間で、
+    // 使った直後ではない(D-168)。その間にヒットで倒れた対象がいるので、生きているかは派生側がcharactersで確かめる
     public virtual void ApplyAdditionalEffect(
         string userId,
-        string targetId,
+        IReadOnlyList<string> targetIds,
         StatusEffectManager statusEffectManager,
         TurnOrderCalculator turnOrderCalculator,
         IReadOnlyList<CharacterStatus> characters)

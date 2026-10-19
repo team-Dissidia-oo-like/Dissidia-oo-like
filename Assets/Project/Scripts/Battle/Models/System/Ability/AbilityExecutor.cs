@@ -5,8 +5,9 @@ using System.Linq;
 // アビリティ+使用者+対象候補一覧を受け取り、対象解決→ヒットごとのダメージ算出→
 // バフ・デバフ付与→ApplyAdditionalEffect呼び出し→AbilityMotionState.RequestMotion呼び出しまでを行う実行エンジン。
 // ダメージのHP反映はここでは行わず、AbilityMotionState側で各ヒットのタイミング(NotifyHit)まで遅延させる
-// (ダメージ表示とHPバーの減少を同じタイミングにするため)。バフ・デバフ付与とApplyAdditionalEffectは
-// 従来通りこの時点で即座に実行する。
+// (ダメージ表示とHPバーの減少を同じタイミングにするため)。バフ・デバフ付与はこの時点で即座に実行する。
+// 追加効果(ApplyAdditionalEffect)はここでは発動せず、モーション要求に入れて渡し、モーションの決まった瞬間
+// (AbilityMotionState.NotifyAdditionalEffect、無ければ再生終了時)に1回だけ発動させる(D-168・D-169)。
 // Single/SingleAllyの対象はselectedTargetで受け取る。未指定(null)の場合は
 // 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
 public static class AbilityExecutor
@@ -59,13 +60,39 @@ public static class AbilityExecutor
             {
                 statusEffectManager.TryApply(target.Id, debuff, user); // 付与したキャラ(使用者)を覚えさせる。トラップの威力計算に使う(D-160)
             }
-
-            ability.ApplyAdditionalEffect(user.Id, target.Id, statusEffectManager, turnOrderCalculator, characters);
         }
+
+        var targetIds = targets.Select(t => t.Id).ToList();
+        // 追加効果を持たない(基底のまま上書きしていない)アビリティでは要求に何も入れない。
+        // 入れておくと、クリップのイベントの置き間違い(追加効果の無い技にOnApplyAdditionalEffect)に警告が出なくなる
+        Action additionalEffect = HasAdditionalEffect(ability)
+            ? () => ability.ApplyAdditionalEffect(user.Id, targetIds, statusEffectManager, turnOrderCalculator, characters)
+            : null;
 
         // 狙う相手は、全体攻撃でもプレイヤーがカーソルで選んでいた相手を優先する(D-148)。選択の無い手番(敵)は対象の先頭
         var focusTarget = selectedTarget ?? targets.FirstOrDefault();
-        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget));
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
+            additionalEffect: additionalEffect));
+    }
+
+    // 追加効果を持つか = ApplyAdditionalEffectを上書きしているか。型ごとに1回だけ調べて覚える。
+    // 派生に「持つ」フラグを別に立てさせる形にしないのは、立て忘れると上書きした追加効果が黙って発動しなくなるため
+    // (こちらの判定は、上書きしたのに中身が空の派生を「持つ」と扱うだけで、効果が消えることは無い)。
+    // 引数の型まで指定して引くので、将来ApplyAdditionalEffectにオーバーロードが増えても曖昧にならない
+    static readonly Dictionary<Type, bool> HasAdditionalEffectCache = new();
+    static readonly Type[] ApplyAdditionalEffectParameters =
+        { typeof(string), typeof(IReadOnlyList<string>), typeof(StatusEffectManager), typeof(TurnOrderCalculator), typeof(IReadOnlyList<CharacterStatus>) };
+
+    static bool HasAdditionalEffect(AbilityDataAsset ability)
+    {
+        var type = ability.GetType();
+        if (!HasAdditionalEffectCache.TryGetValue(type, out var has))
+        {
+            var method = type.GetMethod(nameof(AbilityDataAsset.ApplyAdditionalEffect), ApplyAdditionalEffectParameters);
+            has = method != null && method.DeclaringType != typeof(AbilityDataAsset);
+            HasAdditionalEffectCache[type] = has;
+        }
+        return has;
     }
 
     // 実際に撃ったときの1発のダメージを、HPを変えずに求める。敵AIの「倒せる」判定が使う(D-155)。

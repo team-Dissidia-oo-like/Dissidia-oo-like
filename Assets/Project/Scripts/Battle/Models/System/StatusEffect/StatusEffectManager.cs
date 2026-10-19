@@ -50,7 +50,11 @@ public class StatusEffectManager
     }
 
     // source: 効果を付与したキャラ。トラップは発動時点のこのキャラの能力値でダメージを計算する(D-160)。付与元が無い経路ではnull
-    public bool TryApply(string characterId, StatusEffectDataAsset effect, CharacterStatus source = null)
+    public bool TryApply(string characterId, StatusEffectDataAsset effect, CharacterStatus source = null) =>
+        TryApply(characterId, effect, source, null);
+
+    // remainingTurns: 奪取で移すときに元の残りターンを引き継ぐ(D-171)。nullなら効果の持続ターンから数え始める
+    bool TryApply(string characterId, StatusEffectDataAsset effect, CharacterStatus source, int? remainingTurns)
     {
         var target = ResolveCharacter(characterId);
         var list = GetOrCreateList(characterId);
@@ -60,7 +64,7 @@ public class StatusEffectManager
         {
             list.Remove(sameName);
             sameName.Asset.OnRemoved(target, this);
-            list.Add(CreateActive(effect, source));
+            list.Add(CreateActive(effect, source, remainingTurns));
             effect.OnApplied(target, this);
             _effectsChanged.OnNext(characterId);
             return true;
@@ -68,7 +72,7 @@ public class StatusEffectManager
 
         if (list.Count < MaxSlotCount)
         {
-            list.Add(CreateActive(effect, source));
+            list.Add(CreateActive(effect, source, remainingTurns));
             effect.OnApplied(target, this);
             _effectsChanged.OnNext(characterId);
             return true;
@@ -82,7 +86,7 @@ public class StatusEffectManager
         {
             list.Remove(mostRecentNoneFrame);
             mostRecentNoneFrame.Asset.OnRemoved(target, this);
-            list.Add(CreateActive(effect, source));
+            list.Add(CreateActive(effect, source, remainingTurns));
             effect.OnApplied(target, this);
             _effectsChanged.OnNext(characterId);
             return true;
@@ -105,7 +109,7 @@ public class StatusEffectManager
         }
         list.Remove(evictTarget);
         evictTarget.Asset.OnRemoved(target, this);
-        list.Add(CreateActive(effect, source));
+        list.Add(CreateActive(effect, source, remainingTurns));
         effect.OnApplied(target, this);
         _effectsChanged.OnNext(characterId);
         return true;
@@ -151,7 +155,8 @@ public class StatusEffectManager
     }
 
     // fromCharacterIdが持つバフを任意に1つ奪い、toCharacterIdへ付与する(例: 1-スティールショット)。
-    // 奪う側の枠状況にかかわらず対象からは取り除かれる(付与に失敗しても対象のバフは戻らない)。
+    // 奪う側の枠状況にかかわらず対象からは取り除かれる(付与に失敗しても対象のバフは戻らない。D-109)。
+    // 受け手への付与はTryApplyと同じ枠の規則を通り、残りターンと付与したキャラだけを元のまま引き継ぐ(D-171)。
     public bool TryTransferOneBuff(string fromCharacterId, string toCharacterId)
     {
         var fromList = GetOrCreateList(fromCharacterId);
@@ -164,31 +169,87 @@ public class StatusEffectManager
         buff.Asset.OnRemoved(ResolveCharacter(fromCharacterId), this);
         _effectsChanged.OnNext(fromCharacterId);
         // 受け手側の通知はTryApplyが付与に成功したときだけ流す(枠に入らなければ受け手の一覧は変わらない)
-        TryApply(toCharacterId, buff.Asset, buff.Source); // 奪っても付与したキャラは元のまま
+        TryApply(toCharacterId, buff.Asset, buff.Source, buff.RemainingTurns);
         return true;
     }
 
-    // fromCharacterIdが持つバフを全てtoCharacterIdへ移す(例: EX-ミラージュスワップ)。移した数を返す。
-    public int TransferAllBuffs(string fromCharacterId, string toCharacterId) =>
-        TransferAll(fromCharacterId, toCharacterId, e => e.Asset is BuffDataAsset);
-
-    // fromCharacterIdが持つデバフを全てtoCharacterIdへ移す(例: EX-ミラージュスワップ)。移した数を返す。
-    public int TransferAllDebuffs(string fromCharacterId, string toCharacterId) =>
-        TransferAll(fromCharacterId, toCharacterId, e => e.Asset is DebuffDataAsset);
-
-    int TransferAll(string fromCharacterId, string toCharacterId, Func<ActiveStatusEffect, bool> predicate)
+    // チーム間の入れ替え(例: EX-ミラージュスワップ。D-170)。enemyIdsのバフを全てallyIdsへ、allyIdsのデバフを全てenemyIdsへ移す。
+    // 先に両方をまとめて取り除き(抜けたデバフの空きにバフが入れるように)、付与順の古いものから1つずつ、
+    // 受け取る側でその時点の効果の数が一番少ない相手に移す(同数なら渡した並びが先の相手)。
+    // 受け取る相手に同名があれば上書き(満杯でも入れる)。同名が無く満杯なら押し出さずに次の相手へ回し、誰にも入らなければ消える。
+    // 戦闘不能のキャラはどちらの側にも入れない。どちらかの側に生きているキャラがいなければ何もしない(移し先が無いのに取り除かない)
+    public void ExchangeTeamEffects(IReadOnlyList<string> allyIds, IReadOnlyList<string> enemyIds)
     {
-        var fromList = GetOrCreateList(fromCharacterId);
-        var fromTarget = ResolveCharacter(fromCharacterId);
-        var targets = fromList.Where(predicate).ToList();
-        foreach (var effect in targets)
+        var allies = AliveIds(allyIds);
+        var enemies = AliveIds(enemyIds);
+        if (allies.Count == 0 || enemies.Count == 0)
         {
-            fromList.Remove(effect);
-            effect.Asset.OnRemoved(fromTarget, this);
-            _effectsChanged.OnNext(fromCharacterId);
-            TryApply(toCharacterId, effect.Asset, effect.Source); // 移しても付与したキャラは元のまま
+            return;
         }
-        return targets.Count;
+
+        var buffs = TakeAll(enemies, e => e.Asset is BuffDataAsset);
+        var debuffs = TakeAll(allies, e => e.Asset is DebuffDataAsset);
+        Distribute(buffs, allies);
+        Distribute(debuffs, enemies);
+    }
+
+    // 渡したIDのうち、戦闘不能でないキャラのID(並びはそのまま)。解決できないIDは生きている扱いで残す(D-107)
+    List<string> AliveIds(IReadOnlyList<string> ids) =>
+        (ids ?? Array.Empty<string>()).Where(id => ResolveCharacter(id)?.IsAlive != false).Distinct().ToList();
+
+    // 各キャラから条件に合う効果を取り除き、付与順の古い順に並べて返す
+    List<ActiveStatusEffect> TakeAll(IReadOnlyList<string> ids, Func<ActiveStatusEffect, bool> predicate)
+    {
+        var taken = new List<ActiveStatusEffect>();
+        foreach (var id in ids)
+        {
+            var list = GetOrCreateList(id);
+            var targets = list.Where(predicate).ToList();
+            if (targets.Count == 0)
+            {
+                continue;
+            }
+            var character = ResolveCharacter(id);
+            foreach (var effect in targets)
+            {
+                list.Remove(effect);
+                effect.Asset.OnRemoved(character, this);
+            }
+            taken.AddRange(targets);
+            _effectsChanged.OnNext(id);
+        }
+        return taken.OrderBy(e => e.AppliedOrder).ToList();
+    }
+
+    // 効果を1つずつ、効果の数が一番少ない相手から順に試して移す。押し出しはしない(D-170)
+    void Distribute(List<ActiveStatusEffect> effects, IReadOnlyList<string> recipientIds)
+    {
+        foreach (var effect in effects)
+        {
+            var candidates = recipientIds
+                .Select((id, index) => (id, index, count: GetOrCreateList(id).Count))
+                .OrderBy(c => c.count).ThenBy(c => c.index)
+                .Select(c => c.id);
+            foreach (var id in candidates)
+            {
+                var list = GetOrCreateList(id);
+                var sameName = list.FirstOrDefault(e => e.Name == effect.Name);
+                if (sameName == null && list.Count >= MaxSlotCount)
+                {
+                    continue;
+                }
+                var character = ResolveCharacter(id);
+                if (sameName != null)
+                {
+                    list.Remove(sameName);
+                    sameName.Asset.OnRemoved(character, this);
+                }
+                list.Add(CreateActive(effect.Asset, effect.Source, effect.RemainingTurns)); // 残りターンと付与したキャラは元のまま(D-171)
+                effect.Asset.OnApplied(character, this);
+                _effectsChanged.OnNext(id);
+                break;
+            }
+        }
     }
 
     public IReadOnlyList<ActiveStatusEffect> GetActiveEffects(string characterId) => GetOrCreateList(characterId);
@@ -207,5 +268,13 @@ public class StatusEffectManager
 
     CharacterStatus ResolveCharacter(string characterId) => _characters.FirstOrDefault(c => c.Id == characterId);
 
-    ActiveStatusEffect CreateActive(StatusEffectDataAsset effect, CharacterStatus source) => new(effect, _appliedOrderCounter++, source);
+    ActiveStatusEffect CreateActive(StatusEffectDataAsset effect, CharacterStatus source, int? remainingTurns = null)
+    {
+        var active = new ActiveStatusEffect(effect, _appliedOrderCounter++, source);
+        if (remainingTurns.HasValue)
+        {
+            active.RemainingTurns = remainingTurns.Value;
+        }
+        return active;
+    }
 }
