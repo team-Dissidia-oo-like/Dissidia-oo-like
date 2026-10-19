@@ -203,7 +203,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
         var effectChildView = actorTransform.GetComponentInChildren<AbilityEffect_ChildView>();
         if (effectChildView != null)
         {
-            effectChildView.SetTargets(ResolveTargetTransforms(request), _nodeRoot, _effectGroundHeight);
+            effectChildView.SetTargets(ResolveTargetTransforms(request), ResolveAllyTransforms(actor), _nodeRoot, _effectGroundHeight);
         }
 
         motionChildView.Play(
@@ -222,6 +222,17 @@ public class FieldCharacter_ParentView : MonoBehaviour
         foreach (var target in request.Hits.SelectMany(h => h.TargetDamages).Select(d => d.Target).Distinct())
         {
             if (TryGetTransform(target, out var targetTransform)) transforms.Add(targetTransform);
+        }
+        return transforms;
+    }
+
+    // 行為者と同じチームで、モーション開始の時点で生きているキャラ(行為者を含む)のTransform。OnPlayEffectAtAlliesで使う
+    List<Transform> ResolveAllyTransforms(CharacterStatus actor)
+    {
+        var transforms = new List<Transform>();
+        foreach (var character in _battleMemberManager.Characters.Where(c => c.Team == actor.Team && c.IsAlive))
+        {
+            if (TryGetTransform(character, out var characterTransform)) transforms.Add(characterTransform);
         }
         return transforms;
     }

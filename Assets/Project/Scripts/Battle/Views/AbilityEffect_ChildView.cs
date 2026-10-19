@@ -17,15 +17,19 @@ public class AbilityEffect_ChildView : MonoBehaviour
 {
     readonly List<GameObject> _spawnedEffects = new();
     readonly List<Transform> _targets = new();
+    readonly List<Transform> _allies = new(); // 使い手と同じチームの生きているキャラ(使い手を含む)。OnPlayEffectAtAlliesで使う
     Transform _worldParent;
     float _groundHeight;
     CancellationTokenSource _rowCancellation; // 列に順に出している途中でモーションが終わったら、残りを出さない
 
-    // モーション開始時にFieldCharacter_ParentViewが呼ぶ。この技が当たる対象と、敵の位置に出すエフェクトの親・地面の高さ(ワールド座標のY)を受け取る
-    public void SetTargets(IEnumerable<Transform> targets, Transform worldParent, float groundHeight)
+    // モーション開始時にFieldCharacter_ParentViewが呼ぶ。この技が当たる対象と、使い手の味方(生きているキャラ。使い手を含む)、
+    // 敵の位置に出すエフェクトの親・地面の高さ(ワールド座標のY)を受け取る
+    public void SetTargets(IEnumerable<Transform> targets, IEnumerable<Transform> allies, Transform worldParent, float groundHeight)
     {
         _targets.Clear();
         _targets.AddRange(targets.Where(t => t != null));
+        _allies.Clear();
+        _allies.AddRange((allies ?? Enumerable.Empty<Transform>()).Where(t => t != null));
         _worldParent = worldParent;
         _groundHeight = groundHeight;
     }
@@ -59,6 +63,20 @@ public class AbilityEffect_ChildView : MonoBehaviour
         {
             var position = OnGround(target.position);
             Spawn(prefab, position, HorizontalRotation(position - transform.position));
+        }
+    }
+
+    // AnimationEventから呼ぶ。OnPlayEffectAtTargetsの味方版。使い手の味方それぞれ(生きているキャラ。使い手を含む)の足元(地面の高さ)へ、
+    // 使い手の向き(狙う相手の方)で生成する。ミラージュスワップのように、対象ではない味方にも効果が及ぶ技の演出に使う
+    // objectReferenceParameter: 生成するエフェクトのプレハブ
+    public void OnPlayEffectAtAllies(AnimationEvent animationEvent)
+    {
+        if (!TryGetPrefab(animationEvent, nameof(OnPlayEffectAtAllies), out var prefab)) return;
+
+        var rotation = HorizontalRotation(transform.forward);
+        foreach (var ally in _allies)
+        {
+            Spawn(prefab, OnGround(ally.position), rotation);
         }
     }
 
