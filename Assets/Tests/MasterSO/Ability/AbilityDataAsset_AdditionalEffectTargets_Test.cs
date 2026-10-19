@@ -190,6 +190,47 @@ public class AbilityDataAsset_AdditionalEffectTargets_Test
         Assert.IsTrue(HasEffect(_user, "加速"));
     }
 
+    // ---- 対象の一覧が空(全体攻撃で生きている対象が0人) ----
+
+    // スティールショット: 対象の一覧が空なら何も奪わず、例外にもならない
+    [Test]
+    public void BuffSteal_対象の一覧が空なら何もしない()
+    {
+        _statusEffectManager.TryApply(_enemies[0].Id, CreateBuff("加速"));
+        var ability = CreateAbility<BuffStealAbilityDataAsset>();
+
+        Assert.DoesNotThrow(() => Apply(ability));
+
+        Assert.IsTrue(HasEffect(_enemies[0], "加速"));
+        Assert.AreEqual(0, _statusEffectManager.GetActiveEffects(_user.Id).Count);
+    }
+
+    // ミラージュスワップ: 対象(敵)の一覧が空なら、敵のバフも味方のデバフも動かない(受け取る側がいない向きは何もしない)
+    [Test]
+    public void StatusSwap_対象の一覧が空なら何も動かない()
+    {
+        _statusEffectManager.TryApply(_allies[1].Id, CreateDebuff("攻撃力ダウン"));
+        var ability = CreateAbility<StatusSwapAbilityDataAsset>();
+
+        Assert.DoesNotThrow(() => Apply(ability));
+
+        Assert.IsTrue(HasEffect(_allies[1], "攻撃力ダウン"));
+    }
+
+    // ミラージュスワップ: 対象の敵が全員戦闘不能なら、味方のデバフは味方に残る
+    [Test]
+    public void StatusSwap_対象の敵が全員戦闘不能なら味方のデバフは残る()
+    {
+        _statusEffectManager.TryApply(_allies[1].Id, CreateDebuff("攻撃力ダウン"));
+        _enemies[0].SetCurrentHp(0);
+        _enemies[1].SetCurrentHp(0);
+        var ability = CreateAbility<StatusSwapAbilityDataAsset>();
+
+        Apply(ability, _enemies[0], _enemies[1]);
+
+        Assert.IsTrue(HasEffect(_allies[1], "攻撃力ダウン"));
+    }
+
     // ---- ホワイトレーザー(BuffDispelAndDelayAbilityDataAsset) ----
 
     // 対象それぞれのバフを1つずつ消す
