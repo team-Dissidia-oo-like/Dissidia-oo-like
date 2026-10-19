@@ -182,9 +182,11 @@ public class BattleMenu_ParentView : MonoBehaviour
     void UpdateAbilityDetail()
     {
         int abilityIndex = _viewModel.AbilityCursorIndex.CurrentValue;
+        // 説明文が未設定のアビリティでは、空の吹き出しを出さないよう表示しない
         bool canShow = _viewModel.IsShowingAbilityDetail.CurrentValue
             && _isAbilityMenuAnimationFinished
-            && abilityIndex >= 0 && abilityIndex < _abilityInstances.Count;
+            && abilityIndex >= 0 && abilityIndex < _abilityInstances.Count
+            && !string.IsNullOrEmpty(_abilityInstances[abilityIndex].Ability.Description);
 
         if (!canShow)
         {
