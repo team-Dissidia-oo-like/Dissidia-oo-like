@@ -572,6 +572,101 @@ public class StatusEffectManager_ExchangeTeamEffects_Test
         Assert.AreEqual(1, buff.AppliedCount); // 準備のTryApplyの1回だけ
     }
 
+    // ---- 満杯と同名の上書きの優先(ユーザー判断: 同名の上書きは満杯でも優先する) ----
+
+    // 受け取る相手が10個埋まっていても、同名の効果を持っていれば上書きして受け取る(TryApplyと同じく同名が優先)
+    [Test]
+    public void ExchangeTeamEffects_満杯でも同名があれば上書きして受け取る()
+    {
+        FillWithBuffs(_allies[0], 9, EffectFrame.Silver);
+        _manager.TryApply(_allies[0].Id, CreateBuff("加速", duration: 5));
+        _manager.TryApply(_enemies[0].Id, CreateBuff("加速", duration: 5));
+        SetRemainingTurns(_enemies[0], "加速", 2);
+
+        _manager.ExchangeTeamEffects(Ids(_allies[0]), Ids(_enemies[0]));
+
+        Assert.AreEqual(10, _manager.GetActiveEffects(_allies[0].Id).Count);
+        Assert.AreEqual(2, _manager.GetActiveEffects(_allies[0].Id).Single(e => e.Name == "加速").RemainingTurns);
+    }
+
+    // 全員満杯で、先の候補が同名を持たず後の味方が同名を持っていれば、後の味方が上書きで受け取る
+    [Test]
+    public void ExchangeTeamEffects_全員満杯なら同名を持つ後の味方が上書きで受け取る()
+    {
+        FillWithBuffs(_allies[0], 10, EffectFrame.Silver);
+        var before = _manager.GetActiveEffects(_allies[0].Id).Select(e => e.Name).ToList();
+        FillWithBuffs(_allies[1], 9, EffectFrame.Silver);
+        _manager.TryApply(_allies[1].Id, CreateBuff("加速", duration: 5));
+        _manager.TryApply(_enemies[0].Id, CreateBuff("加速", duration: 5));
+        SetRemainingTurns(_enemies[0], "加速", 2);
+
+        _manager.ExchangeTeamEffects(Ids(_allies[0], _allies[1]), Ids(_enemies[0]));
+
+        Assert.AreEqual(2, _manager.GetActiveEffects(_allies[1].Id).Single(e => e.Name == "加速").RemainingTurns);
+        CollectionAssert.AreEquivalent(before, _manager.GetActiveEffects(_allies[0].Id).Select(e => e.Name).ToList());
+    }
+
+    // ---- 片方のチームに生きているキャラがいない ----
+
+    // 生きている味方が1人もいなければ、敵のバフは取り除かれず敵に残る
+    [Test]
+    public void ExchangeTeamEffects_生きている味方がいなければ敵のバフは残る()
+    {
+        _allies[0].SetCurrentHp(0);
+        _manager.TryApply(_enemies[0].Id, CreateBuff("加速"));
+
+        _manager.ExchangeTeamEffects(Ids(_allies[0]), Ids(_enemies[0]));
+
+        Assert.IsTrue(HasEffect(_enemies[0], "加速"));
+    }
+
+    // 味方のIDが1つも渡されなければ、敵のバフは取り除かれず敵に残る
+    [Test]
+    public void ExchangeTeamEffects_味方の一覧が空なら敵のバフは残る()
+    {
+        _manager.TryApply(_enemies[0].Id, CreateBuff("加速"));
+
+        _manager.ExchangeTeamEffects(new List<string>(), Ids(_enemies[0]));
+
+        Assert.IsTrue(HasEffect(_enemies[0], "加速"));
+    }
+
+    // 生きている敵が1人もいなければ、味方のデバフは取り除かれず味方に残る
+    [Test]
+    public void ExchangeTeamEffects_生きている敵がいなければ味方のデバフは残る()
+    {
+        _enemies[0].SetCurrentHp(0);
+        _manager.TryApply(_allies[0].Id, CreateDebuff("攻撃力ダウン"));
+
+        _manager.ExchangeTeamEffects(Ids(_allies[0]), Ids(_enemies[0]));
+
+        Assert.IsTrue(HasEffect(_allies[0], "攻撃力ダウン"));
+    }
+
+    // 敵のIDが1つも渡されなければ、味方のデバフは取り除かれず味方に残る
+    [Test]
+    public void ExchangeTeamEffects_敵の一覧が空なら味方のデバフは残る()
+    {
+        _manager.TryApply(_allies[0].Id, CreateDebuff("攻撃力ダウン"));
+
+        _manager.ExchangeTeamEffects(Ids(_allies[0]), new List<string>());
+
+        Assert.IsTrue(HasEffect(_allies[0], "攻撃力ダウン"));
+    }
+
+    // 生きている味方がいないために何も取り除かれなければ、EffectsChangedは流れない
+    [Test]
+    public void ExchangeTeamEffects_生きている味方がいなければ何も流れない()
+    {
+        _allies[0].SetCurrentHp(0);
+        _manager.TryApply(_enemies[0].Id, CreateBuff("加速"));
+        var received = Subscribe();
+
+        _manager.ExchangeTeamEffects(Ids(_allies[0]), Ids(_enemies[0]));
+
+        CollectionAssert.IsEmpty(received);
+    }
+
     // ---- helpers ----
 
     List<string> Subscribe()
