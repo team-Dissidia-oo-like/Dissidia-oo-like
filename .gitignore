@@ -108,3 +108,7 @@ Assets/SoukouMincho-Font/SoukouMincho SDF.asset
 /Packages/nuget-packages/InstalledPackages*
 Assets/Packages*
 *.slnx
+
+# Unityが異常終了したときに保存されていなかったシーンを退避するフォルダ(作業ファイルなのでコミットしない)
+/[Aa]ssets/_Recovery/
+/[Aa]ssets/_Recovery.meta
