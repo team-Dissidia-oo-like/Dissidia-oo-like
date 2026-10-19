@@ -120,14 +120,77 @@ ModelImporter:
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.34666667
+      - time: 0.22666667
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5177084810096780340, guid: bc1b251964fbf3f408bda6c5ca49d634, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.22666667
+        functionName: OnPlayEffectToTargets
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 3911870982789800090, guid: d98cd8085d58c7c408123ff1a58897bb, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.22666667
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 5130034847951135852, guid: 6a26006d38401344eaa2a6d4902120cb, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.34666666
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.99333333
+      - time: 0.34666666
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5177084810096780340, guid: bc1b251964fbf3f408bda6c5ca49d634, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.34666666
+        functionName: OnPlayEffectToTargets
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 3911870982789800090, guid: d98cd8085d58c7c408123ff1a58897bb, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.34666666
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 5130034847951135852, guid: 6a26006d38401344eaa2a6d4902120cb, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.42666668
+        functionName: OnPlayEffect
+        data: 
+        objectReferenceParameter: {fileID: 5409879697575195268, guid: 8b714ac47924ba24c8cdbaf38a368f5f, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.42666668
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 4637281770721554282, guid: 97900356d29ce2d48a56e524191d2394, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.5466667
+        functionName: OnApplyAdditionalEffect
+        data: 
+        objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.99333334
         functionName: OnMotionEnd
         data: 
         objectReferenceParameter: {instanceID: 0}
@@ -163,10 +226,31 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
-      - time: 0.29090909
+      - time: 0.29090908
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.29090908
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5177084810096780340, guid: bc1b251964fbf3f408bda6c5ca49d634, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.29090908
+        functionName: OnPlayEffectToTargets
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5559235489952741220, guid: 3edeefa443f936c47b9f95153968ae86, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.29090908
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 6650737432575618287, guid: bc942b159407a554f904e9d8ef9d96b5, type: 3}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
@@ -177,14 +261,56 @@ ModelImporter:
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.46060606
+      - time: 0.37575758
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5177084810096780340, guid: bc1b251964fbf3f408bda6c5ca49d634, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.37575758
+        functionName: OnPlayEffectToTargets
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5559235489952741220, guid: 3edeefa443f936c47b9f95153968ae86, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.37575758
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 6650737432575618287, guid: bc942b159407a554f904e9d8ef9d96b5, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.46060607
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.99393939
+      - time: 0.46060607
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5177084810096780340, guid: bc1b251964fbf3f408bda6c5ca49d634, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.46060607
+        functionName: OnPlayEffectToTargets
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5559235489952741220, guid: 3edeefa443f936c47b9f95153968ae86, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.46060607
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 6650737432575618287, guid: bc942b159407a554f904e9d8ef9d96b5, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.9939394
         functionName: OnMotionEnd
         data: 
         objectReferenceParameter: {instanceID: 0}
@@ -220,10 +346,52 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
-      - time: 0.34285714
+      - time: 0.10612245
+        functionName: OnPlayEffectAtAllies
+        data: 
+        objectReferenceParameter: {fileID: 5409879697575195268, guid: 8b714ac47924ba24c8cdbaf38a368f5f, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.10612245
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 4637281770721554282, guid: 97900356d29ce2d48a56e524191d2394, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.17959183
+        functionName: OnApplyAdditionalEffect
+        data: 
+        objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.34285715
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.34285715
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5177084810096780340, guid: bc1b251964fbf3f408bda6c5ca49d634, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.34285715
+        functionName: OnPlayEffectToTargets
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5559235489952741220, guid: 3edeefa443f936c47b9f95153968ae86, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.34285715
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 6650737432575618287, guid: bc942b159407a554f904e9d8ef9d96b5, type: 3}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
@@ -234,14 +402,56 @@ ModelImporter:
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.50612245
+      - time: 0.4244898
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5177084810096780340, guid: bc1b251964fbf3f408bda6c5ca49d634, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.4244898
+        functionName: OnPlayEffectToTargets
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5559235489952741220, guid: 3edeefa443f936c47b9f95153968ae86, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.4244898
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 6650737432575618287, guid: bc942b159407a554f904e9d8ef9d96b5, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.50612247
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.99591837
+      - time: 0.50612247
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5177084810096780340, guid: bc1b251964fbf3f408bda6c5ca49d634, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.50612247
+        functionName: OnPlayEffectToTargets
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Gun/Muzzle
+        objectReferenceParameter: {fileID: 5559235489952741220, guid: 3edeefa443f936c47b9f95153968ae86, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.50612247
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 6650737432575618287, guid: bc942b159407a554f904e9d8ef9d96b5, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.9959184
         functionName: OnMotionEnd
         data: 
         objectReferenceParameter: {instanceID: 0}
