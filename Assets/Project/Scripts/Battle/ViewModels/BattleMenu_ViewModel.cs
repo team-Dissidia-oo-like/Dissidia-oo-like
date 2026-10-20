@@ -17,6 +17,7 @@ public class BattleMenu_ViewModel
         AbilityCursorIndex = battleCursorSystem.AbilityCursorIndex.ToReadOnlyReactiveProperty();
         EnemyTargetCursorIndex = battleCursorSystem.EnemyTargetCursorIndex.ToReadOnlyReactiveProperty();
         IsShowingAbilityDetail = battleCursorSystem.IsShowingAbilityDetail.ToReadOnlyReactiveProperty();
+        IsInspectingStatus = battleCursorSystem.IsInspectingStatus.ToReadOnlyReactiveProperty();
     }
 
     public ReadOnlyReactiveProperty<List<AbilitySelectElement>> AbilitySelectElements { get; }
@@ -27,6 +28,9 @@ public class BattleMenu_ViewModel
 
     // アビリティの詳細説明(吹き出し)を表示すべき状態か
     public ReadOnlyReactiveProperty<bool> IsShowingAbilityDetail { get; }
+
+    // バフ・デバフの確認画面を出している状態か(アビリティ一覧を右へ退けるのに使う)
+    public ReadOnlyReactiveProperty<bool> IsInspectingStatus { get; }
 
     // 非表示演出で「選択されたアビリティ」を判定するために使う
     public AbilityDataAsset LastConfirmedAbility => _battleMenuManager.LastConfirmedAbility;
