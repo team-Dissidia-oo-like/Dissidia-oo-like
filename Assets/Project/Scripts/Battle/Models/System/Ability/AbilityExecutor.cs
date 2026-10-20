@@ -10,6 +10,8 @@ using System.Linq;
 // (AbilityMotionState.NotifyAdditionalEffect、無ければ再生終了時)に1回だけ発動させる(D-168・D-169)。
 // Single/SingleAllyの対象はselectedTargetで受け取る。未指定(null)の場合は
 // 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
+// 相手チームへの単体攻撃の対象がかばわれていれば、対象解決の直後に対象そのものをかばうキャラへすり替え、
+// 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
 public static class AbilityExecutor
 {
     public static void Execute(
@@ -26,6 +28,11 @@ public static class AbilityExecutor
         // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
         ability = ability.ResolveVariant(context);
         var targets = ResolveTargets(ability.Target, user, characters, selectedTarget);
+        var cover = ResolveCover(ability.Target, user, targets, statusEffectManager);
+        if (cover != null)
+        {
+            targets = new List<CharacterStatus> { cover.Coverer };
+        }
         // 攻撃回数・再生するstate名・表示名は、下のTriggeredBuffs付与より前に続けて決める。
         // contextは状態のコピーではなくStatusEffectManagerの中身をそのまま見ているため、付与の後に決めると
         // 「攻撃回数は付与前、stateは付与後」と食い違い、クリップのOnHitの数とヒット数が合わなくなる
@@ -79,10 +86,11 @@ public static class AbilityExecutor
             ? () => ability.ApplyAdditionalEffect(user.Id, targetIds, statusEffectManager, turnOrderCalculator, characters)
             : null;
 
-        // 狙う相手は、全体攻撃でもプレイヤーがカーソルで選んでいた相手を優先する(D-148)。選択の無い手番(敵)は対象の先頭
-        var focusTarget = selectedTarget ?? targets.FirstOrDefault();
+        // 狙う相手は、全体攻撃でもプレイヤーがカーソルで選んでいた相手を優先する(D-148)。選択の無い手番(敵)は対象の先頭。
+        // かばったときはかばうキャラ(行為者はそのキャラの方へ向き直り、そのキャラの手前まで寄る)
+        var focusTarget = cover != null ? cover.Coverer : selectedTarget ?? targets.FirstOrDefault();
         abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, abilityName, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
-            additionalEffect: additionalEffect));
+            additionalEffect: additionalEffect, cover: cover));
     }
 
     // 追加効果を持つか = ApplyAdditionalEffectを上書きしているか。型ごとに1回だけ調べて覚える。
@@ -138,6 +146,19 @@ public static class AbilityExecutor
                 // Single: 選択結果が無ければ暫定的に敵側の生存者の先頭を対象にする
                 return ToSingleList(selectedTarget ?? characters.FirstOrDefault(c => c.Team != user.Team && c.IsAlive));
         }
+    }
+
+    // 相手チームへの単体攻撃で、対象をかばうキャラがいれば、かばう組を返す。かばわないならnull(D-188)。
+    // 全体攻撃・味方への技はかばわない。かばうキャラの条件(生きている・本人でない・同じチーム)はFindCovererが見る
+    static AbilityCover ResolveCover(AbilityTarget target, CharacterStatus user, List<CharacterStatus> targets, StatusEffectManager statusEffectManager)
+    {
+        if (target != AbilityTarget.Single || targets.Count != 1 || statusEffectManager == null) return null;
+
+        var covered = targets[0];
+        if (covered.Team == user.Team) return null;
+
+        var coverer = statusEffectManager.FindCoverer(covered.Id);
+        return coverer == null ? null : new AbilityCover(coverer, covered);
     }
 
     // TriggeredBuffsの付き先(D-191)
