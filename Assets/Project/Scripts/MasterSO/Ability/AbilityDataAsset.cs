@@ -52,6 +52,10 @@ public class AbilityDataAsset : ScriptableObject
     public virtual string ResolveMotionStateName(IAbilityContext context) => MotionStateName;
     public virtual float CalculatePower(IAbilityContext context) => Power;
 
+    // 使用者の状態で内容が変化しているときの表示名(例: 疾風斬り+)。アビリティ選択のパネルを裏返して出す名前に使う。
+    // 変化していなければnull。既定は変化の仕組みを持たないため常にnull
+    public virtual string ResolveEnhancedName(IAbilityContext context) => null;
+
     // ダメージ計算に収まらない追加効果(バフ奪取・デバフ付与・行動順操作など)を発動する。デフォルトは何もしない。
     // アビリティ1回につき1回だけ、対象全員のIDを渡して呼ぶ(D-169)。呼ばれるのはモーションの決まった瞬間で、
     // 使った直後ではない(D-168)。その間にヒットで倒れた対象がいるので、生きているかは派生側がcharactersで確かめる
