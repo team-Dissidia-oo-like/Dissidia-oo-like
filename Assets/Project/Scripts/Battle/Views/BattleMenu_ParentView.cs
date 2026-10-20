@@ -248,7 +248,7 @@ public class BattleMenu_ParentView : MonoBehaviour
         bool canShow = _viewModel.IsShowingAbilityDetail.CurrentValue
             && _isAbilityMenuAnimationFinished
             && abilityIndex >= 0 && abilityIndex < _abilityInstances.Count
-            && !string.IsNullOrEmpty(_abilityInstances[abilityIndex].Ability.Description);
+            && !string.IsNullOrEmpty(_abilityInstances[abilityIndex].DetailAbility.Description);
 
         if (!canShow)
         {
@@ -257,7 +257,7 @@ public class BattleMenu_ParentView : MonoBehaviour
         }
 
         var panel = _abilityInstances[abilityIndex];
-        _abilityDetailWindow.Setup(panel.Ability);
+        _abilityDetailWindow.Setup(panel.DetailAbility);
 
         // 吹き出しはアビリティパネルと別のCanvasに置いているため、ワールド座標でパネルに重ねてから親基準のオフセットを足す
         _abilityDetailWindow.PointTo(panel.RectTransform.position, _abilityDetailOffset);

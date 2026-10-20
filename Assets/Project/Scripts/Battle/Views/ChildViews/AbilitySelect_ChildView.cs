@@ -21,6 +21,9 @@ public class AbilitySelect_ChildView : MonoBehaviour
     // 変化後の表示名(EnhancedName)で表示しているか。裏返した後の変化用パネルならtrue
     public bool IsShowingEnhancedName { get; private set; }
 
+    // 詳細説明の吹き出しに出すアビリティ。裏返した後はすり替わり先(例: 憑依斬(濡鳥))、それ以外はAbility
+    public AbilityDataAsset DetailAbility { get; private set; }
+
     Color _frameDefaultColor;
     Color _nameDefaultColor;
 
@@ -36,6 +39,7 @@ public class AbilitySelect_ChildView : MonoBehaviour
     {
         Ability = element.Ability;
         IsShowingEnhancedName = showEnhancedName;
+        DetailAbility = showEnhancedName ? element.ResolvedAbility : element.Ability;
         _nameText.text = showEnhancedName ? element.EnhancedName : element.Ability.Name;
 
         var tint = element.IsUsable ? Color.white : _unusableColor;
