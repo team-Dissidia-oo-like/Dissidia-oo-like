@@ -36,7 +36,8 @@ public class StatusEffectDisplay_ViewModel
             .Select(ToIconData)
             .ToList();
 
-    StatusEffectIconData ToIconData(ActiveStatusEffect effect) => new(
+    // 効果1件を表示用の値へ写す。バフ・デバフ確認画面(StatusInspect_ViewModel)でも頭上の列と同じ見た目にするため公開する
+    public StatusEffectIconData ToIconData(ActiveStatusEffect effect) => new(
         ResolveIcon(effect.Asset),
         ResolvePlaceholderLetter(effect.Name),
         effect.Asset is BuffDataAsset,
