@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // BattleMenu_ViewModel.IsShowingAbilityDetailが、BattleCursorSystem.IsShowingAbilityDetailをそのままViewへ中継することを検証する(ticket-262)。
+// あわせて、IsInspectingStatus(バフ・デバフ確認画面にすべき状態か)も同様に中継することを検証する(ticket-274)。
 [TestFixture]
 public class BattleMenu_ViewModel_Test : InputTestFixture
 {
@@ -75,5 +76,34 @@ public class BattleMenu_ViewModel_Test : InputTestFixture
         Assert.IsFalse(_battleCursorSystem.IsShowingAbilityDetail.CurrentValue, "事前条件としてBattleCursorSystem側がfalseに戻っていないとこのテストの意味がないため");
 
         Assert.IsFalse(_viewModel.IsShowingAbilityDetail.CurrentValue);
+    }
+
+    // 構築直後のIsInspectingStatusは、BattleCursorSystem側の初期値(false)と一致する(ticket-274)
+    [Test]
+    public void 構築直後_IsInspectingStatusはfalse()
+    {
+        Assert.IsFalse(_viewModel.IsInspectingStatus.CurrentValue);
+    }
+
+    // BattleCursorSystem側のIsInspectingStatusがtrueになると(State Aで一覧があるときにDを押す)、ViewModel側もtrueになる(ticket-274)
+    [Test]
+    public void CursorSystem側のIsInspectingStatusがtrueになるとViewModel側もtrueになる()
+    {
+        Press(_keyboard.dKey);
+        Assert.IsTrue(_battleCursorSystem.IsInspectingStatus.CurrentValue, "事前条件としてBattleCursorSystem側がtrueになっていないとこのテストの意味がないため");
+
+        Assert.IsTrue(_viewModel.IsInspectingStatus.CurrentValue);
+    }
+
+    // BattleCursorSystem側のIsInspectingStatusがtrueからfalseに戻ると(Dを離す)、ViewModel側もfalseに戻る(ticket-274)
+    [Test]
+    public void CursorSystem側のIsInspectingStatusがfalseに戻るとViewModel側もfalseに戻る()
+    {
+        Press(_keyboard.dKey);
+
+        Release(_keyboard.dKey);
+        Assert.IsFalse(_battleCursorSystem.IsInspectingStatus.CurrentValue, "事前条件としてBattleCursorSystem側がfalseに戻っていないとこのテストの意味がないため");
+
+        Assert.IsFalse(_viewModel.IsInspectingStatus.CurrentValue);
     }
 }

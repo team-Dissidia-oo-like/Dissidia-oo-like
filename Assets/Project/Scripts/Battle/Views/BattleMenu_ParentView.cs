@@ -22,6 +22,8 @@ using VContainer;
 // 内容が変化しているアビリティ(AbilitySelectElement.IsEnhanced)のパネルは、スライドイン完了後にY軸回転で裏返し、
 // 90°の時点で変化用プレハブ(_enhancedAbilityElementPrefab)のパネルに差し替えて変化後の表示名で出す。
 // 裏返しの途中で非表示演出が始まったら、裏返しを終わりまで飛ばしてから退場させる。
+// バフ・デバフの確認中(IsInspectingStatus)は、表示中のパネルを表示演出と同じ_slideOffsetだけ右へ退け、終わったら元の位置へ戻す。
+// 退ける前に、表示演出・裏返しの途中なら終わりまで飛ばす(退けている間にパネルが差し替わって戻し損ねないように)。
 public class BattleMenu_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _abilityListRoot;
@@ -31,6 +33,7 @@ public class BattleMenu_ParentView : MonoBehaviour
     [SerializeField] float _showDuration;
     [SerializeField] float _hideDuration;
     [SerializeField] float _selectedAbilityHideDelay; // 選択されたアビリティが、残り続けてからスライドアウトを始めるまでの待機時間(秒)
+    [SerializeField] float _inspectSlideDuration = 0.15f; // バフ・デバフの確認中にパネルを右へ退ける/戻すのにかける秒数
 
     [SerializeField] GameObject _enhancedAbilityElementPrefab; // 内容が変化しているアビリティを裏返した後に出す変化用パネルのプレハブ(AbilitySelectEnhancedObject)
     [SerializeField] float _flipDelay = 0.2f; // スライドイン完了から裏返し始めるまでの待機時間(秒)
@@ -48,6 +51,9 @@ public class BattleMenu_ParentView : MonoBehaviour
     FieldCharacter_ParentView _fieldCharacterParentView;
 
     readonly List<AbilitySelect_ChildView> _abilityInstances = new();
+
+    // 進行中の表示演出(スライドイン)。確認中にパネルを退ける前に終わりまで飛ばすために持つ
+    Sequence _showSequence;
 
     // 進行中の裏返し演出。非表示演出の開始時に終わりまで飛ばすために持つ
     readonly List<Sequence> _flipSequences = new();
@@ -69,6 +75,7 @@ public class BattleMenu_ParentView : MonoBehaviour
             UpdateAbilityDetail();
         }).AddTo(this);
         _viewModel.IsShowingAbilityDetail.Subscribe(_ => UpdateAbilityDetail()).AddTo(this);
+        _viewModel.IsInspectingStatus.Subscribe(SlideForInspection).AddTo(this);
 
         _viewModel.EnemyTargetSelectElements.Subscribe(_ => UpdateEnemyTargetCursor()).AddTo(this);
         _viewModel.EnemyTargetCursorIndex.Subscribe(_ => UpdateEnemyTargetCursor()).AddTo(this);
@@ -109,6 +116,7 @@ public class BattleMenu_ParentView : MonoBehaviour
     void ShowAbilityElements(List<AbilitySelectElement> elements)
     {
         var sequence = DOTween.Sequence();
+        _showSequence = sequence;
 
         for (int i = 0; i < elements.Count; i++)
         {
@@ -181,6 +189,23 @@ public class BattleMenu_ParentView : MonoBehaviour
             if (sequence.IsActive()) sequence.Complete(true);
         }
         _flipSequences.Clear();
+    }
+
+    // 確認中はパネルを本来位置+_slideOffsetへ、確認を終えたら本来位置へ動かす
+    void SlideForInspection(bool isInspecting)
+    {
+        if (_abilityInstances.Count == 0) return;
+
+        if (_showSequence.IsActive()) _showSequence.Complete(true);
+        CompleteFlips();
+
+        for (int i = 0; i < _abilityInstances.Count && i < _abilityPositions.Count; i++)
+        {
+            var rect = _abilityInstances[i].RectTransform;
+            var target = isInspecting ? _abilityPositions[i] + _slideOffset : _abilityPositions[i];
+            rect.DOKill();
+            rect.DOAnchorPos(target, _inspectSlideDuration).SetEase(Ease.OutQuad).SetLink(rect.gameObject);
+        }
     }
 
     void HideAbilityElements()

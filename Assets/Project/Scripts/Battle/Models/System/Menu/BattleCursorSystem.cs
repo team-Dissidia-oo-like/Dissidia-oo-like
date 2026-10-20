@@ -4,7 +4,9 @@ using R3;
 
 // State A(アビリティ+敵ターゲット選択中、通常はこちら): アビリティカーソル・敵ターゲットカーソルの2つを同時に保持する。
 // Up/Downは常にアビリティカーソルのみを動かす。Leftを押している間はアビリティの詳細説明を表示する状態(IsShowingAbilityDetail)になる。
-// Rightは何もしない。
+// Rightを押している間はバフ・デバフの確認画面を出す状態(IsInspectingStatus)になり、その間はUp/Down・Fire・Q/Eを無視する
+// (確認画面の操作はStatusInspectCursorSystemが受ける)。確認するかどうかをここで決めるのは、同じMoveValueの通知の中で
+// アビリティカーソルが動いてしまわないようにするため(D-183)。
 // Fireは両カーソルの現在地をまとめてBattleMenuManager.Confirmに渡す(SingleAllyの場合はState Bへ遷移する)。
 //
 // State B(味方ターゲット選択中、SingleAlly確定後のみ発生): 味方ターゲットカーソルのみが有効になる。
@@ -21,9 +23,9 @@ public class BattleCursorSystem
         {
             _abilityMaxIndex = elements.Count - 1;
             _abilityCursorIndex.Value = 0;
-            UpdateIsShowingAbilityDetail();
+            UpdateHeldKeyStates();
         });
-        battleMenuManager.IsSelectingAlly.Subscribe(_ => UpdateIsShowingAbilityDetail());
+        battleMenuManager.IsSelectingAlly.Subscribe(_ => UpdateHeldKeyStates());
         battleMenuManager.EnemyTargetSelectElements.Subscribe(elements =>
         {
             _enemyTargetMaxIndex = elements.Count - 1;
@@ -56,8 +58,13 @@ public class BattleCursorSystem
     readonly ReactiveProperty<bool> _isShowingAbilityDetail = new(false);
     public ReadOnlyReactiveProperty<bool> IsShowingAbilityDetail => _isShowingAbilityDetail;
 
-    // 直近のMove入力でLeftが押されているか。State遷移や一覧の更新時にも表示状態を計算し直すため保持しておく
+    // バフ・デバフの確認画面を出すべき状態か。Rightを押している・State A・アビリティ一覧が1件以上、のすべてを満たすときtrue
+    readonly ReactiveProperty<bool> _isInspectingStatus = new(false);
+    public ReadOnlyReactiveProperty<bool> IsInspectingStatus => _isInspectingStatus;
+
+    // 直近のMove入力でLeft/Rightが押されているか。State遷移や一覧の更新時にも表示状態を計算し直すため保持しておく
     bool _isLeftPressed;
+    bool _isRightPressed;
 
     int _abilityMaxIndex = -1;
     int _enemyTargetMaxIndex = -1;
@@ -78,7 +85,11 @@ public class BattleCursorSystem
         _previousVertical = vertical;
 
         _isLeftPressed = moveVector[Vector.Left];
-        UpdateIsShowingAbilityDetail();
+        _isRightPressed = moveVector[Vector.Right];
+        UpdateHeldKeyStates();
+
+        // 確認中はアビリティ側を動かさない。前回値(_previousVertical)は上で更新済みなので、Wを押したままDを離しても動かない
+        if (_isInspectingStatus.Value) return;
 
         if (_battleMenuManager.IsSelectingAlly.CurrentValue)
         {
@@ -94,6 +105,8 @@ public class BattleCursorSystem
 
     void OnFire()
     {
+        if (_isInspectingStatus.Value) return;
+
         if (_battleMenuManager.IsSelectingAlly.CurrentValue)
         {
             _battleMenuManager.ConfirmAlly(_allyTargetCursorIndex.Value);
@@ -106,14 +119,16 @@ public class BattleCursorSystem
 
     void OnEnemyTargetShortcut(int delta)
     {
+        if (_isInspectingStatus.Value) return;
         _enemyTargetCursorIndex.Value = Clamp(_enemyTargetCursorIndex.Value, delta, _enemyTargetMaxIndex);
     }
 
-    void UpdateIsShowingAbilityDetail()
+    // 押しっぱなしのLeft/Rightに対応する状態(詳細説明・確認画面)を計算し直す。どちらもState Aで一覧があるときだけ
+    void UpdateHeldKeyStates()
     {
-        _isShowingAbilityDetail.Value = _isLeftPressed
-            && !_battleMenuManager.IsSelectingAlly.CurrentValue
-            && _abilityMaxIndex >= 0;
+        bool canShow = !_battleMenuManager.IsSelectingAlly.CurrentValue && _abilityMaxIndex >= 0;
+        _isInspectingStatus.Value = _isRightPressed && canShow;
+        _isShowingAbilityDetail.Value = _isLeftPressed && canShow && !_isInspectingStatus.Value;
     }
 
     static int Clamp(int current, int delta, int maxIndex) =>

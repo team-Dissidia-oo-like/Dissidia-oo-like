@@ -606,6 +606,34 @@ public class StatusEffectDisplay_ViewModel_Test
         Assert.IsTrue(typeof(StatusEffectIconData).IsValueType);
     }
 
+    // ---- 効果1件をアイコン表示値へ写す公開メソッド(ToIconData。ticket-274でバフ・デバフ確認画面と共用するため公開) ----
+
+    // ToIconDataで写した値は、頭上の列(ObserveEffects)に流れる同じ効果の値と一致する(同じ見た目になる)
+    [Test]
+    public void ToIconData_ObserveEffectsに流れる値と一致する()
+    {
+        _manager.TryApply(_player.Id, CreateDebuff("攻撃力ダウン", 4, EffectFrame.Gold));
+        var expected = Observe(_player.Id).Last()[0];
+
+        var actual = _viewModel.ToIconData(_manager.GetActiveEffects(_player.Id)[0]);
+
+        Assert.AreEqual(expected, actual);
+    }
+
+    // 対応表付きのViewModelでも、ToIconDataで写した画像は頭上の列(ObserveEffects)に流れる画像と一致する
+    [Test]
+    public void ToIconData_対応表付きでもObserveEffectsと同じ画像になる()
+    {
+        var table = CreateIconTable();
+        var viewModel = new StatusEffectDisplay_ViewModel(_manager, table);
+        _manager.TryApply(_player.Id, CreateBuff("かばう", 3, EffectFrame.Silver, BuffCategory.Cover));
+        var expected = ObserveWithTable(table, _player.Id).Last()[0];
+
+        var actual = viewModel.ToIconData(_manager.GetActiveEffects(_player.Id)[0]);
+
+        Assert.AreSame(expected.Icon, actual.Icon);
+    }
+
     // 購読し、流れてきた一覧をその時点の複製として記録する
     List<List<StatusEffectIconData>> Observe(string characterId)
     {

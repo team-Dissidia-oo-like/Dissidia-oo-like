@@ -6,6 +6,7 @@ public abstract class StatusEffectDataAsset : ScriptableObject
     public string Id => id;
     public string Name;
     public Sprite Icon; // 状態効果アイコンの画像。未設定(null)ならView側でバフ/デバフの色の地+効果名の1文字目の仮表示になる
+    [TextArea] public string Description; // バフ・デバフ確認画面(Dキー押下中)で出す手書きの説明文。空なら確認画面では「説明なし」と出る
 
     public int DurationTurns;
     public EffectFrame Frame;

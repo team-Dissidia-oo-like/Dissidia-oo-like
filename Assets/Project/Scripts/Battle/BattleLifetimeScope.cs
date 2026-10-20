@@ -36,6 +36,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleInput>(Lifetime.Singleton);
         builder.Register<BattleMenuManager>(Lifetime.Singleton);
         builder.Register<BattleCursorSystem>(Lifetime.Singleton);
+        builder.Register<StatusInspectCursorSystem>(Lifetime.Singleton);
         builder.Register<BattleLoop>(Lifetime.Singleton);
         builder.Register<EnemyAbilitySelector>(Lifetime.Singleton);
         builder.Register<SystemRandomSource>(Lifetime.Singleton).As<IRandomSource>();
@@ -59,6 +60,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<EnemyStatus_ViewModel>(Lifetime.Singleton);
         // 対応表はInspectorで設定するアセットで未設定(null)もありうるため、型登録ではなく生成関数で渡す
         builder.Register(resolver => new StatusEffectDisplay_ViewModel(resolver.Resolve<StatusEffectManager>(), _statusEffectIconTable), Lifetime.Singleton);
+        builder.Register<StatusInspect_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleIntro_ViewModel>(Lifetime.Singleton);
         builder.Register<BattlePause_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleResult_ViewModel>(Lifetime.Singleton);
@@ -76,6 +78,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.RegisterComponentInHierarchy<AllyStatus_ParentView>();
         // インスペクターで配置済みの EnemyStatus_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<EnemyStatus_ParentView>();
+        // インスペクターで配置済みの StatusInspect_ParentView をコンテナに登録
+        builder.RegisterComponentInHierarchy<StatusInspect_ParentView>();
         // インスペクターで配置済みの StatusEffectOverhead_ParentView をコンテナに登録
         builder.RegisterComponentInHierarchy<StatusEffectOverhead_ParentView>();
         // インスペクターで配置済みの FieldCharacter_ParentView をコンテナに登録
@@ -100,6 +104,9 @@ public class BattleLifetimeScope : LifetimeScope
         // StatusEffectOverhead_ParentViewも他のクラスから依存注入されない(Constructで頭上のアイコン列を生成するだけの)ため、
         // 明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<StatusEffectOverhead_ParentView>());
+        // StatusInspect_ParentView(バフ・デバフ確認画面)も他のクラスから依存注入されないため、明示的にResolveして構築を強制する。
+        // StatusInspectCursorSystemはこのViewが注入するStatusInspect_ViewModel経由で構築される
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<StatusInspect_ParentView>());
         // SpecialParameterTriggerSystemも同様に、コンストラクタで特殊パラメータの登録と
         // TurnEnded・HPの購読を行うだけで他クラスから依存注入されないため、明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<SpecialParameterTriggerSystem>());
