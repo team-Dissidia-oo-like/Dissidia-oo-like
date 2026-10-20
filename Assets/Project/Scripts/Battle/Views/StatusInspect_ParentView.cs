@@ -19,6 +19,8 @@ public class StatusInspect_ParentView : MonoBehaviour
     [SerializeField] RectTransform _content; // 行を並べる親(VerticalLayoutGroup+ContentSizeFitter、上端基準)。スクロール時にY方向へずらす
     [SerializeField] StatusInspectCharacter_ChildView _characterRowPrefab; // キャラの行のプレハブ
     [SerializeField] StatusInspectEffect_ChildView _effectRowPrefab; // 効果の行のプレハブ
+    [SerializeField] string _collapsedMark = "＋"; // キャラの行・効果の行で共通の、閉じているときの開閉の印(フォントに無い文字を指定すると□になるので注意)
+    [SerializeField] string _expandedMark = "－"; // キャラの行・効果の行で共通の、開いているときの開閉の印
 
     StatusInspect_ViewModel _viewModel;
 
@@ -71,19 +73,21 @@ public class StatusInspect_ParentView : MonoBehaviour
                 // 開いているのに直後が効果の行でなければ、そのキャラには効果が1つも付いていない
                 bool hasNoEffects = i + 1 >= rows.Count || rows[i + 1].IsCharacter;
                 var view = Instantiate(_characterRowPrefab, _content);
-                view.Setup(data, hasNoEffects);
+                view.Setup(data, hasNoEffects, ResolveMark(data));
                 _rows.Add(new RowInstance(view));
             }
             else
             {
                 var view = Instantiate(_effectRowPrefab, _content);
-                view.Setup(data);
+                view.Setup(data, ResolveMark(data));
                 _rows.Add(new RowInstance(view));
             }
         }
 
         UpdateSelection();
     }
+
+    string ResolveMark(StatusInspectRowData data) => data.IsExpanded ? _expandedMark : _collapsedMark;
 
     // 差分を追わず毎回全行を塗り直し、カーソル行が表示枠に収まるようにスクロールする
     void UpdateSelection()

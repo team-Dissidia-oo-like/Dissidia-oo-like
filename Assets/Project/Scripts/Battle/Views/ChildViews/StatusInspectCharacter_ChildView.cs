@@ -10,20 +10,18 @@ public class StatusInspectCharacter_ChildView : MonoBehaviour
     [SerializeField] Color _normalColor = new(0.1f, 0.12f, 0.2f, 0.85f); // 非選択の背景色
     [SerializeField] Image _iconImage; // キャラのアイコン(キャラアセットのIcon)
     [SerializeField] TMP_Text _nameText; // キャラ名(敵はA/B/C付き)
-    [SerializeField] TMP_Text _markText; // 開閉の印
-    [SerializeField] string _collapsedMark = "＋"; // 閉じているときの印(フォントに無い文字を指定すると□になるので注意)
-    [SerializeField] string _expandedMark = "－"; // 開いているときの印
+    [SerializeField] TMP_Text _markText; // 開閉の印(文字はStatusInspect_ParentViewが1か所で決めて渡す)
     [SerializeField] GameObject _emptyLabel; // 開いていて効果が1つも無いときだけ出す「付与なし」
 
     public RectTransform RectTransform => (RectTransform)transform;
 
-    // hasNoEffects: 開いているのに効果の行が1つも無いときtrue(「付与なし」を出す)
-    public void Setup(StatusInspectRowData data, bool hasNoEffects)
+    // hasNoEffects: 開いているのに効果の行が1つも無いときtrue(「付与なし」を出す)。mark: 開閉の印に出す文字
+    public void Setup(StatusInspectRowData data, bool hasNoEffects, string mark)
     {
         _iconImage.sprite = data.Icon;
         _iconImage.enabled = data.Icon != null;
         _nameText.text = data.Name;
-        _markText.text = data.IsExpanded ? _expandedMark : _collapsedMark;
+        _markText.text = mark;
         _emptyLabel.SetActive(data.IsExpanded && hasNoEffects);
     }
 

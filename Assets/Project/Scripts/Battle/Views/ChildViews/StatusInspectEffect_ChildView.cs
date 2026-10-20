@@ -11,20 +11,19 @@ public class StatusInspectEffect_ChildView : MonoBehaviour
     [SerializeField] Color _normalColor = new(0.1f, 0.12f, 0.2f, 0.85f); // 非選択の背景色
     [SerializeField] StatusEffectIcon_ChildView _icon; // 効果のアイコン(頭上の列と同じ見た目)
     [SerializeField] TMP_Text _nameText; // 効果名
-    [SerializeField] TMP_Text _markText; // 開閉の印
-    [SerializeField] string _collapsedMark = "＋"; // 閉じているときの印(フォントに無い文字を指定すると□になるので注意)
-    [SerializeField] string _expandedMark = "－"; // 開いているときの印
+    [SerializeField] TMP_Text _markText; // 開閉の印(文字はStatusInspect_ParentViewが1か所で決めて渡す)
     [SerializeField] GameObject _descriptionRoot; // 説明文の枠。開いているときだけ出す
     [SerializeField] TMP_Text _descriptionText; // 説明文。空なら「説明なし」
     [SerializeField] string _noDescriptionText = "説明なし"; // 説明文が空の効果を開いたときに出す文言
 
     public RectTransform RectTransform => (RectTransform)transform;
 
-    public void Setup(StatusInspectRowData data)
+    // mark: 開閉の印に出す文字
+    public void Setup(StatusInspectRowData data, string mark)
     {
         _icon.Set(data.EffectIcon);
         _nameText.text = data.Name;
-        _markText.text = data.IsExpanded ? _expandedMark : _collapsedMark;
+        _markText.text = mark;
         _descriptionRoot.SetActive(data.IsExpanded);
         _descriptionText.text = string.IsNullOrEmpty(data.Description) ? _noDescriptionText : data.Description;
     }
