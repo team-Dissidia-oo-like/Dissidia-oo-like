@@ -20,6 +20,8 @@ using VContainer;
 // キャラクターのモデルを生成したとき、モデルにBuffAura_ChildViewがあれば加護の状態を渡す(加護のオーラ。D-151)。
 // AbilityMotionState.OnHitを購読し、当たった対象のモデルのHitReaction_ChildViewに被弾か戦闘不能のモーションを再生させる(D-158)。
 // モーション開始時に、要求のヒット内訳に出てくる対象のTransformを行為者のAbilityEffect_ChildViewへ渡す(敵の位置に出すエフェクト。D-161)。
+// 要求にかばう組があれば、かばうキャラをかばわれた味方の前へ動かして受けの構えをとらせ、当たりではCoverHit、
+// 行為者のOnMotionEndで構えを解きながら元の位置へ動いて戻らせる(D-189・D-190)。行為者の向き直りと移動先は、かばうキャラが立つ位置にする。
 public class FieldCharacter_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _nodeRoot; // 生成した要素の親(3Dフィールド上のTransform)
@@ -47,6 +49,9 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] float _trapFallbackHitSeconds = 0.5f; // 演出プレハブが未設定のトラップで、当たりを通知するまでの秒数
     [SerializeField] float _trapFallbackEndSeconds = 1f;   // 演出プレハブが未設定のトラップで、終了を通知するまでの秒数
     [SerializeField] float _effectGroundHeight = -5.38f;   // 敵の位置に出すエフェクト・トラップの演出を置く地面の高さ(ワールド座標のY)。キャラのスロットは足元より上にあるため、ルートの高さは使わない
+    [SerializeField] float _coverStandDistance = 4f;      // かばうとき、かばうキャラが立つ位置の、かばわれた味方から行為者の方への距離(ワールド座標の水平距離)
+    [SerializeField] float _coverMoveSeconds = 0.3f;      // かばうキャラが元の位置から立つ位置まで動くのにかける秒数
+    [SerializeField] float _coverReturnSeconds = 0.5f;    // かばった後、かばうキャラが元の位置へ戻るのにかける秒数(CoverOutのクリップと同じ長さ)
 
     readonly List<Transform> _allyTransforms = new();
     readonly List<Transform> _enemyTransforms = new();
@@ -61,6 +66,9 @@ public class FieldCharacter_ParentView : MonoBehaviour
     StatusEffectManager _statusEffectManager;
     int _enemyCount;
     GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
+    // かばっている(または戻っている途中の)キャラのTransformごとの元の位置・向き。戻り終えたら消す(D-190)
+    readonly Dictionary<Transform, (Vector3 Position, Quaternion Rotation)> _coverHomes = new();
+    CharacterStatus _activeCoverer; // 今のモーションでかばっているキャラ。かばっていなければnull
 
     [Inject]
     // statusEffectManagerは加護のオーラにだけ使う。渡されなければオーラを結びつけない(オーラと関係の無い既存テストが渡さないため)
@@ -189,6 +197,9 @@ public class FieldCharacter_ParentView : MonoBehaviour
             return;
         }
 
+        // かばった後に戻っている途中のキャラが技を使うときは、戻りを打ち切って元の位置から始める(D-190)
+        SnapCoverHome(actorTransform);
+
         // 元の位置・向きはモーション開始時に覚え、終了時にそのまま戻す
         var homePosition = actorTransform.position;
         var homeRotation = actorTransform.rotation;
@@ -198,7 +209,10 @@ public class FieldCharacter_ParentView : MonoBehaviour
         {
             TryGetTransform(request.FocusTarget, out focusTransform);
         }
-        FaceTowards(actorTransform, focusTransform);
+        // かばうときは、かばうキャラが立つ位置へ向き直り、その手前まで寄る(かばうキャラは動いている途中のため)
+        var coverStandPosition = request.Cover != null ? BeginCover(request.Cover, actorTransform) : null;
+        Vector3? FocusPosition() => coverStandPosition ?? (focusTransform != null ? focusTransform.position : (Vector3?)null);
+        FaceTowards(actorTransform, FocusPosition());
 
         var effectChildView = actorTransform.GetComponentInChildren<AbilityEffect_ChildView>();
         if (effectChildView != null)
@@ -209,8 +223,12 @@ public class FieldCharacter_ParentView : MonoBehaviour
         motionChildView.Play(
             _abilityMotionState,
             request.MotionStateName,
-            seconds => ApproachTarget(actorTransform, focusTransform, seconds),
-            () => ReturnHome(actorTransform, homePosition, homeRotation));
+            seconds => ApproachTarget(actorTransform, FocusPosition(), seconds),
+            () =>
+            {
+                ReturnHome(actorTransform, homePosition, homeRotation);
+                EndCover();
+            });
 
         ShowAbilityNameAsync(request.AbilityName).Forget();
     }
@@ -287,6 +305,17 @@ public class FieldCharacter_ParentView : MonoBehaviour
         {
             if (!TryGetTransform(targetDamage.Target, out var targetTransform)) continue;
 
+            // かばっている間の当たりでは、被弾ではなく受けて押される動きをとる(倒れたら戦闘不能)
+            if (targetDamage.Target == _activeCoverer && targetDamage.Target.IsAlive)
+            {
+                var coverMotion = targetTransform.GetComponentInChildren<CoverMotion_ChildView>();
+                if (coverMotion != null)
+                {
+                    coverMotion.PlayHit();
+                    continue;
+                }
+            }
+
             var hitReaction = targetTransform.GetComponentInChildren<HitReaction_ChildView>();
             if (hitReaction == null) continue;
 
@@ -301,13 +330,13 @@ public class FieldCharacter_ParentView : MonoBehaviour
         }
     }
 
-    // 行為者のルートTransformを狙う相手の方へ水平に向き直らせる。
+    // 行為者のルートTransformを狙う相手(の位置)の方へ水平に向き直らせる。
     // 相手が無い、または真上・真下など水平方向が決まらないときは向き直らない(LookRotationにゼロベクトルを渡せないため)
-    void FaceTowards(Transform actorTransform, Transform focusTransform)
+    void FaceTowards(Transform actorTransform, Vector3? focusPosition)
     {
-        if (focusTransform == null) return;
+        if (focusPosition == null) return;
 
-        var direction = focusTransform.position - actorTransform.position;
+        var direction = focusPosition.Value - actorTransform.position;
         direction.y = 0f;
         if (direction.sqrMagnitude < 0.0001f) return;
 
@@ -320,17 +349,17 @@ public class FieldCharacter_ParentView : MonoBehaviour
         actorTransform.DORotateQuaternion(lookRotation, _faceTurnSeconds);
     }
 
-    // 移動のAnimationEvent(OnApproachTarget)から呼ばれる。狙う相手の_approachStopDistanceだけ手前へ、seconds秒かけて移動する。
+    // 移動のAnimationEvent(OnApproachTarget)から呼ばれる。狙う相手(の位置)の_approachStopDistanceだけ手前へ、seconds秒かけて移動する。
     // 高さは行為者の今の高さのまま(ジャンプなどの上下はクリップ側の動きに任せる)
-    void ApproachTarget(Transform actorTransform, Transform focusTransform, float seconds)
+    void ApproachTarget(Transform actorTransform, Vector3? focusPosition, float seconds)
     {
-        if (focusTransform == null) return;
+        if (focusPosition == null) return;
 
-        var direction = focusTransform.position - actorTransform.position;
+        var direction = focusPosition.Value - actorTransform.position;
         direction.y = 0f;
         if (direction.sqrMagnitude < 0.0001f) return;
 
-        var destination = focusTransform.position - direction.normalized * _approachStopDistance;
+        var destination = focusPosition.Value - direction.normalized * _approachStopDistance;
         destination.y = actorTransform.position.y;
         actorTransform.DOMove(destination, seconds);
     }
@@ -341,6 +370,71 @@ public class FieldCharacter_ParentView : MonoBehaviour
         actorTransform.DOKill();
         actorTransform.position = homePosition;
         actorTransform.rotation = homeRotation;
+    }
+
+    // かばうキャラを、かばわれた味方から行為者の方へ_coverStandDistanceだけ寄った位置へ動かし、行為者の方を向かせて受けの構えに入らせる。
+    // 戻っている途中ならそこから動かす(元の位置は最初にかばったときのものを使い続ける)。立つ位置を返す(解決できなければnull)
+    Vector3? BeginCover(AbilityCover cover, Transform actorTransform)
+    {
+        if (!TryGetTransform(cover.Coverer, out var covererTransform) || !TryGetTransform(cover.Covered, out var coveredTransform)) return null;
+
+        if (!_coverHomes.ContainsKey(covererTransform))
+        {
+            _coverHomes[covererTransform] = (covererTransform.position, covererTransform.rotation);
+        }
+        covererTransform.DOKill();
+
+        var direction = actorTransform.position - coveredTransform.position;
+        direction.y = 0f;
+        var standPosition = coveredTransform.position;
+        if (direction.sqrMagnitude > 0.0001f)
+        {
+            standPosition += direction.normalized * _coverStandDistance;
+            covererTransform.DORotateQuaternion(Quaternion.LookRotation(direction), _coverMoveSeconds);
+        }
+        standPosition.y = _coverHomes[covererTransform].Position.y;
+        covererTransform.DOMove(standPosition, _coverMoveSeconds);
+
+        var coverMotion = covererTransform.GetComponentInChildren<CoverMotion_ChildView>();
+        if (coverMotion != null) coverMotion.PlayIn();
+
+        _activeCoverer = cover.Coverer;
+        return standPosition;
+    }
+
+    // 行為者のOnMotionEndから呼ばれる。かばうキャラに構えを解かせながら元の位置・向きへ動かして戻す。
+    // ターン進行はこの戻りを待たない(D-190)。かばった当たりで倒れたキャラは、倒れたまま瞬間的に元の位置へ戻す
+    void EndCover()
+    {
+        var coverer = _activeCoverer;
+        _activeCoverer = null;
+        if (coverer == null || !TryGetTransform(coverer, out var covererTransform)) return;
+        if (!_coverHomes.TryGetValue(covererTransform, out var home)) return;
+
+        if (!coverer.IsAlive)
+        {
+            SnapCoverHome(covererTransform);
+            return;
+        }
+
+        var coverMotion = covererTransform.GetComponentInChildren<CoverMotion_ChildView>();
+        if (coverMotion != null) coverMotion.PlayOut();
+
+        covererTransform.DOKill();
+        covererTransform.DORotateQuaternion(home.Rotation, _coverReturnSeconds);
+        covererTransform.DOMove(home.Position, _coverReturnSeconds)
+            .OnComplete(() => _coverHomes.Remove(covererTransform));
+    }
+
+    // かばった後に戻っている途中なら、戻りを打ち切って元の位置・向きへ瞬間的に置く。戻っていなければ何もしない
+    void SnapCoverHome(Transform characterTransform)
+    {
+        if (!_coverHomes.TryGetValue(characterTransform, out var home)) return;
+
+        characterTransform.DOKill();
+        characterTransform.position = home.Position;
+        characterTransform.rotation = home.Rotation;
+        _coverHomes.Remove(characterTransform);
     }
 
     // CharacterStatusのTeam/PartyIndexから、対応する配置済みTransformを解決する

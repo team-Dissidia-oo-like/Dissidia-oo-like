@@ -252,6 +252,30 @@ public class StatusEffectManager
         }
     }
 
+    // characterIdのキャラをかばうキャラ。いなければnull(D-186・D-187)。
+    // かばう(Categoryが CoverのBuff)は守られる側に付き、付けたキャラ(Source)がかばう。
+    // 付与順が一番新しいかばうだけを見て、その付けたキャラが生きていて・本人でなく・同じチームのときだけ返す
+    // (一番新しいものがかばえないとき、古いかばうには戻らない)
+    public CharacterStatus FindCoverer(string characterId)
+    {
+        var character = ResolveCharacter(characterId);
+        if (character == null || !_activeEffectsByCharacterId.TryGetValue(characterId, out var list))
+        {
+            return null;
+        }
+
+        var cover = list
+            .Where(e => e.Asset is BuffDataAsset buff && buff.Category == BuffCategory.Cover)
+            .OrderByDescending(e => e.AppliedOrder)
+            .FirstOrDefault();
+        var source = cover?.Source;
+        if (source == null || source == character || !source.IsAlive || source.Team != character.Team)
+        {
+            return null;
+        }
+        return source;
+    }
+
     public IReadOnlyList<ActiveStatusEffect> GetActiveEffects(string characterId) => GetOrCreateList(characterId);
 
     public ICharacterBuffState GetBuffState(string characterId) => new CharacterBuffState(GetOrCreateList(characterId));

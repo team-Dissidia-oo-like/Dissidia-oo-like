@@ -120,10 +120,13 @@ public readonly struct AbilityMotionRequest
     public readonly GameObject EffectPrefab;
     // まだ発動していないアビリティの追加効果(D-168)。AbilityMotionStateがNotifyAdditionalEffect、無ければ再生終了時に1回だけ呼ぶ。無ければnull
     public readonly Action AdditionalEffect;
+    // かばう組(D-189)。かばったときだけ入り、Viewがかばうキャラの移動と受けの構えに使う。かばっていなければnull
+    public readonly AbilityCover Cover;
 
-    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType, CharacterStatus focusTarget = null, GameObject effectPrefab = null, Action additionalEffect = null)
+    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType, CharacterStatus focusTarget = null, GameObject effectPrefab = null, Action additionalEffect = null, AbilityCover cover = null)
     {
         AdditionalEffect = additionalEffect;
+        Cover = cover;
         ActorId = actorId;
         AbilityName = abilityName;
         MotionStateName = motionStateName;
@@ -132,6 +135,20 @@ public readonly struct AbilityMotionRequest
         AttackType = attackType;
         FocusTarget = focusTarget;
         EffectPrefab = effectPrefab;
+    }
+}
+
+// かばう組(D-189)。ヒット内訳の対象はすでにCovererへすり替わっていて(D-188)、
+// Coveredは、かばうキャラを立たせる位置(かばわれた味方の前)を決めるためだけに使う
+public class AbilityCover
+{
+    public CharacterStatus Coverer { get; }  // かばうキャラ(騎士)
+    public CharacterStatus Covered { get; }  // かばわれた味方(敵が最初に狙った相手)
+
+    public AbilityCover(CharacterStatus coverer, CharacterStatus covered)
+    {
+        Coverer = coverer;
+        Covered = covered;
     }
 }
 
