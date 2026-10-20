@@ -17,6 +17,8 @@ public class BuffConditionalAbilityDataAsset : AbilityDataAsset
         public int AttackCount;
         // このバフ中に再生するstate名。AttackCountと同じ数のOnHitを置いたstateを指定する
         public string MotionStateName;
+        // このバフ中のアビリティ選択での表示名(例: 疾風斬り+)。空ならパネルを裏返さない
+        public string EnhancedName;
     }
 
     // 先頭から調べ、最初に当てはまった組を使う。どれも当てはまらなければ土台のAttackCount/MotionStateName
@@ -38,6 +40,13 @@ public class BuffConditionalAbilityDataAsset : AbilityDataAsset
             return MotionStateName;
         }
         return condition.MotionStateName;
+    }
+
+    // 当てはまった組のEnhancedName。組が無い、または組のEnhancedNameが空なら変化なし(null)
+    public override string ResolveEnhancedName(IAbilityContext context)
+    {
+        if (!TryFindCondition(context, out var condition)) return null;
+        return string.IsNullOrEmpty(condition.EnhancedName) ? null : condition.EnhancedName;
     }
 
     // 使用者がまとっているバフに当てはまる最初の組を探す。設定の入れ忘れ(Conditions・RequiredBuffがnull)は警告して無視する

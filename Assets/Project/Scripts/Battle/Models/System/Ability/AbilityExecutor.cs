@@ -23,13 +23,18 @@ public static class AbilityExecutor
         CharacterStatus selectedTarget = null)
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager);
+        // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
+        ability = ability.ResolveVariant(context);
         var targets = ResolveTargets(ability.Target, user, characters, selectedTarget);
-        // 攻撃回数と再生するstate名は、下のTriggeredBuffs付与より前に続けて決める。
+        // 攻撃回数・再生するstate名・表示名は、下のTriggeredBuffs付与より前に続けて決める。
         // contextは状態のコピーではなくStatusEffectManagerの中身をそのまま見ているため、付与の後に決めると
         // 「攻撃回数は付与前、stateは付与後」と食い違い、クリップのOnHitの数とヒット数が合わなくなる
         var attackCount = ability.CalculateAttackCount(context);
         var motionStateName = ability.ResolveMotionStateName(context);
         var powerPerHit = ability.CalculatePower(context);
+        // 発動時の名前ポップアップに出す名前。内容が変化していれば変化後の表示名(例: 疾風斬り+)
+        var enhancedName = ability.ResolveEnhancedName(context);
+        var abilityName = string.IsNullOrEmpty(enhancedName) ? ability.Name : enhancedName;
 
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
         // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
@@ -71,7 +76,7 @@ public static class AbilityExecutor
 
         // 狙う相手は、全体攻撃でもプレイヤーがカーソルで選んでいた相手を優先する(D-148)。選択の無い手番(敵)は対象の先頭
         var focusTarget = selectedTarget ?? targets.FirstOrDefault();
-        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, ability.Name, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, abilityName, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
             additionalEffect: additionalEffect));
     }
 

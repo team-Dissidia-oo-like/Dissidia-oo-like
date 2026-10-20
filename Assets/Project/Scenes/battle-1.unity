@@ -1594,6 +1594,9 @@ MonoBehaviour:
   _showDuration: 1
   _hideDuration: 1
   _selectedAbilityHideDelay: 1.5
+  _enhancedAbilityElementPrefab: {fileID: 8636731453519835534, guid: 2db8fc789db447e497fab7f4a8f9aacd, type: 3}
+  _flipDelay: 0.2
+  _flipDuration: 0.4
   _enemyTargetCursor: {fileID: 1896697603}
   _canvasRectTransform: {fileID: 1747758031}
   _worldCamera: {fileID: 1923788071}

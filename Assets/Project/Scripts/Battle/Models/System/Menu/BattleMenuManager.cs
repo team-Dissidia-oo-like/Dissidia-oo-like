@@ -49,8 +49,8 @@ public class BattleMenuManager
     public AbilityDataAsset LastConfirmedAbility { get; private set; }
 
     // 手番キャラのアビリティ選択を開始する(プレイヤー手番開始時に呼ばれる想定)。
-    // 各アビリティの使用可否はこの時点のcontextで1回だけ判定する(選択中にバフ状態が変わる経路は無い)。
-    // contextを渡さない場合はすべて使える扱い(使用条件を必要としない呼び出し元・テスト向け。本番のBattleLoopは必ず渡す)
+    // 各アビリティの使用可否・変化後の表示名・すり替わり先はこの時点のcontextで1回だけ判定する(選択中にバフ状態が変わる経路は無い)。
+    // contextを渡さない場合はすべて使える・変化なし・すり替わりなし扱い(使用条件を必要としない呼び出し元・テスト向け。本番のBattleLoopは必ず渡す)
     public void StartSelection(CharacterStatus actor, IReadOnlyList<CharacterStatus> characters, IAbilityContext context = null)
     {
         _actor = actor;
@@ -58,7 +58,12 @@ public class BattleMenuManager
         _isSelectingAlly.Value = false;
 
         _abilitySelectElements.Value = actor.Abilities
-            .Select((ability, index) => new AbilitySelectElement(ability, index, context == null || ability.IsUsable(context)))
+            .Select((ability, index) => new AbilitySelectElement(
+                ability,
+                index,
+                context == null || ability.IsUsable(context),
+                context == null ? null : ability.ResolveEnhancedName(context),
+                context == null ? ability : ability.ResolveVariant(context)))
             .ToList();
 
         _enemyTargetSelectElements.Value = _characters
