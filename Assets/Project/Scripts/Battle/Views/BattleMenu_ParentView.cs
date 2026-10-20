@@ -19,6 +19,9 @@ using VContainer;
 // 味方ターゲット選択(SingleAlly)に対応する表示は今回未実装。
 // 詳細説明の吹き出し(_abilityDetailWindow)もターゲットカーソルと同様にシーンへ1つだけ配置し、
 // IsShowingAbilityDetailとスライドイン完了の両方を満たす間だけ、選択中のアビリティパネルの横に表示する。
+// 内容が変化しているアビリティ(AbilitySelectElement.IsEnhanced)のパネルは、スライドイン完了後にY軸回転で裏返し、
+// 90°の時点で変化用プレハブ(_enhancedAbilityElementPrefab)のパネルに差し替えて変化後の表示名で出す。
+// 裏返しの途中で非表示演出が始まったら、裏返しを終わりまで飛ばしてから退場させる。
 public class BattleMenu_ParentView : MonoBehaviour
 {
     [SerializeField] Transform _abilityListRoot;
@@ -28,6 +31,10 @@ public class BattleMenu_ParentView : MonoBehaviour
     [SerializeField] float _showDuration;
     [SerializeField] float _hideDuration;
     [SerializeField] float _selectedAbilityHideDelay; // 選択されたアビリティが、残り続けてからスライドアウトを始めるまでの待機時間(秒)
+
+    [SerializeField] GameObject _enhancedAbilityElementPrefab; // 内容が変化しているアビリティを裏返した後に出す変化用パネルのプレハブ(AbilitySelectEnhancedObject)
+    [SerializeField] float _flipDelay = 0.2f; // スライドイン完了から裏返し始めるまでの待機時間(秒)
+    [SerializeField] float _flipDuration = 0.4f; // 裏返しにかける秒数。前半で元のパネルを90°まで閉じ、後半で変化用パネルを開く
 
     [SerializeField] Target_ChildView _enemyTargetCursor; // シーンにあらかじめ1つだけ配置しておいたターゲットカーソル(Instantiate/Destroyはしない)
     [SerializeField] RectTransform _canvasRectTransform; // ターゲットカーソルの位置計算に使うCanvasのRectTransform
@@ -41,6 +48,9 @@ public class BattleMenu_ParentView : MonoBehaviour
     FieldCharacter_ParentView _fieldCharacterParentView;
 
     readonly List<AbilitySelect_ChildView> _abilityInstances = new();
+
+    // 進行中の裏返し演出。非表示演出の開始時に終わりまで飛ばすために持つ
+    readonly List<Sequence> _flipSequences = new();
 
     // trueになるのはスライドインアニメーション完了時のみ。スライドアウト開始時に即falseへ戻す
     bool _isAbilityMenuAnimationFinished;
@@ -91,7 +101,7 @@ public class BattleMenu_ParentView : MonoBehaviour
         // 表示中に要素の中身だけが変わるケース(0件を経由しない更新)は現状発生しない想定のため、演出無しで塗り直すだけに留める
         for (int i = 0; i < elements.Count && i < _abilityInstances.Count; i++)
         {
-            _abilityInstances[i].Setup(elements[i]);
+            _abilityInstances[i].Setup(elements[i], _abilityInstances[i].IsShowingEnhancedName);
         }
         UpdateSelection();
     }
@@ -119,13 +129,65 @@ public class BattleMenu_ParentView : MonoBehaviour
             _isAbilityMenuAnimationFinished = true;
             UpdateEnemyTargetCursor();
             UpdateAbilityDetail();
+            FlipEnhancedElements(elements);
         });
 
         UpdateSelection();
     }
 
+    // 内容が変化しているアビリティのパネルを、_flipDelay秒待ってから裏返す。全パネル同時に回す
+    void FlipEnhancedElements(List<AbilitySelectElement> elements)
+    {
+        for (int i = 0; i < elements.Count && i < _abilityInstances.Count; i++)
+        {
+            if (!elements[i].IsEnhanced) continue;
+            _flipSequences.Add(FlipInstance(i, elements[i]));
+        }
+    }
+
+    // index番目のパネルをY軸で90°まで閉じ、変化用パネルに差し替えてから-90°→0°で開く
+    Sequence FlipInstance(int index, AbilitySelectElement element)
+    {
+        var front = _abilityInstances[index];
+        // 差し替え先は先に作って隠しておく(後半のTweenの対象をSequence組み立て時に決めるため)
+        var back = CreateAbilityChildView(_enhancedAbilityElementPrefab);
+        back.Setup(element, true);
+        back.RectTransform.localEulerAngles = new Vector3(0f, -90f, 0f);
+        back.gameObject.SetActive(false);
+
+        float halfDuration = _flipDuration / 2f;
+        var sequence = DOTween.Sequence()
+            .AppendInterval(_flipDelay)
+            .Append(front.RectTransform.DOLocalRotate(new Vector3(0f, 90f, 0f), halfDuration).SetEase(Ease.InQuad))
+            .AppendCallback(() =>
+            {
+                back.RectTransform.anchoredPosition = front.RectTransform.anchoredPosition;
+                back.gameObject.SetActive(true);
+                _abilityInstances[index] = back;
+                Destroy(front.gameObject);
+                UpdateSelection();
+                UpdateAbilityDetail();
+            })
+            .Append(back.RectTransform.DOLocalRotate(Vector3.zero, halfDuration).SetEase(Ease.OutQuad))
+            .SetLink(gameObject);
+        return sequence;
+    }
+
+    // 進行中の裏返しを終わりまで飛ばす(差し替えのコールバックも呼ばれる)
+    void CompleteFlips()
+    {
+        foreach (var sequence in _flipSequences)
+        {
+            if (sequence.IsActive()) sequence.Complete(true);
+        }
+        _flipSequences.Clear();
+    }
+
     void HideAbilityElements()
     {
+        // 裏返しの途中なら、差し替えを済ませてから退場させる(元のパネルが破棄済み・変化用パネルが未登録のまま残らないように)
+        CompleteFlips();
+
         var instances = new List<AbilitySelect_ChildView>(_abilityInstances);
         _abilityInstances.Clear();
 
@@ -230,12 +292,14 @@ public class BattleMenu_ParentView : MonoBehaviour
         _enemyTargetCursor.MoveTo(transform.position + _enemyTargetHeadOffset, _worldCamera, _canvasRectTransform);
     }
 
-    AbilitySelect_ChildView CreateAbilityChildView()
+    AbilitySelect_ChildView CreateAbilityChildView() => CreateAbilityChildView(_abilityElementPrefab);
+
+    AbilitySelect_ChildView CreateAbilityChildView(GameObject prefab)
     {
-        var instance = Instantiate(_abilityElementPrefab, _abilityListRoot);
+        var instance = Instantiate(prefab, _abilityListRoot);
 
         var childView = instance.GetComponent<AbilitySelect_ChildView>();
-        if (childView == null) Debug.LogError($"{_abilityElementPrefab.name} にAbilitySelect_ChildViewがアタッチされていません");
+        if (childView == null) Debug.LogError($"{prefab.name} にAbilitySelect_ChildViewがアタッチされていません");
 
         return childView;
     }
