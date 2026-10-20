@@ -17,6 +17,8 @@ public class AbilityDataAsset : ScriptableObject
     public AbilityTarget Target;
 
     public BuffDataAsset[] TriggeredBuffs;
+    // TriggeredBuffsを誰に付けるか(D-191)。既定は使った本人。付けたキャラ(Source)はどの付き先でも使った本人
+    public BuffRecipient TriggeredBuffRecipient;
     public DebuffDataAsset[] TriggeredDebuffs;
 
     // 発動時に再生するAnimatorのstate名(Animator.Playで直接指定する)。キャラクターごとに同名のstateを用意する運用とする

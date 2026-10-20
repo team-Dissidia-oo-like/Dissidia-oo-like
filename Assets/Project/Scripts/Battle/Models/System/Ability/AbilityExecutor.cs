@@ -39,9 +39,14 @@ public static class AbilityExecutor
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
         // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
         // 空配列として扱う
+        // 付き先はアビリティのデータで決める(D-191)。付けたキャラ(Source)はどの付き先でも使った本人
+        var buffRecipients = ResolveBuffRecipients(ability.TriggeredBuffRecipient, user, characters);
         foreach (var buff in ability.TriggeredBuffs ?? Array.Empty<BuffDataAsset>())
         {
-            statusEffectManager.TryApply(user.Id, buff, user);
+            foreach (var recipient in buffRecipients)
+            {
+                statusEffectManager.TryApply(recipient.Id, buff, user);
+            }
         }
 
         // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
@@ -134,6 +139,14 @@ public static class AbilityExecutor
                 return ToSingleList(selectedTarget ?? characters.FirstOrDefault(c => c.Team != user.Team && c.IsAlive));
         }
     }
+
+    // TriggeredBuffsの付き先(D-191)
+    static IReadOnlyList<CharacterStatus> ResolveBuffRecipients(BuffRecipient recipient, CharacterStatus user, IReadOnlyList<CharacterStatus> characters) =>
+        recipient switch
+        {
+            BuffRecipient.AlliesExceptSelf => characters.Where(c => c.Team == user.Team && c != user && c.IsAlive).ToList(),
+            _ => new List<CharacterStatus> { user },
+        };
 
     static List<CharacterStatus> ToSingleList(CharacterStatus character) =>
         character == null ? new List<CharacterStatus>() : new List<CharacterStatus> { character };
