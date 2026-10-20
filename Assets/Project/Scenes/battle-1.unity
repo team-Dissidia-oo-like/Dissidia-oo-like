@@ -4051,8 +4051,8 @@ MonoBehaviour:
   _slideDuration: 0.15
   _viewport: {fileID: 911983430}
   _content: {fileID: 774518447}
-  _characterRowPrefab: {fileID: 0}
-  _effectRowPrefab: {fileID: 0}
+  _characterRowPrefab: {fileID: 193794923211469161, guid: 6aeeddcbc0fa8b244acdee464f63979b, type: 3}
+  _effectRowPrefab: {fileID: 2613171856957786284, guid: ed50ef161bba86b4882f4ca176212883, type: 3}
 --- !u!1 &1747758030
 GameObject:
   m_ObjectHideFlags: 0
