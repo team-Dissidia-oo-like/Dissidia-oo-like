@@ -23,6 +23,8 @@ public static class AbilityExecutor
         CharacterStatus selectedTarget = null)
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager);
+        // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
+        ability = ability.ResolveVariant(context);
         var targets = ResolveTargets(ability.Target, user, characters, selectedTarget);
         // 攻撃回数・再生するstate名・表示名は、下のTriggeredBuffs付与より前に続けて決める。
         // contextは状態のコピーではなくStatusEffectManagerの中身をそのまま見ているため、付与の後に決めると
