@@ -5,9 +5,9 @@ using UnityEngine.UI;
 // バフ・デバフ確認画面のキャラの行。キャラのアイコン・名前・開閉の印と、開いていて効果が1つも無いときの「付与なし」を出す。
 public class StatusInspectCharacter_ChildView : MonoBehaviour
 {
-    [SerializeField] Image _frameImage; // 行の背景。選択中/非選択でスプライトを切り替える
-    [SerializeField] Sprite _onImage; // 選択中の背景
-    [SerializeField] Sprite _offImage; // 非選択の背景
+    [SerializeField] Image _frameImage; // 行の背景。選択中/非選択で色を切り替える
+    [SerializeField] Color _selectedColor = new(0.95f, 0.75f, 0.25f, 0.9f); // 選択中の背景色
+    [SerializeField] Color _normalColor = new(0.1f, 0.12f, 0.2f, 0.85f); // 非選択の背景色
     [SerializeField] Image _iconImage; // キャラのアイコン(キャラアセットのIcon)
     [SerializeField] TMP_Text _nameText; // キャラ名(敵はA/B/C付き)
     [SerializeField] TMP_Text _markText; // 開閉の印(閉じている: ▶ / 開いている: ▼)
@@ -27,6 +27,6 @@ public class StatusInspectCharacter_ChildView : MonoBehaviour
 
     public void SetSelected(bool isSelected)
     {
-        _frameImage.sprite = isSelected ? _onImage : _offImage;
+        _frameImage.color = isSelected ? _selectedColor : _normalColor;
     }
 }
