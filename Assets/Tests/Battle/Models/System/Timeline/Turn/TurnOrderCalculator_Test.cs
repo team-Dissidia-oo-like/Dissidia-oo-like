@@ -286,4 +286,50 @@ public class TurnOrderCalculator_Test
 
         Assert.AreEqual(alive, node.Actor);
     }
+
+    // 先頭の生存キャラ(B)のゲージがしきい値に達した状態でDelayを呼んでも例外を出さず、
+    // 遅延後の予測ではゲージが届いているAが先に行動し、Bがその後になることを検証(ticket-300)
+    [Test]
+    public void Delay_FirstCharacterAtThreshold_DoesNotThrowAndDelaysTarget()
+    {
+        var a = new CharacterStatus("a", "A", null, CharacterTeam.Player, 80f, 0f, 0f, 1) { NextTurnCount = 100f };
+        var b = new CharacterStatus("b", "B", null, CharacterTeam.Enemy, 120f, 0f, 0f, 1) { NextTurnCount = 100f };
+        var characters = new List<CharacterStatus> { a, b };
+        var calculator = new TurnOrderCalculator();
+
+        Assert.DoesNotThrow(() => calculator.Delay(b, characters));
+
+        var after = calculator.Simulate(characters, 2);
+        Assert.AreEqual(a, after[0].Actor);
+        Assert.AreEqual(b, after[1].Actor);
+    }
+
+    // 素早さ90の白魔導士が行動した直後に、素早さ96.1の敵を遅延しても例外が出ないことを検証(ticket-300)。
+    // 初期ゲージは全員0と仮定している
+    [Test]
+    public void Delay_AfterWhiteMageActs_DelayingEnemy96_DoesNotThrow()
+    {
+        var whiteMage = new CharacterStatus("wm", "WhiteMage", null, CharacterTeam.Player, 90f, 0f, 0f, 1);
+        var enemy1 = new CharacterStatus("e1", "Enemy1", null, CharacterTeam.Enemy, 96.1f, 0f, 0f, 1);
+        var enemy2 = new CharacterStatus("e2", "Enemy2", null, CharacterTeam.Enemy, 150f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { whiteMage, enemy1, enemy2 };
+        var calculator = new TurnOrderCalculator();
+        for (int i = 0; i < 10 && calculator.Advance(characters).Actor != whiteMage; i++) { }
+
+        Assert.DoesNotThrow(() => calculator.Delay(enemy1, characters));
+    }
+
+    // 上と同じ状況で、素早さ150の敵を遅延しても例外が出ないことを検証(ticket-300)
+    [Test]
+    public void Delay_AfterWhiteMageActs_DelayingEnemy150_DoesNotThrow()
+    {
+        var whiteMage = new CharacterStatus("wm", "WhiteMage", null, CharacterTeam.Player, 90f, 0f, 0f, 1);
+        var enemy1 = new CharacterStatus("e1", "Enemy1", null, CharacterTeam.Enemy, 96.1f, 0f, 0f, 1);
+        var enemy2 = new CharacterStatus("e2", "Enemy2", null, CharacterTeam.Enemy, 150f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { whiteMage, enemy1, enemy2 };
+        var calculator = new TurnOrderCalculator();
+        for (int i = 0; i < 10 && calculator.Advance(characters).Actor != whiteMage; i++) { }
+
+        Assert.DoesNotThrow(() => calculator.Delay(enemy2, characters));
+    }
 }
