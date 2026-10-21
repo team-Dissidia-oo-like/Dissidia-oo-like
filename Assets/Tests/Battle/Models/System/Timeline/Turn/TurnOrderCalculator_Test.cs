@@ -235,4 +235,55 @@ public class TurnOrderCalculator_Test
         Assert.AreEqual(100f, a.NextTurnCount, 0.001f);
         Assert.AreEqual(100f, b.NextTurnCount, 0.001f);
     }
+
+    // 先頭の生存キャラ(A)のゲージがちょうどしきい値でも例外を出さず、素早さの高いBが行動者になり、
+    // Bだけがしきい値分ゲージを消費してAのゲージは100のまま残ることを検証(ticket-300)
+    [Test]
+    public void Advance_FirstCharacterAtThreshold_PicksFasterCharacterWithoutException()
+    {
+        var a = new CharacterStatus("a", "A", null, CharacterTeam.Player, 80f, 0f, 0f, 1) { NextTurnCount = 100f };
+        var b = new CharacterStatus("b", "B", null, CharacterTeam.Enemy, 120f, 0f, 0f, 1) { NextTurnCount = 100f };
+        var characters = new List<CharacterStatus> { a, b };
+        var calculator = new TurnOrderCalculator();
+
+        TurnNode node = null;
+        Assert.DoesNotThrow(() => node = calculator.Advance(characters));
+
+        Assert.AreEqual(b, node.Actor);
+        Assert.AreEqual(100f, a.NextTurnCount, 0.001f);
+        Assert.AreEqual(0f, b.NextTurnCount, 0.001f);
+    }
+
+    // ゲージがしきい値を超えている(120)先頭のAが、待ち時間0で行動し、超過分(20)を残してゲージが減ることを検証(ticket-300)
+    [Test]
+    public void Advance_FirstCharacterOverThreshold_ActsAndKeepsExcessGauge()
+    {
+        var a = new CharacterStatus("a", "A", null, CharacterTeam.Player, 100f, 0f, 0f, 1) { NextTurnCount = 120f };
+        var b = new CharacterStatus("b", "B", null, CharacterTeam.Enemy, 100f, 0f, 0f, 1) { NextTurnCount = 50f };
+        var characters = new List<CharacterStatus> { a, b };
+        var calculator = new TurnOrderCalculator();
+
+        TurnNode node = null;
+        Assert.DoesNotThrow(() => node = calculator.Advance(characters));
+
+        Assert.AreEqual(a, node.Actor);
+        Assert.AreEqual(20f, a.NextTurnCount, 0.001f);
+        Assert.AreEqual(50f, b.NextTurnCount, 0.001f);
+    }
+
+    // 先頭が戦闘不能でゲージ100に達していても、Advanceの行動者には選ばれず生存キャラが選ばれることを検証(ticket-300)
+    [Test]
+    public void Advance_DeadFirstCharacterAtThreshold_IsNotChosen()
+    {
+        var dead = new CharacterStatus("dead", "Dead", null, CharacterTeam.Enemy, 200f, 0f, 0f, 1) { NextTurnCount = 100f };
+        dead.SetCurrentHp(0);
+        var alive = new CharacterStatus("alive", "Alive", null, CharacterTeam.Player, 10f, 0f, 0f, 1) { NextTurnCount = 100f };
+        var characters = new List<CharacterStatus> { dead, alive };
+        var calculator = new TurnOrderCalculator();
+
+        TurnNode node = null;
+        Assert.DoesNotThrow(() => node = calculator.Advance(characters));
+
+        Assert.AreEqual(alive, node.Actor);
+    }
 }
