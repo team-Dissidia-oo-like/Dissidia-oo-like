@@ -120,14 +120,35 @@ ModelImporter:
         floatParameter: 0.3
         intParameter: 0
         messageOptions: 0
-      - time: 0.33333333
+      - time: 0.24444444
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Sword
+        objectReferenceParameter: {fileID: 3092523689184165225, guid: 35eaf6fdc414d974a8eacdb1161505e9, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.24444444
+        functionName: OnPlayEffect
+        data: 
+        objectReferenceParameter: {fileID: 4593106886238548617, guid: 66d85e131ef07f5429c01cc6d32559b2, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.33333334
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.99444444
+      - time: 0.33333334
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 7308071544792322784, guid: f65fb0dffd5ae7a4e8230a9022dfedd3, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.99444443
         functionName: OnMotionEnd
         data: 
         objectReferenceParameter: {instanceID: 0}
@@ -163,17 +184,38 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
-      - time: 0.20408163
+      - time: 0.20408162
         functionName: OnApproachTarget
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0.45
         intParameter: 0
         messageOptions: 0
-      - time: 0.35204082
+      - time: 0.30612245
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Sword
+        objectReferenceParameter: {fileID: 195442435134893373, guid: 7ddce7f8593657e4aa295f3412618e84, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.35204083
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.35204083
+        functionName: OnPlayEffect
+        data: 
+        objectReferenceParameter: {fileID: 1414273009696123194, guid: ea8364e2e679bca4ea2e33b9f0192462, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.35714287
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 6422539373743197745, guid: 291aad935044af444876bd4ab9a16ab9, type: 3}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
@@ -227,17 +269,38 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
-      - time: 0.17241379
+      - time: 0.1724138
         functionName: OnApproachTarget
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0.4
         intParameter: 0
         messageOptions: 0
-      - time: 0.29741379
+      - time: 0.2413793
+        functionName: OnPlayEffect
+        data: 
+        objectReferenceParameter: {fileID: 8222171986958884507, guid: 87a84646e83b0e64b930d5cba73b21f8, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.25
+        functionName: OnPlayEffect
+        data: Rig/Bone.001/Bone.005.R/Bone.006.R/Bone.008.R/Sword
+        objectReferenceParameter: {fileID: 5158836928189217710, guid: 197063b45770cba4389cc59ca02d1272, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.2974138
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.2974138
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 4988018810023329374, guid: 03adea34a7c00004a9e3838f82206cfe, type: 3}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
@@ -248,14 +311,28 @@ ModelImporter:
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.45258621
+      - time: 0.375
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 4988018810023329374, guid: 03adea34a7c00004a9e3838f82206cfe, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.4525862
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
-      - time: 0.99568966
+      - time: 0.4525862
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 4988018810023329374, guid: 03adea34a7c00004a9e3838f82206cfe, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.99568963
         functionName: OnMotionEnd
         data: 
         objectReferenceParameter: {instanceID: 0}
