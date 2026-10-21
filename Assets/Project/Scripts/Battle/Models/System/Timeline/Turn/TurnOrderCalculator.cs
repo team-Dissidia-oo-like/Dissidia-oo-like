@@ -97,7 +97,9 @@ public class TurnOrderCalculator
             float ticks = TicksToThreshold(characters[i].Speed, gauges[i]);
             bool isFirstCandidate = actorIndex < 0;
             bool isFaster = ticks < minTicks;
-            bool isTieButHigherSpeed = ticks == minTicks && characters[i].Speed > characters[actorIndex].Speed;
+            // 最初の候補のときは比べる相手がいない(actorIndexが-1のまま)ので、同時到達の判定をしない。
+            // 先頭の生存キャラがすでにしきい値に達していて待ち時間が0になるときに、characters[-1]を読んで例外になっていた
+            bool isTieButHigherSpeed = !isFirstCandidate && ticks == minTicks && characters[i].Speed > characters[actorIndex].Speed;
             if (isFirstCandidate || isFaster || isTieButHigherSpeed)
             {
                 minTicks = ticks;
