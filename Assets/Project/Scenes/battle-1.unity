@@ -614,6 +614,8 @@ MonoBehaviour:
   _hitDamagePopupPrefab: {fileID: 8103348432186095, guid: bc62e14171dfc7a114db51771eb8457b, type: 3}
   _hitHeadOffset: {x: 0, y: 0, z: 0}
   _hitPositionJitterRange: 0.3
+  _healPopupPrefab: {fileID: 8103348432186196, guid: 344b790d106b4ec0823e0d53d7f54ae7, type: 3}
+  _healHeadOffset: {x: 0, y: 0, z: 0}
   _totalDamagePopupPrefab: {fileID: 3635673557118807, guid: 96410a7f3d75fa3a70c384673e6b400c, type: 3}
   _totalHeadOffset: {x: 0, y: 0, z: 0}
 --- !u!1001 &288774813
