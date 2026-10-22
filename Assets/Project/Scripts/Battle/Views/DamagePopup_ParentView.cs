@@ -18,6 +18,9 @@ public class DamagePopup_ParentView : MonoBehaviour
     [SerializeField] Vector3 _hitHeadOffset; // 単発ダメージの頭上オフセット
     [SerializeField] float _hitPositionJitterRange = 0.3f; // 単発ダメージの生成位置のX/Yに加えるランダムなブレの範囲(連続ヒットで重ならないように)
 
+    [SerializeField] GameObject _healPopupPrefab; // 回復ヒットごとの回復量ポップアップ(緑の数字。跳ねる演出あり)
+    [SerializeField] Vector3 _healHeadOffset; // 回復量の頭上オフセット
+
     [SerializeField] GameObject _totalDamagePopupPrefab; // 終了時の合計ダメージポップアップ(跳ねる演出なし)
     [SerializeField] Vector3 _totalHeadOffset; // 合計ダメージの頭上オフセット
 
@@ -41,7 +44,10 @@ public class DamagePopup_ParentView : MonoBehaviour
         foreach (var targetDamage in targetDamages)
         {
             var jitter = new Vector3(UnityEngine.Random.Range(-_hitPositionJitterRange, _hitPositionJitterRange), UnityEngine.Random.Range(-_hitPositionJitterRange, _hitPositionJitterRange));
-            SpawnPopup(targetDamage.Target, targetDamage.Damage, _hitDamagePopupPrefab, _hitHeadOffset + jitter, null);
+            // 回復は計算した回復量をそのまま出す(満タンの対象や最大HPで頭打ちになる場合も同じ)
+            var prefab = targetDamage.IsHeal ? _healPopupPrefab : _hitDamagePopupPrefab;
+            var headOffset = targetDamage.IsHeal ? _healHeadOffset : _hitHeadOffset;
+            SpawnPopup(targetDamage.Target, targetDamage.Damage, prefab, headOffset + jitter, null);
         }
     }
 
