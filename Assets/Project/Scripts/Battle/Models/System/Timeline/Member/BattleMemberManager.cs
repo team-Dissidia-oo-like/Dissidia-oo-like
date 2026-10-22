@@ -19,7 +19,7 @@ public class BattleMemberManager
         {
             characters.Add(new CharacterStatus(player._playerData.Id, player._playerData.Name, player._playerData.Icon, CharacterTeam.Player, player._playerData.Speed, player._playerData.Attack, player._playerData.Defense, player._playerData.HP)
             {
-                AttributeResistance = player._playerData.AttributeResistance,
+                AttributeResistance = new List<AttributeTypeResistanceEntry>(player._playerData.AttributeResistance), // デバフでの増減がマスターのアセットに及ばないようコピーする
                 AttackTypeResistance = player._playerData.AttackTypeResistance,
                 Abilities = player._playerData.Abilities,
                 SpecialParameters = player._playerData.SpecialParameters,
@@ -33,7 +33,7 @@ public class BattleMemberManager
             var stopperStages = CreateHpStopperStages(enemy._enemyData.HpStoppers);
             characters.Add(new CharacterStatus(enemy._enemyData.Id, enemy._enemyData.Name, enemy._enemyData.Icon, CharacterTeam.Enemy, enemy._enemyData.Speed, enemy._enemyData.Attack, enemy._enemyData.Defense, enemy._enemyData.HP)
             {
-                AttributeResistance = enemy._enemyData.AttributeResistance,
+                AttributeResistance = new List<AttributeTypeResistanceEntry>(enemy._enemyData.AttributeResistance), // デバフでの増減がマスターのアセットに及ばないようコピーする
                 AttackTypeResistance = enemy._enemyData.AttackTypeResistance,
                 Abilities = enemy._enemyData.Abilities,
                 SpecialParameters = enemy._enemyData.SpecialParameters,
