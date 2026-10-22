@@ -223,7 +223,17 @@ public class FieldCharacter_ParentView : MonoBehaviour
         motionChildView.Play(
             _abilityMotionState,
             request.MotionStateName,
-            seconds => ApproachTarget(actorTransform, FocusPosition(), seconds),
+            seconds =>
+            {
+                var approachFocus = FocusPosition();
+                if (approachFocus == null)
+                {
+                    // 単体の標的が決まらない全体技は、当たる全員の位置の中心を目標にして、向き直ってから近づく
+                    approachFocus = TargetsCenter(request);
+                    FaceTowards(actorTransform, approachFocus);
+                }
+                ApproachTarget(actorTransform, approachFocus, seconds);
+            },
             () =>
             {
                 ReturnHome(actorTransform, homePosition, homeRotation);
@@ -242,6 +252,17 @@ public class FieldCharacter_ParentView : MonoBehaviour
             if (TryGetTransform(target, out var targetTransform)) transforms.Add(targetTransform);
         }
         return transforms;
+    }
+
+    // 要求のヒット内訳に出てくる対象(重複なし)の位置の中心。全体技が移動するときの目標に使う。対象が無ければnull
+    Vector3? TargetsCenter(AbilityMotionRequest request)
+    {
+        var transforms = ResolveTargetTransforms(request);
+        if (transforms.Count == 0) return null;
+
+        var sum = Vector3.zero;
+        foreach (var targetTransform in transforms) sum += targetTransform.position;
+        return sum / transforms.Count;
     }
 
     // 行為者と同じチームで、モーション開始の時点で生きているキャラ(行為者を含む)のTransform。OnPlayEffectAtAlliesで使う
