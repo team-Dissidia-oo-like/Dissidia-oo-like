@@ -166,6 +166,7 @@ public static class AbilityExecutor
         recipient switch
         {
             BuffRecipient.AlliesExceptSelf => characters.Where(c => c.Team == user.Team && c != user && c.IsAlive).ToList(),
+            BuffRecipient.AllAllies => characters.Where(c => c.Team == user.Team && c.IsAlive).ToList(),
             _ => new List<CharacterStatus> { user },
         };
 
