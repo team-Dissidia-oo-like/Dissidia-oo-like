@@ -657,4 +657,169 @@ public class BattleMemberManager_Test
         Object.DestroyImmediate(icon);
         Object.DestroyImmediate(enemyModel);
     }
+
+    // 味方のCharacterStatus.AttributeResistanceはデータアセットのリストと別インスタンス(コピー)で、中身の値は引き継がれる
+    [Test]
+    public void Characters_Player_AttributeResistanceIsCopyNotSameList()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+        player.AttributeResistance = new List<AttributeTypeResistanceEntry> { new() { Type = AttributeType.Fire, Value = 0.3f } };
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var playerStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
+
+        Assert.AreNotSame(player.AttributeResistance, playerStatus.AttributeResistance);
+        Assert.AreEqual(0.3f, playerStatus.GetAttributeResistance(AttributeType.Fire), 0.0001f);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
+
+    // 敵のCharacterStatus.AttributeResistanceもデータアセットのリストと別インスタンス(コピー)で、中身の値は引き継がれる
+    [Test]
+    public void Characters_Enemy_AttributeResistanceIsCopyNotSameList()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        enemy.AttributeResistance = new List<AttributeTypeResistanceEntry> { new() { Type = AttributeType.Fire, Value = 0.3f } };
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        Assert.AreNotSame(enemy.AttributeResistance, enemyStatus.AttributeResistance);
+        Assert.AreEqual(0.3f, enemyStatus.GetAttributeResistance(AttributeType.Fire), 0.0001f);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
+
+    // 敵にエントリ追加・値変更を行っても、マスターのEnemyDataAsset.AttributeResistanceは書き換わらない
+    [Test]
+    public void Characters_Enemy_ModifyingStatusResistanceDoesNotChangeMasterData()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        enemy.AttributeResistance = new List<AttributeTypeResistanceEntry> { new() { Type = AttributeType.Fire, Value = 0.3f } };
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemyStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
+
+        enemyStatus.AttributeResistance[0] = new AttributeTypeResistanceEntry { Type = AttributeType.Fire, Value = 0.1f };
+        enemyStatus.AttributeResistance.Add(new AttributeTypeResistanceEntry { Type = AttributeType.Water, Value = 0.2f });
+
+        Assert.AreEqual(1, enemy.AttributeResistance.Count);
+        Assert.AreEqual(0.3f, enemy.AttributeResistance[0].Value, 0.0001f);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
+
+    // 味方にエントリ追加・値変更を行っても、マスターのPlayerDataAsset.AttributeResistanceは書き換わらない
+    [Test]
+    public void Characters_Player_ModifyingStatusResistanceDoesNotChangeMasterData()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+        player.AttributeResistance = new List<AttributeTypeResistanceEntry> { new() { Type = AttributeType.Fire, Value = 0.3f } };
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var playerStatus = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
+
+        playerStatus.AttributeResistance[0] = new AttributeTypeResistanceEntry { Type = AttributeType.Fire, Value = 0.1f };
+        playerStatus.AttributeResistance.Add(new AttributeTypeResistanceEntry { Type = AttributeType.Water, Value = 0.2f });
+
+        Assert.AreEqual(1, player.AttributeResistance.Count);
+        Assert.AreEqual(0.3f, player.AttributeResistance[0].Value, 0.0001f);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
+
+    // 同じEnemyDataAssetから作られた2体の敵は、AttributeResistanceのリストを共有しない(片方の変更がもう片方に波及しない)
+    [Test]
+    public void Characters_TwoEnemiesFromSameAsset_DoNotShareResistanceList()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+        enemy.AttributeResistance = new List<AttributeTypeResistanceEntry> { new() { Type = AttributeType.Fire, Value = 0.3f } };
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair>
+            {
+                new EnemyDataPositionPair(enemy, 0),
+                new EnemyDataPositionPair(enemy, 1),
+            });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+        var enemies = battleMemberManager.Characters.Where(c => c.Team == CharacterTeam.Enemy).ToList();
+
+        enemies[0].AttributeResistance[0] = new AttributeTypeResistanceEntry { Type = AttributeType.Fire, Value = -0.5f };
+
+        Assert.AreEqual(2, enemies.Count);
+        Assert.AreEqual(0.3f, enemies[1].GetAttributeResistance(AttributeType.Fire), 0.0001f);
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
+
+    // 属性耐性を設定していないデータアセットでも、CharacterStatus.AttributeResistanceはnullにならず空リストになる
+    [Test]
+    public void Characters_WithoutAttributeResistance_HasEmptyNonNullList()
+    {
+        var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
+        player.Name = "Player";
+
+        var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
+        enemy.Name = "Enemy";
+
+        var battleSetupData = new BattleSetupData();
+        battleSetupData.Set(
+            new List<PlayerDataPositionPair> { new PlayerDataPositionPair(player, 0) },
+            new List<EnemyDataPositionPair> { new EnemyDataPositionPair(enemy, 0) });
+
+        var battleMemberManager = new BattleMemberManager(battleSetupData);
+
+        Assert.IsTrue(battleMemberManager.Characters.All(c => c.AttributeResistance != null && c.AttributeResistance.Count == 0));
+
+        Object.DestroyImmediate(player);
+        Object.DestroyImmediate(enemy);
+    }
 }
