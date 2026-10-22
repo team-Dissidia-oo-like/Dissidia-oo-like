@@ -50,7 +50,8 @@ public class AbilityMotionState
         _onMotionRequested.OnNext(request);
     }
 
-    // モーション再生View側が1ヒットのAnimationEventで呼ぶ。このタイミングで初めて対象のHPへダメージを反映する。
+    // モーション再生View側が1ヒットのAnimationEventで呼ぶ。このタイミングで初めて対象のHPへダメージ(回復ヒットなら回復)を反映する。
+    // 回復は終了時の合計ダメージに載せない(OnMotionFinishedの内訳はダメージだけ)。
     // AnimationClip上のOnHitイベント数はAbilityのAttackCountと一致している必要があり、
     // 一致しない(=想定より多く呼ばれた)場合はダメージが反映されないまま無視されるため警告を出す
     public void NotifyHit()
@@ -64,6 +65,12 @@ public class AbilityMotionState
         var hit = _pendingHits.Dequeue();
         foreach (var targetDamage in hit.TargetDamages)
         {
+            if (targetDamage.IsHeal)
+            {
+                targetDamage.Target.ApplyHeal(targetDamage.Damage);
+                continue;
+            }
+
             targetDamage.Target.ApplyDamage(targetDamage.Damage);
             _totalDamageByTarget[targetDamage.Target] = _totalDamageByTarget.GetValueOrDefault(targetDamage.Target) + targetDamage.Damage;
         }
@@ -164,15 +171,17 @@ public readonly struct AbilityHit
     }
 }
 
-// 1ヒットにおける、1対象あたりのダメージ量
+// 1ヒットにおける、1対象あたりのダメージ量。IsHealがtrueのときは回復量(Damageに入れる)
 public readonly struct AbilityHitTargetDamage
 {
     public readonly CharacterStatus Target;
     public readonly int Damage;
+    public readonly bool IsHeal; // trueならDamageは回復量。NotifyHitでダメージではなくHPの回復として反映する
 
-    public AbilityHitTargetDamage(CharacterStatus target, int damage)
+    public AbilityHitTargetDamage(CharacterStatus target, int damage, bool isHeal = false)
     {
         Target = target;
         Damage = damage;
+        IsHeal = isHeal;
     }
 }
