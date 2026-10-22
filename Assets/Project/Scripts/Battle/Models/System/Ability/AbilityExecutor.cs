@@ -65,8 +65,11 @@ public static class AbilityExecutor
             var targetDamages = new List<AbilityHitTargetDamage>();
             foreach (var target in targets)
             {
-                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute);
-                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage));
+                var isHeal = ability.EffectType == AbilityEffectType.Heal;
+                var hitAmount = isHeal
+                    ? CalculateRoundedHealPerHit(powerPerHit, user)
+                    : CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute);
+                targetDamages.Add(new AbilityHitTargetDamage(target, hitAmount, isHeal));
             }
             hits.Add(new AbilityHit(targetDamages));
         }
@@ -120,6 +123,11 @@ public static class AbilityExecutor
 
     static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute) =>
         (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute));
+
+    // 1発あたりの回復量 = max(0, Power + 使用者Attack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
+    // 最大HPでの頭打ちはHPへ反映するとき(CharacterStatus.ApplyHeal)に行い、ここでは掛けない(表示は計算値のまま)
+    static int CalculateRoundedHealPerHit(float power, CharacterStatus user) =>
+        (int)Math.Round(Math.Max(0f, power + user.Attack));
 
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))
     // トラップ(TrapExecutor)も同じ式を使う(D-160)
