@@ -149,6 +149,13 @@ ModelImporter:
         floatParameter: 0.4
         intParameter: 0
         messageOptions: 0
+      - time: 0.2611111
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 3465935501776743800, guid: 6dc4927a8036e5346a6e36542204c11f, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.3
         functionName: OnHit
         data: 
@@ -206,6 +213,13 @@ ModelImporter:
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
+      - time: 0.4
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 3842283951181594401, guid: 4db895b72d57dce42a3cf7778034d188, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.99444443
         functionName: OnMotionEnd
         data: 
@@ -242,10 +256,31 @@ ModelImporter:
       bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
       curves: []
       events:
+      - time: 0.2777778
+        functionName: OnPlayEffect
+        data: "\u30A2\u30FC\u30DE\u30C1\u30E5\u30A2/\u30DC\u30FC\u30F3/\u30DC\u30FC\u30F3.001.R/\u30DC\u30FC\u30F3.002.R/\u30DC\u30FC\u30F3.004.R/\u30DC\u30FC\u30F3.018.R/\u30DC\u30FC\u30F3.019.R/Mouth"
+        objectReferenceParameter: {fileID: 4174661375299509659, guid: 88dfd4043e33fa04d9b56d74d1ce6b20, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.3
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.3
+        functionName: OnPlayEffectToTargets
+        data: "\u30A2\u30FC\u30DE\u30C1\u30E5\u30A2/\u30DC\u30FC\u30F3/\u30DC\u30FC\u30F3.001.R/\u30DC\u30FC\u30F3.002.R/\u30DC\u30FC\u30F3.004.R/\u30DC\u30FC\u30F3.018.R/\u30DC\u30FC\u30F3.019.R/Mouth"
+        objectReferenceParameter: {fileID: 2301773685297311265, guid: 80820480259f13c4bbd33c9e17a235b8, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.33333334
+        functionName: OnPlayEffectAcrossTargets
+        data: 
+        objectReferenceParameter: {fileID: 8365218200880447371, guid: 52817053c88323944b2b672aa58c4cd2, type: 3}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
@@ -299,10 +334,24 @@ ModelImporter:
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
+      - time: 0.16666667
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 270918001343801718, guid: dbf84d39545b3a6449ac2e60e230e8b0, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.2888889
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.2888889
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 1066280318915037683, guid: 4eb0f2e06547f6245a98acf8244579cb, type: 3}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
@@ -313,10 +362,24 @@ ModelImporter:
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
+      - time: 0.41111112
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 270918001343801718, guid: dbf84d39545b3a6449ac2e60e230e8b0, type: 3}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
       - time: 0.5555556
         functionName: OnHit
         data: 
         objectReferenceParameter: {instanceID: 0}
+        floatParameter: 0
+        intParameter: 0
+        messageOptions: 0
+      - time: 0.5555556
+        functionName: OnPlayEffectAtTargets
+        data: 
+        objectReferenceParameter: {fileID: 1066280318915037683, guid: 4eb0f2e06547f6245a98acf8244579cb, type: 3}
         floatParameter: 0
         intParameter: 0
         messageOptions: 0
