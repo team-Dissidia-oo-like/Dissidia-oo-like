@@ -59,6 +59,9 @@ public static class AbilityExecutor
         // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
         // 威力計算は将来的に乱数が入り毎回変動しうるため、ヒットごとにCalculateDamagePerHitを都度呼び出し、
         // その結果をHP反映(NotifyHit時)・表示の両方で使い回すことでズレが起きないようにする
+        // 対象の被ダメージ軽減(D-196)も同じ式で掛ける。1ヒットで解除される軽減(気合)は、対象の最初のヒットだけに使い、
+        // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
+        var usedReductions = new HashSet<ActiveStatusEffect>();
         var hits = new List<AbilityHit>();
         for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
         {
@@ -66,10 +69,14 @@ public static class AbilityExecutor
             foreach (var target in targets)
             {
                 var isHeal = ability.EffectType == AbilityEffectType.Heal;
-                var hitAmount = isHeal
-                    ? CalculateRoundedHealPerHit(powerPerHit, user)
-                    : CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute);
-                targetDamages.Add(new AbilityHitTargetDamage(target, hitAmount, isHeal));
+                if (isHeal)
+                {
+                    targetDamages.Add(new AbilityHitTargetDamage(target, CalculateRoundedHealPerHit(powerPerHit, user), isHeal: true));
+                    continue;
+                }
+                var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier);
+                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken)));
             }
             hits.Add(new AbilityHit(targetDamages));
         }
@@ -118,25 +125,54 @@ public static class AbilityExecutor
 
     // 実際に撃ったときの1発のダメージを、HPを変えずに求める。敵AIの「倒せる」判定が使う(D-155)。
     // 実行時(Execute)と同じ式・同じ丸めを通すので、予測と実際がずれない
+    // 対象が今持っている被ダメージ軽減のうち、1ヒットで解除されるもの(気合)は含めない(最初の1ヒットだけに掛かるため。PredictTotalDamageが数える)
     public static int PredictDamagePerHit(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context) =>
-        CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute);
+        CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute,
+            context.GetDamageTakenMultiplier(target.Id, includeOneHit: false));
 
-    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute) =>
-        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute));
+    // 全ヒットの合計の予測。1ヒットで解除される軽減(気合)は最初の1ヒットだけに掛ける。敵AIの「倒せる」判定が使う(D-196)。
+    // 予測のために軽減の効果は使わない(外さない)
+    public static int PredictTotalDamage(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context)
+    {
+        var attackCount = ability.CalculateAttackCount(context);
+        if (attackCount <= 0) return 0;
+
+        var power = ability.CalculatePower(context);
+        var firstHit = CalculateRoundedDamagePerHit(power, user, target, ability.AttackType, ability.Attribute,
+            context.GetDamageTakenMultiplier(target.Id, includeOneHit: true));
+        return firstHit + PredictDamagePerHit(ability, user, target, context) * (attackCount - 1);
+    }
+
+    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f) =>
+        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier));
+
+    // そのヒットで使う、1ヒットで解除される軽減を外す処理。使う軽減が無ければnull
+    static Action CreateConsumeAction(StatusEffectManager statusEffectManager, CharacterStatus target, DamageTaken taken)
+    {
+        if (taken.Consumed.Count == 0) return null;
+
+        return () =>
+        {
+            foreach (var effect in taken.Consumed)
+            {
+                statusEffectManager.Remove(target.Id, effect);
+            }
+        };
+    }
 
     // 1発あたりの回復量 = max(0, Power + 使用者Attack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
     // 最大HPでの頭打ちはHPへ反映するとき(CharacterStatus.ApplyHeal)に行い、ここでは掛けない(表示は計算値のまま)
     static int CalculateRoundedHealPerHit(float power, CharacterStatus user) =>
         (int)Math.Round(Math.Max(0f, power + user.Attack));
 
-    // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))
+    // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率)
     // トラップ(TrapExecutor)も同じ式を使う(D-160)
-    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute)
+    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f)
     {
         var rawDamage = power + (user.Attack - target.Defense);
         var attributeMultiplier = 1f - target.GetAttributeResistance(attribute);
         var attackTypeMultiplier = 1f - target.GetAttackTypeResistance(attackType);
-        return Math.Max(0f, rawDamage * attributeMultiplier * attackTypeMultiplier);
+        return Math.Max(0f, rawDamage * attributeMultiplier * attackTypeMultiplier * damageTakenMultiplier);
     }
 
     static List<CharacterStatus> ResolveTargets(
