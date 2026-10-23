@@ -58,30 +58,7 @@ public static class AbilityExecutor
             }
         }
 
-        // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
-        // 威力計算は将来的に乱数が入り毎回変動しうるため、ヒットごとにCalculateDamagePerHitを都度呼び出し、
-        // その結果をHP反映(NotifyHit時)・表示の両方で使い回すことでズレが起きないようにする
-        // 対象の被ダメージ軽減(D-196)も同じ式で掛ける。1ヒットで解除される軽減(気合)は、対象の最初のヒットだけに使い、
-        // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
-        var usedReductions = new HashSet<ActiveStatusEffect>();
-        var hits = new List<AbilityHit>();
-        for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
-        {
-            var targetDamages = new List<AbilityHitTargetDamage>();
-            foreach (var target in targets)
-            {
-                var isHeal = ability.EffectType == AbilityEffectType.Heal;
-                if (isHeal)
-                {
-                    targetDamages.Add(new AbilityHitTargetDamage(target, CalculateRoundedHealPerHit(powerPerHit, user), isHeal: true));
-                    continue;
-                }
-                var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
-                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier);
-                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken)));
-            }
-            hits.Add(new AbilityHit(targetDamages));
-        }
+        var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager);
 
         foreach (var target in targets)
         {
@@ -104,6 +81,36 @@ public static class AbilityExecutor
         abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, abilityName, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
             additionalEffect: additionalEffect, cover: cover));
         return reservations;
+    }
+
+    // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
+    // 威力計算は将来的に乱数が入り毎回変動しうるため、ヒットごとにCalculateDamagePerHitを都度呼び出し、
+    // その結果をHP反映(NotifyHit時)・表示の両方で使い回すことでズレが起きないようにする
+    // 対象の被ダメージ軽減(D-196)も同じ式で掛ける。1ヒットで解除される軽減(気合)は、対象の最初のヒットだけに使い、
+    // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
+    // ExecuteCounterも同じ計算を通す(D-230)
+    static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager)
+    {
+        var usedReductions = new HashSet<ActiveStatusEffect>();
+        var hits = new List<AbilityHit>();
+        for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
+        {
+            var targetDamages = new List<AbilityHitTargetDamage>();
+            foreach (var target in targets)
+            {
+                var isHeal = ability.EffectType == AbilityEffectType.Heal;
+                if (isHeal)
+                {
+                    targetDamages.Add(new AbilityHitTargetDamage(target, CalculateRoundedHealPerHit(powerPerHit, user), isHeal: true));
+                    continue;
+                }
+                var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier);
+                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken)));
+            }
+            hits.Add(new AbilityHit(targetDamages));
+        }
+        return hits;
     }
 
     // 相手チームへの攻撃回数1以上の技で、かばった後の対象のうち反撃の効果を持つ者を、対象の並び順に予約する(D-228)。
