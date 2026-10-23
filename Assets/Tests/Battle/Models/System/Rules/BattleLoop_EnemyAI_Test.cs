@@ -229,5 +229,7 @@ public class BattleLoop_EnemyAI_Test
         }
 
         public int Next(int maxExclusive) => _picker(maxExclusive);
+
+        public double NextDouble() => throw new NotSupportedException();
     }
 }
