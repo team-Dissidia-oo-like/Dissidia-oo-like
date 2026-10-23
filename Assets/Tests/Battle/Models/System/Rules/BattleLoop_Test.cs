@@ -663,11 +663,13 @@ public class BattleLoop_Test
         player.Name = "Player";
         player.Speed = 20f;
         player.HP = playerHp;
+        EnsureId(player);
 
         var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy.Name = "Enemy";
         enemy.Speed = 10f;
         enemy.HP = enemyHp;
+        EnsureId(enemy);
 
         var battleSetupData = new BattleSetupData();
         battleSetupData.Set(
