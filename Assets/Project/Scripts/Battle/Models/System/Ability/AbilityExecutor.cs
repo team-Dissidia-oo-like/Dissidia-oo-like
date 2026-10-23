@@ -10,7 +10,8 @@ using System.Linq;
 // (AbilityMotionState.NotifyAdditionalEffect、無ければ再生終了時)に1回だけ発動させる(D-168・D-169)。
 // Single/SingleAllyの対象はselectedTargetで受け取る。未指定(null)の場合は
 // 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
-// abilityUseManagerを渡されたときは、使用回数を1減らす(D-205)。渡されない(null)呼び出しは数えない。
+// abilityUseManagerを渡されたときは、使用回数を1減らし(D-205)、使用者が次の1回を強めるバフ(大地の魔力)を持てば免除して解除する(D-209)。
+// 渡されない(null)呼び出しは回数も数えず、バフの免除も解除も働かない。
 // 相手チームへの単体攻撃の対象がかばわれていれば、対象解決の直後に対象そのものをかばうキャラへすり替え、
 // 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
 public static class AbilityExecutor
@@ -44,8 +45,19 @@ public static class AbilityExecutor
         // 発動時の名前ポップアップに出す名前。内容が変化していれば変化後の表示名(例: 疾風斬り+)
         var enhancedName = ability.ResolveEnhancedName(context);
         var abilityName = string.IsNullOrEmpty(enhancedName) ? ability.Name : enhancedName;
-        // 使用回数の消費は、下のTriggeredBuffs付与より前に行う
-        abilityUseManager?.Consume(user.Id, ability);
+        // 使用回数の消費と大地の魔力の確認・解除は、下のTriggeredBuffs付与より前に行う。
+        // 後だと、アースクエイクが自分で付ける大地の魔力をその場で解除してしまう
+        if (abilityUseManager != null)
+        {
+            var nextBuff = statusEffectManager.GetActiveEffects(user.Id).FirstOrDefault(e => e.Asset is NextAbilityBuffDataAsset);
+            var skipUseCost = false;
+            if (nextBuff != null)
+            {
+                skipUseCost = ((NextAbilityBuffDataAsset)nextBuff.Asset).SkipUseCost;
+                statusEffectManager.Remove(user.Id, nextBuff);
+            }
+            if (!skipUseCost) abilityUseManager.Consume(user.Id, ability);
+        }
 
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
         // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
