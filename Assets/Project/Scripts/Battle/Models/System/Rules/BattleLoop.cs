@@ -140,10 +140,16 @@ public class BattleLoop
         var requests = TrapExecutor.CreateRequests(actor, _characters, _statusEffectManager);
         foreach (var request in requests)
         {
-            var finished = WaitForMotionFinishedAsync(cancellation);
-            _abilityMotionState.RequestMotion(request);
-            await finished;
+            await PlayTrapRequestAsync(request, cancellation);
         }
+    }
+
+    // トラップの要求を1つ再生し、演出の終わりを待つ。待ち受けは要求より先に始める(上記のとおり)
+    async UniTask PlayTrapRequestAsync(AbilityMotionRequest request, CancellationToken cancellation)
+    {
+        var finished = WaitForMotionFinishedAsync(cancellation);
+        _abilityMotionState.RequestMotion(request);
+        await finished;
     }
 
     // 使うアビリティと対象はEnemyAbilitySelectorが決める。選べるものが無ければ(null)何もしない
