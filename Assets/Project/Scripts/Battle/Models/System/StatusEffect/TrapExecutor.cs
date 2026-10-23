@@ -27,6 +27,15 @@ public static class TrapExecutor
         return requests;
     }
 
+    // 絶対の大魔導士による誘発の予約から、そのトラップの発動の要求を作る。作れない(誘発元が倒れている・付与したキャラや
+    // 元のアビリティが無い・当たる相手がいない)ときはnull。
+    // 誘発元が倒れていれば、Selfだけでなく全体(AllOfTeam)も発動しない。ResolveTargetsは誘発元の生死を見ないので、ここで先に判定する
+    public static AbilityMotionRequest? CreateTriggeredRequest(TrapTrigger trigger, IReadOnlyList<CharacterStatus> characters)
+    {
+        if (!trigger.Bearer.IsAlive) return null;
+        return TryCreateRequest(trigger.Trap, trigger.Bearer, characters, out var request) ? request : null;
+    }
+
     // トラップ1つぶんの発動の要求を作る。作れない(付与したキャラや元のアビリティが無い・当たる相手がいない)ときはfalse。
     // bearerはトラップが付いているキャラ。手番の最初の発動(CreateRequests)でも、誘発(CreateTriggeredRequest)でも共通
     static bool TryCreateRequest(ActiveStatusEffect active, CharacterStatus bearer, IReadOnlyList<CharacterStatus> characters, out AbilityMotionRequest request)
