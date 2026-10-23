@@ -294,7 +294,7 @@ public class BattleLoop_Test
     public async Task RunAsync_HpStopperの解除条件を満たさない場合は通知待ちをせず即座にターンが進む()
     {
         var (battleLoop, battleMenuManager, turnManager, hpStopperReleaseNoticeState, enemy, abilityMotionState, cleanup) =
-            CreateBattleLoopForHpStopperTurn(stopHp: 30, enemyHp: 100, releaseConditionResult: false);
+            CreateBattleLoopForHpStopperTurn(stopHp: 30, enemyHp: 100000, releaseConditionResult: false); // 大ダメージでもHPがStopHpまで届かず、発動(発動メッセージの通知)も起きない
         try
         {
             var beforeAdvance = turnManager.UpcomingTurns.CurrentValue;
@@ -306,6 +306,7 @@ public class BattleLoop_Test
             abilityMotionState.NotifyHit();
             abilityMotionState.NotifyMotionFinished();
 
+            Assert.IsFalse(enemy.HpStopper.HasActivated, "テストの前提として、ストッパーは発動していないはず");
             Assert.IsFalse(enemy.HpStopper.IsReleased);
             Assert.IsFalse(hpStopperReleaseNoticeState.IsPlaying.CurrentValue, "解除が発生していないため通知は要求されないはず");
             Assert.AreNotSame(beforeAdvance, turnManager.UpcomingTurns.CurrentValue, "解除が無ければ通知待ちをせず即座にEndTurnが呼ばれるはず");
