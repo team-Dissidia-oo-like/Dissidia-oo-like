@@ -73,6 +73,7 @@ public class AbilityMotionState
 
             targetDamage.Target.ApplyDamage(targetDamage.Damage);
             _totalDamageByTarget[targetDamage.Target] = _totalDamageByTarget.GetValueOrDefault(targetDamage.Target) + targetDamage.Damage;
+            targetDamage.OnLanded?.Invoke();
         }
         _onHit.OnNext(hit.TargetDamages);
     }
@@ -177,11 +178,14 @@ public readonly struct AbilityHitTargetDamage
     public readonly CharacterStatus Target;
     public readonly int Damage;
     public readonly bool IsHeal; // trueならDamageは回復量。NotifyHitでダメージではなくHPの回復として反映する
+    // このダメージがHPへ反映された直後に呼ぶ。このヒットで使う、1ヒットで解除される軽減(気合)を外す(D-196)。無ければnull
+    public readonly Action OnLanded;
 
-    public AbilityHitTargetDamage(CharacterStatus target, int damage, bool isHeal = false)
+    public AbilityHitTargetDamage(CharacterStatus target, int damage, bool isHeal = false, Action onLanded = null)
     {
         Target = target;
         Damage = damage;
         IsHeal = isHeal;
+        OnLanded = onLanded;
     }
 }
