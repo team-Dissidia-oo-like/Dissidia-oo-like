@@ -12,6 +12,9 @@ public static class TrapExecutor
     public static IReadOnlyList<AbilityMotionRequest> CreateRequests(CharacterStatus actor, IReadOnlyList<CharacterStatus> characters, StatusEffectManager statusEffectManager)
     {
         var requests = new List<AbilityMotionRequest>();
+        // 対象の被ダメージ軽減(D-198)。1ヒットで解除される軽減(気合)は、先に発動するトラップの最初のヒットだけに使う。
+        // 要求は手番の最初にまとめて作るので、使ったものはここで数え、外すのはHP反映(NotifyHit)の時点
+        var usedReductions = new HashSet<ActiveStatusEffect>();
         var traps = statusEffectManager.GetActiveEffects(actor.Id)
             .Where(e => e.Asset is TrapDebuffDataAsset)
             .OrderBy(e => e.AppliedOrder)
@@ -42,7 +45,7 @@ public static class TrapExecutor
             {
                 // 付与したキャラが倒れていても、そのときの能力値で発動する(D-160)
                 var targetDamages = targets
-                    .Select(t => new AbilityHitTargetDamage(t, CalculateDamage(trap, source, t)))
+                    .Select(t => CreateTargetDamage(trap, source, t, statusEffectManager, usedReductions))
                     .ToList();
                 hits.Add(new AbilityHit(targetDamages));
             }
@@ -52,12 +55,14 @@ public static class TrapExecutor
         return requests;
     }
 
-    // 元のアビリティの1発分(AbilityExecutorと同じ式)に倍率を掛け、最後に丸める
-    static int CalculateDamage(TrapDebuffDataAsset trap, CharacterStatus source, CharacterStatus target)
+    // 元のアビリティの1発分(AbilityExecutorと同じ式。対象の被ダメージ軽減も掛ける)に倍率を掛け、最後に丸める
+    static AbilityHitTargetDamage CreateTargetDamage(
+        TrapDebuffDataAsset trap, CharacterStatus source, CharacterStatus target, StatusEffectManager statusEffectManager, ISet<ActiveStatusEffect> usedReductions)
     {
         var ability = trap.BaseAbility;
-        var damage = AbilityExecutor.CalculateDamagePerHit(ability.Power, source, target, ability.AttackType, ability.Attribute) * trap.PowerMultiplier;
-        return (int)Math.Round(damage);
+        var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
+        var damage = AbilityExecutor.CalculateDamagePerHit(ability.Power, source, target, ability.AttackType, ability.Attribute, taken.Multiplier) * trap.PowerMultiplier;
+        return new AbilityHitTargetDamage(target, (int)Math.Round(damage), onLanded: AbilityExecutor.CreateConsumeAction(statusEffectManager, target, taken));
     }
 
     static List<CharacterStatus> ResolveTargets(TrapScope scope, CharacterStatus actor, IReadOnlyList<CharacterStatus> characters) =>

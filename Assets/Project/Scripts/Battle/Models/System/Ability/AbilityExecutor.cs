@@ -147,7 +147,7 @@ public static class AbilityExecutor
         (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier));
 
     // そのヒットで使う、1ヒットで解除される軽減を外す処理。使う軽減が無ければnull
-    static Action CreateConsumeAction(StatusEffectManager statusEffectManager, CharacterStatus target, DamageTaken taken)
+    internal static Action CreateConsumeAction(StatusEffectManager statusEffectManager, CharacterStatus target, DamageTaken taken)
     {
         if (taken.Consumed.Count == 0) return null;
 
