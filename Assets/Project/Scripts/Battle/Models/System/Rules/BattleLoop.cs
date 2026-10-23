@@ -29,7 +29,9 @@ public class BattleLoop
         HpStopperReleaseNoticeState hpStopperReleaseNoticeState,
         TotalDamagePopupState totalDamagePopupState,
         // 省略時はSystemRandomSourceを使うものを作る(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
-        EnemyAbilitySelector enemyAbilitySelector = null)
+        EnemyAbilitySelector enemyAbilitySelector = null,
+        // 省略時は使用回数を数えない(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        AbilityUseManager abilityUseManager = null)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -43,6 +45,7 @@ public class BattleLoop
         _hpStopperReleaseNoticeState = hpStopperReleaseNoticeState;
         _totalDamagePopupState = totalDamagePopupState;
         _enemyAbilitySelector = enemyAbilitySelector ?? new EnemyAbilitySelector(new SystemRandomSource());
+        _abilityUseManager = abilityUseManager;
     }
 
     readonly TurnManager _turnManager;
@@ -57,6 +60,7 @@ public class BattleLoop
     readonly HpStopperReleaseNoticeState _hpStopperReleaseNoticeState;
     readonly TotalDamagePopupState _totalDamagePopupState;
     readonly EnemyAbilitySelector _enemyAbilitySelector;
+    readonly AbilityUseManager _abilityUseManager;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
     {
