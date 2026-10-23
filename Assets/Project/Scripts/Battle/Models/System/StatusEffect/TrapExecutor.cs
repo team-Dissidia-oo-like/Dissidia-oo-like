@@ -19,37 +19,49 @@ public static class TrapExecutor
 
         foreach (var active in traps)
         {
-            var trap = (TrapDebuffDataAsset)active.Asset;
-            var source = active.Source;
-            // 付与したキャラがいないと威力を計算できない。アビリティ以外の経路で付けたときに起きる
-            if (source == null)
+            if (TryCreateRequest(active, actor, characters, out var request))
             {
-                Debug.LogWarning($"{nameof(TrapExecutor)}: {trap.Name} に付与したキャラ(Source)が無いため発動しません。TryApplyに付与したキャラを渡してください。");
-                continue;
+                requests.Add(request);
             }
-            if (trap.BaseAbility == null)
-            {
-                Debug.LogWarning($"{nameof(TrapExecutor)}: {trap.Name} に元のアビリティ(BaseAbility)が設定されていないため発動しません。");
-                continue;
-            }
-
-            var targets = ResolveTargets(trap.Scope, actor, characters);
-            if (targets.Count == 0) continue;
-
-            var ability = trap.BaseAbility;
-            var hits = new List<AbilityHit>();
-            for (var i = 0; i < trap.AttackCount; i++)
-            {
-                // 付与したキャラが倒れていても、そのときの能力値で発動する(D-160)
-                var targetDamages = targets
-                    .Select(t => new AbilityHitTargetDamage(t, CalculateDamage(trap, source, t)))
-                    .ToList();
-                hits.Add(new AbilityHit(targetDamages));
-            }
-
-            requests.Add(new AbilityMotionRequest(source.Id, trap.Name, string.Empty, hits, ability.Attribute, ability.AttackType, actor, trap.EffectPrefab));
         }
         return requests;
+    }
+
+    // トラップ1つぶんの発動の要求を作る。作れない(付与したキャラや元のアビリティが無い・当たる相手がいない)ときはfalse。
+    // bearerはトラップが付いているキャラ。手番の最初の発動(CreateRequests)でも、誘発(CreateTriggeredRequest)でも共通
+    static bool TryCreateRequest(ActiveStatusEffect active, CharacterStatus bearer, IReadOnlyList<CharacterStatus> characters, out AbilityMotionRequest request)
+    {
+        request = default;
+        var trap = (TrapDebuffDataAsset)active.Asset;
+        var source = active.Source;
+        // 付与したキャラがいないと威力を計算できない。アビリティ以外の経路で付けたときに起きる
+        if (source == null)
+        {
+            Debug.LogWarning($"{nameof(TrapExecutor)}: {trap.Name} に付与したキャラ(Source)が無いため発動しません。TryApplyに付与したキャラを渡してください。");
+            return false;
+        }
+        if (trap.BaseAbility == null)
+        {
+            Debug.LogWarning($"{nameof(TrapExecutor)}: {trap.Name} に元のアビリティ(BaseAbility)が設定されていないため発動しません。");
+            return false;
+        }
+
+        var targets = ResolveTargets(trap.Scope, bearer, characters);
+        if (targets.Count == 0) return false;
+
+        var ability = trap.BaseAbility;
+        var hits = new List<AbilityHit>();
+        for (var i = 0; i < trap.AttackCount; i++)
+        {
+            // 付与したキャラが倒れていても、そのときの能力値で発動する(D-160)
+            var targetDamages = targets
+                .Select(t => new AbilityHitTargetDamage(t, CalculateDamage(trap, source, t)))
+                .ToList();
+            hits.Add(new AbilityHit(targetDamages));
+        }
+
+        request = new AbilityMotionRequest(source.Id, trap.Name, string.Empty, hits, ability.Attribute, ability.AttackType, bearer, trap.EffectPrefab);
+        return true;
     }
 
     // 元のアビリティの1発分(AbilityExecutorと同じ式)に倍率を掛け、最後に丸める
