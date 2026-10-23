@@ -14,6 +14,8 @@ using System.Linq;
 // 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
 public static class AbilityExecutor
 {
+    static readonly IRandomSource DefaultRandom = new SystemRandomSource();
+
     public static void Execute(
         AbilityDataAsset ability,
         CharacterStatus user,
@@ -22,8 +24,11 @@ public static class AbilityExecutor
         SpecialParameterManager specialParameterManager,
         TurnOrderCalculator turnOrderCalculator,
         AbilityMotionState abilityMotionState,
-        CharacterStatus selectedTarget = null)
+        CharacterStatus selectedTarget = null,
+        IRandomSource random = null)
     {
+        // 追加効果の確率判定に使う乱数。省略(null)なら全アビリティで共有する本番用を使う
+        random ??= DefaultRandom;
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager);
         // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
         ability = ability.ResolveVariant(context);
@@ -83,7 +88,7 @@ public static class AbilityExecutor
         // 追加効果を持たない(基底のまま上書きしていない)アビリティでは要求に何も入れない。
         // 入れておくと、クリップのイベントの置き間違い(追加効果の無い技にOnApplyAdditionalEffect)に警告が出なくなる
         Action additionalEffect = HasAdditionalEffect(ability)
-            ? () => ability.ApplyAdditionalEffect(user.Id, targetIds, statusEffectManager, turnOrderCalculator, characters)
+            ? () => ability.ApplyAdditionalEffect(user.Id, targetIds, statusEffectManager, turnOrderCalculator, characters, random)
             : null;
 
         // 狙う相手は、全体攻撃でもプレイヤーがカーソルで選んでいた相手を優先する(D-148)。選択の無い手番(敵)は対象の先頭。
@@ -99,7 +104,7 @@ public static class AbilityExecutor
     // 引数の型まで指定して引くので、将来ApplyAdditionalEffectにオーバーロードが増えても曖昧にならない
     static readonly Dictionary<Type, bool> HasAdditionalEffectCache = new();
     static readonly Type[] ApplyAdditionalEffectParameters =
-        { typeof(string), typeof(IReadOnlyList<string>), typeof(StatusEffectManager), typeof(TurnOrderCalculator), typeof(IReadOnlyList<CharacterStatus>) };
+        { typeof(string), typeof(IReadOnlyList<string>), typeof(StatusEffectManager), typeof(TurnOrderCalculator), typeof(IReadOnlyList<CharacterStatus>), typeof(IRandomSource) };
 
     static bool HasAdditionalEffect(AbilityDataAsset ability)
     {
