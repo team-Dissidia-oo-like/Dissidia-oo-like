@@ -62,5 +62,7 @@ public class VoltageScaledSelfDamageAbilityDataAsset_Test
             parameter == _voltageAsset ? _voltage : 0;
 
         public int GetSelfCurrentHp() => _selfHp;
+        // 無制限(回数制限なし)として扱う。IAbilityContext に GetSelfRemainingUses が増えても既存テストがコンパイルエラーにならないようにする余分なメソッド
+        public int? GetSelfRemainingUses(AbilityDataAsset ability) => null;
     }
 }

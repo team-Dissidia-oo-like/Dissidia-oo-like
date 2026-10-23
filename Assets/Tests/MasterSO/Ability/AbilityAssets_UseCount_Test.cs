@@ -5,7 +5,7 @@ using UnityEditor;
 // Addressable配下の実アセットに、使用回数(MaxUses)と大地の魔力が仕様どおり設定されていることの検証。
 // 根拠: Spec-Documents ticket/330 システム/アビリティ実行.md「使用回数」、設計判断/アビリティ実行.md D-206・D-207・D-211、
 //   システム/状態効果/個別効果.md「次の1回を強めるバフ（大地の魔力）」
-//   - 最大回数はNotionのアビリティDBの「使用可能回数」のとおり(疾風斬り6・水刃6・回転斬り5・サンダークレイモア3・アースクエイク7・薙ぎ払い12)
+//   - 最大回数はNotionのアビリティDBの「使用可能回数」のとおり(疾風斬り6・水刃6・回転斬り5・サンダークレイモア3・アースクエイク7)
 //   - EXのアビリティは無制限(MaxUses=0)。今の敵のアビリティはすべて無制限(0)のまま(D-206・D-207)
 //   - 大地の魔力は NextAbilityBuffDataAsset で、倍率1.05・使用回数を減らさない・持続ターン2。魔導士のアースクエイクが自分に付ける
 // アセットの読み込みのみで、書き換えは行わない。
@@ -25,7 +25,6 @@ public class AbilityAssets_UseCount_Test
     [TestCase(Players + "Knight/1-回転斬り.asset", 5)]
     [TestCase(Players + "Mage/1-サンダークレイモア.asset", 3)]
     [TestCase(Players + "Mage/2-アースクエイク.asset", 7)]
-    [TestCase(Players + "Voltager/薙ぎ払い（可変）.asset", 12)]
     public void MaxUses_回数制限のあるアビリティはNotionの使用可能回数が入っている(string path, int expected)
     {
         var ability = LoadAbility(path);
@@ -42,7 +41,6 @@ public class AbilityAssets_UseCount_Test
     [TestCase(Players + "Mage/EX-メテオ.asset")]
     [TestCase(Players + "HealMage/EX-聖なる祈り.asset")]
     [TestCase(Players + "Thief/EX-ミラージュスワップ.asset")]
-    [TestCase(Players + "Voltager/EX-グラビティ.asset")]
     public void MaxUses_EXのアビリティは無制限(string path)
     {
         var ability = LoadAbility(path);

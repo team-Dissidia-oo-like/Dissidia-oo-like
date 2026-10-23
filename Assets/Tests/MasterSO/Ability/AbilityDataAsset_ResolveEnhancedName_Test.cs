@@ -88,5 +88,7 @@ public class AbilityDataAsset_ResolveEnhancedName_Test
 
         public int GetSelfSpecialParameterValue(SpecialParameterDataAsset parameter) => _specialParameterValue;
         public int GetSelfCurrentHp() => 0;
+        // 無制限(回数制限なし)として扱う。IAbilityContext に GetSelfRemainingUses が増えても既存テストがコンパイルエラーにならないようにする余分なメソッド
+        public int? GetSelfRemainingUses(AbilityDataAsset ability) => null;
     }
 }
