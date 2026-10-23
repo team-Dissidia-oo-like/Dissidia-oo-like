@@ -121,7 +121,7 @@ public class BattleLoop
     async UniTask ExecutePlayerTurnAsync(CharacterStatus actor, CancellationToken cancellation)
     {
         // 使用可否の判定に使う状態はBattleLoopが持つManager群から組み立てて渡す(BattleMenuManagerに状態効果を知らせないため)
-        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
         _battleMenuManager.StartSelection(actor, _characters, context);
         var selection = await WaitForSelectionAsync(cancellation);
 
@@ -133,7 +133,7 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
+        AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _abilityUseManager);
         await WaitForMotionFinishedAsync(cancellation);
     }
 
@@ -156,11 +156,11 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
         if (action == null) return;
 
-        AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target);
+        AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _abilityUseManager);
         await WaitForMotionFinishedAsync(cancellation);
     }
 
