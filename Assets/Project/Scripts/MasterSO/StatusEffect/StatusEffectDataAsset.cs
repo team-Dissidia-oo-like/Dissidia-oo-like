@@ -30,6 +30,9 @@ public abstract class StatusEffectDataAsset : ScriptableObject
     // 持ち主に付いている間、incoming(これから付けようとする効果)の付与を断るか。断ると付与されない(D-199)
     public virtual bool PreventsApplicationOf(StatusEffectDataAsset incoming) => false;
 
+    // 持ち主が攻撃を受けたときに撃つ反撃のアビリティ。既定はnull(反撃しない)。反撃の構えが上書きして返す(D-233)
+    public virtual AbilityDataAsset CounterAbility => null;
+
     private void OnValidate()
     {
         if (string.IsNullOrEmpty(id))
