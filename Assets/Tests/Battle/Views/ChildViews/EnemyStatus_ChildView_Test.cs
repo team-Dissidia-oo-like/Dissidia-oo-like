@@ -45,6 +45,11 @@ public class EnemyStatus_ChildView_Test
         SetPrivateField(_view, "_idCIcon", _idCIcon);
         SetPrivateField(_view, "_hpSlider", _hpSlider);
         SetPrivateField(_view, "_hpText", _hpText);
+
+        // EditModeテストではAddComponentしてもAwakeが呼ばれず、EnemyStatus_ChildViewがAwakeで
+        // キャッシュする_rectTransformがnullのままになる。Awakeと同じ結果(自身のRectTransform)を
+        // リフレクションで注入して前提を揃える(EntryMotion_ChildView_Testと同じ方針)
+        SetPrivateField(_view, "_rectTransform", (RectTransform)_viewObject.transform);
     }
 
     [TearDown]
