@@ -290,6 +290,18 @@ public class StatusEffectManager
         return source;
     }
 
+    // characterIdが攻撃を受けたときに撃つ反撃のアビリティ(D-233)。反撃の効果が複数付いていれば付与順が一番新しいもの。無ければnull
+    public AbilityDataAsset FindCounterAbility(string characterId)
+    {
+        if (!_activeEffectsByCharacterId.TryGetValue(characterId, out var list)) return null;
+
+        return list
+            .Where(e => e.Asset.CounterAbility != null)
+            .OrderByDescending(e => e.AppliedOrder)
+            .Select(e => e.Asset.CounterAbility)
+            .FirstOrDefault();
+    }
+
     // characterIdが今受けるダメージにかかる軽減の倍率(予測用。効果は使わない)。
     // includeOneHitがfalseなら、最初の1ヒットで解除される軽減(気合)を含めない
     public float GetDamageTakenMultiplier(string characterId, bool includeOneHit) =>
