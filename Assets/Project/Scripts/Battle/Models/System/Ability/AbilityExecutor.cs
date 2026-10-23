@@ -12,6 +12,7 @@ using System.Linq;
 // 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
 // 相手チームへの単体攻撃の対象がかばわれていれば、対象解決の直後に対象そのものをかばうキャラへすり替え、
 // 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
+// クリティカルは、技を選んだ時点でヒット→対象の順に全部判定する(D-212・D-214)。randomがnullなら判定しない。
 public static class AbilityExecutor
 {
     public static void Execute(
@@ -22,7 +23,8 @@ public static class AbilityExecutor
         SpecialParameterManager specialParameterManager,
         TurnOrderCalculator turnOrderCalculator,
         AbilityMotionState abilityMotionState,
-        CharacterStatus selectedTarget = null)
+        CharacterStatus selectedTarget = null,
+        IRandomSource random = null)
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager);
         // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
@@ -75,8 +77,9 @@ public static class AbilityExecutor
                     continue;
                 }
                 var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
-                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier);
-                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken)));
+                var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier, isCritical);
+                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken), isCritical: isCritical));
             }
             hits.Add(new AbilityHit(targetDamages));
         }
@@ -143,8 +146,8 @@ public static class AbilityExecutor
         return firstHit + PredictDamagePerHit(ability, user, target, context) * (attackCount - 1);
     }
 
-    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f) =>
-        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier));
+    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false) =>
+        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical));
 
     // そのヒットで使う、1ヒットで解除される軽減を外す処理。使う軽減が無ければnull
     internal static Action CreateConsumeAction(StatusEffectManager statusEffectManager, CharacterStatus target, DamageTaken taken)
@@ -165,14 +168,15 @@ public static class AbilityExecutor
     static int CalculateRoundedHealPerHit(float power, CharacterStatus user) =>
         (int)Math.Round(Math.Max(0f, power + user.Attack));
 
-    // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率)
-    // トラップ(TrapExecutor)も同じ式を使う(D-160)
-    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f)
+    // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
+    // トラップ(TrapExecutor)も同じ式を使う(D-160)。乱数は引かず、クリティカルかは判定済みの値を受け取る(予測・トラップは常にfalse。D-214)
+    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false)
     {
         var rawDamage = power + (user.Attack - target.Defense);
         var attributeMultiplier = 1f - target.GetAttributeResistance(attribute);
         var attackTypeMultiplier = 1f - target.GetAttackTypeResistance(attackType);
-        return Math.Max(0f, rawDamage * attributeMultiplier * attackTypeMultiplier * damageTakenMultiplier);
+        var criticalMultiplier = isCritical ? CriticalRule.Multiplier : 1f;
+        return Math.Max(0f, rawDamage * attributeMultiplier * attackTypeMultiplier * damageTakenMultiplier * criticalMultiplier);
     }
 
     static List<CharacterStatus> ResolveTargets(
