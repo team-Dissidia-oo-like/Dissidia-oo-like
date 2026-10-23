@@ -83,6 +83,28 @@ public static class AbilityExecutor
         return reservations;
     }
 
+    // 反撃の実行(D-230)。反撃のアビリティを、攻撃者を対象にした1回の攻撃としてモーション要求にする。
+    // ダメージの式(耐性・軽減)・HPへの反映・ダメージ表示・HPストッパーの評価は、Executeと同じ経路(CreateHits・AbilityMotionState)を通る。
+    // すり替わり・かばう・予約(反撃への反撃)・自身のバフ/デバフの付与・追加効果は通さない。反撃の予約は返さないので、反撃は反撃を呼ばない(D-231)。
+    // turnOrderCalculatorはExecuteと引数をそろえるためのもので、今は使わない(追加効果を通さないため)
+    public static void ExecuteCounter(
+        AbilityDataAsset counterAbility,
+        CharacterStatus counterer,
+        CharacterStatus attacker,
+        IReadOnlyList<CharacterStatus> characters,
+        StatusEffectManager statusEffectManager,
+        SpecialParameterManager specialParameterManager,
+        TurnOrderCalculator turnOrderCalculator,
+        AbilityMotionState abilityMotionState)
+    {
+        var context = new AbilityContext(counterer, characters, statusEffectManager, specialParameterManager);
+        var attackCount = counterAbility.CalculateAttackCount(context);
+        var motionStateName = counterAbility.ResolveMotionStateName(context);
+        var powerPerHit = counterAbility.CalculatePower(context);
+        var hits = CreateHits(counterAbility, powerPerHit, attackCount, counterer, new List<CharacterStatus> { attacker }, statusEffectManager);
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(counterer.Id, counterAbility.Name, motionStateName, hits, counterAbility.Attribute, counterAbility.AttackType, attacker));
+    }
+
     // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
     // 威力計算は将来的に乱数が入り毎回変動しうるため、ヒットごとにCalculateDamagePerHitを都度呼び出し、
     // その結果をHP反映(NotifyHit時)・表示の両方で使い回すことでズレが起きないようにする
