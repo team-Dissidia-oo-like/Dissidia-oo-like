@@ -14,7 +14,7 @@ using System.Linq;
 // 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
 public static class AbilityExecutor
 {
-    public static void Execute(
+    public static AbilityReservations Execute(
         AbilityDataAsset ability,
         CharacterStatus user,
         IReadOnlyList<CharacterStatus> characters,
@@ -42,6 +42,8 @@ public static class AbilityExecutor
         // 発動時の名前ポップアップに出す名前。内容が変化していれば変化後の表示名(例: 疾風斬り+)
         var enhancedName = ability.ResolveEnhancedName(context);
         var abilityName = string.IsNullOrEmpty(enhancedName) ? ability.Name : enhancedName;
+        // 反撃の予約は、下のTriggeredBuffs/TriggeredDebuffsの付与より前に取る(D-227)。誰が反撃するかは技を選んだ時点で決まる
+        var reservations = ReserveCounters(user, targets, attackCount, statusEffectManager);
 
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
         // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
@@ -101,6 +103,25 @@ public static class AbilityExecutor
         var focusTarget = cover != null ? cover.Coverer : selectedTarget ?? targets.FirstOrDefault();
         abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, abilityName, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
             additionalEffect: additionalEffect, cover: cover));
+        return reservations;
+    }
+
+    // 相手チームへの攻撃回数1以上の技で、かばった後の対象のうち反撃の効果を持つ者を、対象の並び順に予約する(D-228)。
+    // ダメージ量・ヒット数は問わず、持ち主ごとに1件。味方への技・攻撃回数0の技は空
+    static AbilityReservations ReserveCounters(CharacterStatus user, IReadOnlyList<CharacterStatus> targets, int attackCount, StatusEffectManager statusEffectManager)
+    {
+        if (attackCount < 1 || statusEffectManager == null) return AbilityReservations.Empty;
+
+        var counters = new List<CounterReservation>();
+        foreach (var target in targets.Where(t => t.Team != user.Team))
+        {
+            var counterAbility = statusEffectManager.FindCounterAbility(target.Id);
+            if (counterAbility != null)
+            {
+                counters.Add(new CounterReservation(target, user, counterAbility));
+            }
+        }
+        return new AbilityReservations(counters);
     }
 
     // 追加効果を持つか = ApplyAdditionalEffectを上書きしているか。型ごとに1回だけ調べて覚える。
