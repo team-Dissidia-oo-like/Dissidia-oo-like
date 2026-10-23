@@ -12,9 +12,11 @@ using System.Linq;
 // 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
 // 相手チームへの単体攻撃の対象がかばわれていれば、対象解決の直後に対象そのものをかばうキャラへすり替え、
 // 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
+// 使用者が絶対の大魔導士(TrapTriggerBuffDataAsset)を持つときは、バフ・デバフの付与より前に、攻撃した相手に付いているトラップを
+// 誘発の予約(TrapTrigger)として戻り値で返す。発動はせず、BattleLoopが攻撃の演出の後に再生する(ticket-324)。
 public static class AbilityExecutor
 {
-    public static void Execute(
+    public static IReadOnlyList<TrapTrigger> Execute(
         AbilityDataAsset ability,
         CharacterStatus user,
         IReadOnlyList<CharacterStatus> characters,
@@ -42,6 +44,9 @@ public static class AbilityExecutor
         // 発動時の名前ポップアップに出す名前。内容が変化していれば変化後の表示名(例: 疾風斬り+)
         var enhancedName = ability.ResolveEnhancedName(context);
         var abilityName = string.IsNullOrEmpty(enhancedName) ? ability.Name : enhancedName;
+        // 誘発の予約は、下のTriggeredBuffs/TriggeredDebuffsの付与より前に取る。後だと、この技が付ける絶対の大魔導士や
+        // トラップまで予約に入り、メテオを撃った直後に自分で付けたコメットが爆発してしまう
+        var trapTriggers = ReserveTrapTriggers(user, targets, attackCount, statusEffectManager);
 
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
         // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
@@ -91,6 +96,29 @@ public static class AbilityExecutor
         var focusTarget = cover != null ? cover.Coverer : selectedTarget ?? targets.FirstOrDefault();
         abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, abilityName, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
             additionalEffect: additionalEffect, cover: cover));
+        return trapTriggers;
+    }
+
+    // 使用者が絶対の大魔導士を持っているとき、相手陣営の対象に付いているトラップを、対象の並び順→付いた順(AppliedOrder)で予約する。
+    // 攻撃回数が0の技(攻撃しない技)や味方への技、使用者が持っていないときは空。ヒット数ぶんには増やさず、対象×トラップごとに1件。
+    // 予約は付与前のActiveStatusEffectを指すので、この技が同名のトラップを付け直して入れ替わっても発動できる
+    static IReadOnlyList<TrapTrigger> ReserveTrapTriggers(CharacterStatus user, IReadOnlyList<CharacterStatus> targets, int attackCount, StatusEffectManager statusEffectManager)
+    {
+        var triggers = new List<TrapTrigger>();
+        if (attackCount < 1 || statusEffectManager == null) return triggers;
+        if (!statusEffectManager.GetActiveEffects(user.Id).Any(e => e.Asset is TrapTriggerBuffDataAsset)) return triggers;
+
+        foreach (var target in targets.Where(t => t.Team != user.Team))
+        {
+            var traps = statusEffectManager.GetActiveEffects(target.Id)
+                .Where(e => e.Asset is TrapDebuffDataAsset)
+                .OrderBy(e => e.AppliedOrder);
+            foreach (var trap in traps)
+            {
+                triggers.Add(new TrapTrigger(target, trap));
+            }
+        }
+        return triggers;
     }
 
     // 追加効果を持つか = ApplyAdditionalEffectを上書きしているか。型ごとに1回だけ調べて覚える。
