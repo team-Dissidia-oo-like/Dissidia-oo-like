@@ -10,6 +10,7 @@ using System.Linq;
 // (AbilityMotionState.NotifyAdditionalEffect、無ければ再生終了時)に1回だけ発動させる(D-168・D-169)。
 // Single/SingleAllyの対象はselectedTargetで受け取る。未指定(null)の場合は
 // 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
+// abilityUseManagerを渡されたときは、使用回数を1減らす(D-205)。渡されない(null)呼び出しは数えない。
 // 相手チームへの単体攻撃の対象がかばわれていれば、対象解決の直後に対象そのものをかばうキャラへすり替え、
 // 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
 public static class AbilityExecutor
@@ -22,9 +23,10 @@ public static class AbilityExecutor
         SpecialParameterManager specialParameterManager,
         TurnOrderCalculator turnOrderCalculator,
         AbilityMotionState abilityMotionState,
-        CharacterStatus selectedTarget = null)
+        CharacterStatus selectedTarget = null,
+        AbilityUseManager abilityUseManager = null)
     {
-        var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager);
+        var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager, abilityUseManager);
         // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
         ability = ability.ResolveVariant(context);
         var targets = ResolveTargets(ability.Target, user, characters, selectedTarget);
@@ -42,6 +44,8 @@ public static class AbilityExecutor
         // 発動時の名前ポップアップに出す名前。内容が変化していれば変化後の表示名(例: 疾風斬り+)
         var enhancedName = ability.ResolveEnhancedName(context);
         var abilityName = string.IsNullOrEmpty(enhancedName) ? ability.Name : enhancedName;
+        // 使用回数の消費は、下のTriggeredBuffs付与より前に行う
+        abilityUseManager?.Consume(user.Id, ability);
 
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
         // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
