@@ -122,11 +122,12 @@ public class HpStopperManager_Test
     {
         var (manager, abilityMotionState, target, condition) = CreateSingleEnemyContext(shouldRelease: true, releaseMessage: "解除された！");
         RequestSingleHit(abilityMotionState, target);
+        var stopper = target.HpStopper; // 1段構成のため、確定後はCharacterStatus.HpStopperが次の段(無し=null)へ差し替わる。確定前に保持しておく
 
         var messages = manager.CommitPendingReleases();
 
         CollectionAssert.AreEqual(new[] { "解除された！" }, messages);
-        Assert.IsTrue(target.HpStopper.IsReleased);
+        Assert.IsTrue(stopper.IsReleased);
     }
 
     // 予約が無い場合は空リストを返す
