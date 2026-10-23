@@ -56,6 +56,12 @@ public class StatusEffectManager
     // remainingTurns: 奪取で移すときに元の残りターンを引き継ぐ(D-171)。nullなら効果の持続ターンから数え始める
     bool TryApply(string characterId, StatusEffectDataAsset effect, CharacterStatus source, int? remainingTurns)
     {
+        // 聖なる護りのように付与を断る効果が付いていれば、枠の判定より前に断る(D-199)。一覧は変えず、通知も流さない
+        if (IsApplicationRefused(characterId, effect))
+        {
+            return false;
+        }
+
         var target = ResolveCharacter(characterId);
         var list = GetOrCreateList(characterId);
 
@@ -221,6 +227,10 @@ public class StatusEffectManager
         return taken.OrderBy(e => e.AppliedOrder).ToList();
     }
 
+    // characterIdが持つ効果のどれかが、incomingの付与を断るか(D-199)
+    bool IsApplicationRefused(string characterId, StatusEffectDataAsset incoming) =>
+        GetOrCreateList(characterId).Any(e => e.Asset.PreventsApplicationOf(incoming));
+
     // 効果を1つずつ、効果の数が一番少ない相手から順に試して移す。押し出しはしない(D-170)
     void Distribute(List<ActiveStatusEffect> effects, IReadOnlyList<string> recipientIds)
     {
@@ -232,6 +242,10 @@ public class StatusEffectManager
                 .Select(c => c.id);
             foreach (var id in candidates)
             {
+                if (IsApplicationRefused(id, effect.Asset))
+                {
+                    continue;
+                }
                 var list = GetOrCreateList(id);
                 var sameName = list.FirstOrDefault(e => e.Name == effect.Name);
                 if (sameName == null && list.Count >= MaxSlotCount)
