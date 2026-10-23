@@ -129,8 +129,9 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
+        var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
         await WaitForMotionFinishedAsync(cancellation);
+        await PlayCountersAsync(reservations.Counters, cancellation);
     }
 
     // トラップの要求を1つずつAbilityMotionStateに渡し、演出の終わりを待ってから次へ進む(AbilityMotionStateは1度に1つの要求が前提)。
@@ -156,8 +157,9 @@ public class BattleLoop
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
         if (action == null) return;
 
-        AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target);
+        var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target);
         await WaitForMotionFinishedAsync(cancellation);
+        await PlayCountersAsync(reservations.Counters, cancellation);
     }
 
     // 攻撃者の技のモーションが終わった後に、予約された反撃を対象の並び順に1人ずつ再生する(D-227・D-229)。
