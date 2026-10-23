@@ -251,7 +251,7 @@ public class AbilityDataAsset_AdditionalEffectTargets_Test
     // ---- helpers ----
 
     void Apply(AbilityDataAsset ability, params CharacterStatus[] targets) =>
-        ability.ApplyAdditionalEffect(_user.Id, targets.Select(t => t.Id).ToList(), _statusEffectManager, new TurnOrderCalculator(), _characters);
+        ability.ApplyAdditionalEffect(_user.Id, targets.Select(t => t.Id).ToList(), _statusEffectManager, new TurnOrderCalculator(), _characters, new SystemRandomSource());
 
     bool HasEffect(CharacterStatus character, string name) => _statusEffectManager.GetActiveEffects(character.Id).Any(e => e.Name == name);
 
