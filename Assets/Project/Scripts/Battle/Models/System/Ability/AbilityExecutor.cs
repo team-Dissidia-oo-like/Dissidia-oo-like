@@ -11,7 +11,8 @@ using System.Linq;
 // Single/SingleAllyの対象はselectedTargetで受け取る。未指定(null)の場合は
 // 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
 // abilityUseManagerを渡されたときは、使用回数を1減らし(D-205)、使用者が次の1回を強めるバフ(大地の魔力)を持てば免除して解除する(D-209)。
-// 渡されない(null)呼び出しは回数も数えず、バフの免除も解除も働かない。
+// 渡されない(null)呼び出しは回数も数えず、バフの免除も倍率も解除も働かない。
+// 倍率(NextAbilityBuffDataAsset.DamageMultiplier)は1発ごとのダメージに掛け、回復量には掛けない(D-208)。
 // 相手チームへの単体攻撃の対象がかばわれていれば、対象解決の直後に対象そのものをかばうキャラへすり替え、
 // 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
 public static class AbilityExecutor
@@ -47,13 +48,16 @@ public static class AbilityExecutor
         var abilityName = string.IsNullOrEmpty(enhancedName) ? ability.Name : enhancedName;
         // 使用回数の消費と大地の魔力の確認・解除は、下のTriggeredBuffs付与より前に行う。
         // 後だと、アースクエイクが自分で付ける大地の魔力をその場で解除してしまう
+        var damageMultiplier = 1f;
         if (abilityUseManager != null)
         {
             var nextBuff = statusEffectManager.GetActiveEffects(user.Id).FirstOrDefault(e => e.Asset is NextAbilityBuffDataAsset);
             var skipUseCost = false;
             if (nextBuff != null)
             {
-                skipUseCost = ((NextAbilityBuffDataAsset)nextBuff.Asset).SkipUseCost;
+                var asset = (NextAbilityBuffDataAsset)nextBuff.Asset;
+                damageMultiplier = asset.DamageMultiplier;
+                skipUseCost = asset.SkipUseCost;
                 statusEffectManager.Remove(user.Id, nextBuff);
             }
             if (!skipUseCost) abilityUseManager.Consume(user.Id, ability);
@@ -84,7 +88,7 @@ public static class AbilityExecutor
                 var isHeal = ability.EffectType == AbilityEffectType.Heal;
                 var hitAmount = isHeal
                     ? CalculateRoundedHealPerHit(powerPerHit, user)
-                    : CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute);
+                    : CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, damageMultiplier);
                 targetDamages.Add(new AbilityHitTargetDamage(target, hitAmount, isHeal));
             }
             hits.Add(new AbilityHit(targetDamages));
@@ -137,8 +141,9 @@ public static class AbilityExecutor
     public static int PredictDamagePerHit(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context) =>
         CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute);
 
-    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute) =>
-        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute));
+    // damageMultiplier: 大地の魔力のような、守備・耐性を掛けた後のダメージに掛ける倍率
+    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageMultiplier = 1f) =>
+        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute) * damageMultiplier);
 
     // 1発あたりの回復量 = max(0, Power + 使用者Attack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
     // 最大HPでの頭打ちはHPへ反映するとき(CharacterStatus.ApplyHeal)に行い、ここでは掛けない(表示は計算値のまま)
