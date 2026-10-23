@@ -129,8 +129,9 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
+        var trapTriggers = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
         await WaitForMotionFinishedAsync(cancellation);
+        await PlayTriggeredTrapsAsync(trapTriggers, cancellation);
     }
 
     // トラップの要求を1つずつAbilityMotionStateに渡し、演出の終わりを待ってから次へ進む(AbilityMotionStateは1度に1つの要求が前提)。
@@ -141,6 +142,20 @@ public class BattleLoop
         foreach (var request in requests)
         {
             await PlayTrapRequestAsync(request, cancellation);
+        }
+    }
+
+    // 絶対の大魔導士によるトラップの誘発を、攻撃の演出が終わった後に予約の順で1つずつ発動する(ticket-324)。
+    // 要求は再生の直前に作り、先に発動した誘発で倒れた敵のトラップは見送る。攻撃の終了時合計ダメージポップアップが
+    // 表示中なら、消えるのを待ってから始める。手番の最初のトラップ(ExecuteTrapsAsync)からは誘発しない
+    async UniTask PlayTriggeredTrapsAsync(IReadOnlyList<TrapTrigger> triggers, CancellationToken cancellation)
+    {
+        foreach (var trigger in triggers)
+        {
+            await WaitForTotalDamagePopupGoneAsync(cancellation);
+            var request = TrapExecutor.CreateTriggeredRequest(trigger, _characters);
+            if (!request.HasValue) continue;
+            await PlayTrapRequestAsync(request.Value, cancellation);
         }
     }
 
@@ -162,8 +177,9 @@ public class BattleLoop
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
         if (action == null) return;
 
-        AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target);
+        var trapTriggers = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target);
         await WaitForMotionFinishedAsync(cancellation);
+        await PlayTriggeredTrapsAsync(trapTriggers, cancellation);
     }
 
     // AbilityMotionState.OnMotionFinishedの次の1回の発火をUniTaskとして待つ(モーション再生完了まで次ターンに進まないようにする)
