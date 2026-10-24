@@ -504,7 +504,131 @@ public class FieldCharacter_ParentView_Test
         Assert.AreEqual(0, fixture.AbilityNameUiRoot.GetComponentsInChildren<HpStopperReleaseNotice_View>().Length);
     }
 
+    // ---------------- OnHit(回復ヒットでは被弾モーションを出さない。チケット#317) ----------------
+    // 実際のゲームと同じく、使用者(actor)はBattleMemberManager上の味方(PartyIndex=0)で、AbilityMotion_ChildViewを持つ。
+    // 対象はPartyIndex=1以降の味方。
+
+    // ダメージヒット(対照): 生きている対象は被弾(Damaged)ステートが再生される
+    [Test]
+    public void OnHit_ダメージヒットでは被弾モーションが再生される()
+    {
+        var fixture = CreateFixture(allyCount: 2, enemyCount: 1);
+        AttachActorMotion(fixture);
+        var animator = AttachHitReaction(GetAllyTransforms(fixture.View)[1]);
+        var target = GetAlly(fixture, 1);
+
+        RequestAndNotifyHit(fixture, new AbilityHitTargetDamage(target, 10));
+
+        AssertCurrentState(animator, "Damaged");
+    }
+
+    // 回復ヒットでは、生きている対象に被弾(Damaged)ステートが再生されない
+    [Test]
+    public void OnHit_回復ヒットでは被弾モーションが再生されない()
+    {
+        var fixture = CreateFixture(allyCount: 2, enemyCount: 1);
+        AttachActorMotion(fixture);
+        var animator = AttachHitReaction(GetAllyTransforms(fixture.View)[1]);
+        var target = GetAlly(fixture, 1);
+
+        RequestAndNotifyHit(fixture, new AbilityHitTargetDamage(target, 60, isHeal: true));
+
+        AssertCurrentState(animator, IdleStateName);
+    }
+
+    // 回復ヒットでは、HP0(戦闘不能)の対象にも戦闘不能(Down)ステートが再生されない
+    [Test]
+    public void OnHit_回復ヒットでは戦闘不能モーションが再生されない()
+    {
+        var fixture = CreateFixture(allyCount: 2, enemyCount: 1);
+        AttachActorMotion(fixture);
+        var animator = AttachHitReaction(GetAllyTransforms(fixture.View)[1]);
+        var target = GetAlly(fixture, 1);
+        target.SetCurrentHp(0);
+
+        RequestAndNotifyHit(fixture, new AbilityHitTargetDamage(target, 60, isHeal: true));
+
+        AssertCurrentState(animator, IdleStateName);
+    }
+
+    // 同じ1ヒットに回復とダメージが混在するとき、ダメージの対象にだけ被弾モーションが再生される
+    [Test]
+    public void OnHit_回復とダメージが混在するときダメージの対象にだけ被弾モーションが再生される()
+    {
+        var fixture = CreateFixture(allyCount: 3, enemyCount: 1);
+        AttachActorMotion(fixture);
+        var allies = GetAllyTransforms(fixture.View);
+        var healedAnimator = AttachHitReaction(allies[1]);
+        var damagedAnimator = AttachHitReaction(allies[2]);
+        var healed = GetAlly(fixture, 1);
+        var damaged = GetAlly(fixture, 2);
+
+        RequestAndNotifyHit(fixture, new AbilityHitTargetDamage(healed, 60, isHeal: true), new AbilityHitTargetDamage(damaged, 10));
+
+        AssertCurrentState(healedAnimator, IdleStateName);
+        AssertCurrentState(damagedAnimator, "Damaged");
+    }
+
     // ---------------- ヘルパー ----------------
+
+    // (ここから #317 の回復ヒット用ヘルパー)
+    // 対象のルート配下のModel(Animator付き)に、Idle/Damaged/Downを持つControllerとHitReaction_ChildViewを付ける
+    Animator AttachHitReaction(Transform characterRoot)
+    {
+        var animator = characterRoot.GetComponentInChildren<Animator>();
+        var controller = Spawn(new AnimatorController());
+        controller.AddLayer("Base Layer");
+        var stateMachine = controller.layers[0].stateMachine;
+        stateMachine.AddState(IdleStateName); // 最初に追加したステートが既定ステートになる
+        stateMachine.AddState("Damaged");
+        stateMachine.AddState("Down");
+        animator.runtimeAnimatorController = controller;
+        animator.Rebind(); // 後から差し替えたControllerのステートをHasStateで見つけられるようにする
+
+        var hitReaction = animator.gameObject.AddComponent<HitReaction_ChildView>();
+        SetPrivateField(hitReaction, "_animator", animator); // クローン側のAwakeはEditModeで呼ばれないことがあるため注入する
+        return animator;
+    }
+
+    // PlayerDataAsset.HPの既定は0で戦闘不能扱いになるため、生きている状態(HP満タン)で取り出す
+    static CharacterStatus GetAlly(Fixture fixture, int partyIndex)
+    {
+        var ally = fixture.BattleMemberManager.Characters.Single(c => c.Team == CharacterTeam.Player && c.PartyIndex == partyIndex);
+        ally.SetCurrentHp(ally.MaxHp);
+        return ally;
+    }
+
+    // 使用者(PartyIndex=0の味方)のModelにAbilityMotion_ChildViewと、モーション用ステート"motion"を持つControllerを付ける
+    void AttachActorMotion(Fixture fixture)
+    {
+        var animator = GetAllyTransforms(fixture.View)[0].GetComponentInChildren<Animator>();
+        var controller = Spawn(new AnimatorController());
+        controller.AddLayer("Base Layer");
+        var stateMachine = controller.layers[0].stateMachine;
+        stateMachine.AddState(IdleStateName);
+        stateMachine.AddState("motion");
+        animator.runtimeAnimatorController = controller;
+
+        // 使用者のモーション要求ではアビリティ名ポップアップも出るため、AbilityNameObject_Viewを持つプレハブに差し替える
+        var namePrefab = Spawn(new GameObject("AbilityNamePrefab", typeof(RectTransform)));
+        var nameText = new GameObject("Text", typeof(RectTransform));
+        nameText.transform.SetParent(namePrefab.transform);
+        SetPrivateField(namePrefab.AddComponent<AbilityNameObject_View>(), "_nameText", nameText.AddComponent<TextMeshProUGUI>());
+        SetPrivateField(fixture.View, "_abilityNameObjectPrefab", namePrefab);
+
+        var motion = animator.gameObject.AddComponent<AbilityMotion_ChildView>();
+        SetPrivateField(motion, "_animator", animator); // クローン側のAwakeはEditModeで呼ばれないことがあるため注入する
+    }
+
+    // 使用者(PartyIndex=0の味方)が1ヒットだけのモーションを要求し、NotifyHitでOnHitを流す
+    static void RequestAndNotifyHit(Fixture fixture, params AbilityHitTargetDamage[] targetDamages)
+    {
+        fixture.AbilityMotionState.RequestMotion(new AbilityMotionRequest(GetAlly(fixture, 0).Id, "ability", "motion", new[]
+        {
+            new AbilityHit(targetDamages),
+        }, AttributeType.None, AttackType.Melee));
+        fixture.AbilityMotionState.NotifyHit();
+    }
 
     class Fixture
     {
@@ -513,6 +637,8 @@ public class FieldCharacter_ParentView_Test
         public RectTransform AbilityNameUiRoot;
         public BattleIntro_ViewModel ViewModel;
         public HpStopperReleaseNoticeState NoticeState;
+        public AbilityMotionState AbilityMotionState;
+        public BattleMemberManager BattleMemberManager;
         public List<Vector3> AllySlotPositions;
         public List<Vector3> EnemySlotPositions;
         public Vector3 AllyEntryOffset;
@@ -560,8 +686,9 @@ public class FieldCharacter_ParentView_Test
         var battleMemberManager = new BattleMemberManager(battleSetupData);
         var viewModel = new BattleIntro_ViewModel(battleMemberManager, new BattleIntroState(), battleSetupData);
         var noticeState = new HpStopperReleaseNoticeState();
+        var abilityMotionState = new AbilityMotionState();
 
-        view.Construct(viewModel, battleMemberManager, new AbilityMotionState(), noticeState);
+        view.Construct(viewModel, battleMemberManager, abilityMotionState, noticeState);
 
         // Instantiateしたクローン側のAwakeはEditModeでは呼ばれないことがあるため、
         // EntryMotion_ChildViewがAwakeでキャッシュするAnimator参照を明示的に注入しておく
@@ -574,6 +701,8 @@ public class FieldCharacter_ParentView_Test
             AbilityNameUiRoot = abilityNameUiRoot,
             ViewModel = viewModel,
             NoticeState = noticeState,
+            AbilityMotionState = abilityMotionState,
+            BattleMemberManager = battleMemberManager,
             AllySlotPositions = allySlotPositions,
             EnemySlotPositions = enemySlotPositions,
             AllyEntryOffset = allyEntryOffset,
@@ -676,6 +805,7 @@ public class FieldCharacter_ParentView_Test
         {
             var playerAsset = Spawn(ScriptableObject.CreateInstance<PlayerDataAsset>());
             playerAsset.Name = $"Player{i}";
+            playerAsset.HP = 100; // 既定の0だと生成直後から戦闘不能(IsAlive=false)になるため
             playerPairs.Add(new PlayerDataPositionPair(playerAsset, i));
         }
 

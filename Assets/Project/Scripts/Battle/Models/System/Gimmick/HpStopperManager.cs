@@ -29,7 +29,8 @@ public class HpStopperManager
     void OnMotionRequested(AbilityMotionRequest request)
     {
         var attack = new HpStopperAttackInfo(request.Attribute, request.AttackType);
-        var targets = request.Hits.SelectMany(hit => hit.TargetDamages.Select(td => td.Target)).Distinct();
+        // 回復ヒットの対象は攻撃を受けていないので、解除条件の評価対象にしない
+        var targets = request.Hits.SelectMany(hit => hit.TargetDamages.Where(td => !td.IsHeal).Select(td => td.Target)).Distinct();
         foreach (var target in targets)
         {
             var stopper = target.HpStopper;

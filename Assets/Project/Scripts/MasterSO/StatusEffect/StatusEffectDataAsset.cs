@@ -21,6 +21,15 @@ public abstract class StatusEffectDataAsset : ScriptableObject
     {
     }
 
+    // 付与中、持ち主が受けるダメージに掛ける倍率(1=軽減なし、0.7=30%軽減)。複数の効果の倍率は掛け合わせる(D-197)
+    public virtual float DamageTakenMultiplier => 1f;
+
+    // trueなら、DamageTakenMultiplierは持ち主が受ける最初の1ヒットにだけ掛かり、そのヒットのHP反映で解除される(D-196)
+    public virtual bool IsConsumedByHit => false;
+
+    // 持ち主に付いている間、incoming(これから付けようとする効果)の付与を断るか。断ると付与されない(D-199)
+    public virtual bool PreventsApplicationOf(StatusEffectDataAsset incoming) => false;
+
     private void OnValidate()
     {
         if (string.IsNullOrEmpty(id))

@@ -8,6 +8,10 @@ public interface IAbilityContext
     IReadOnlyList<ICharacterBuffState> Enemies { get; }
     int GetSelfSpecialParameterValue(SpecialParameterDataAsset parameter);
     int GetSelfCurrentHp();
+
+    // characterIdが今受けるダメージにかかる軽減の倍率(敵AIの予測用)。includeOneHitがfalseなら最初の1ヒットで解除される軽減を含めない。
+    // 既定は軽減なし
+    float GetDamageTakenMultiplier(string characterId, bool includeOneHit) => 1f;
 }
 
 public interface ICharacterBuffState
@@ -31,6 +35,7 @@ public class AbilityContext : IAbilityContext
     {
         _self = self;
         _specialParameterManager = specialParameterManager;
+        _statusEffectManager = statusEffectManager;
         Self = statusEffectManager.GetBuffState(self.Id);
         Allies = characters
             .Where(c => c.Team == self.Team && c.Id != self.Id)
@@ -44,6 +49,7 @@ public class AbilityContext : IAbilityContext
 
     readonly CharacterStatus _self;
     readonly SpecialParameterManager _specialParameterManager;
+    readonly StatusEffectManager _statusEffectManager;
 
     public ICharacterBuffState Self { get; }
     public IReadOnlyList<ICharacterBuffState> Allies { get; }
@@ -53,4 +59,7 @@ public class AbilityContext : IAbilityContext
         _specialParameterManager.GetValue(_self.Id, parameter);
 
     public int GetSelfCurrentHp() => _self.CurrentHp.CurrentValue;
+
+    public float GetDamageTakenMultiplier(string characterId, bool includeOneHit) =>
+        _statusEffectManager.GetDamageTakenMultiplier(characterId, includeOneHit);
 }

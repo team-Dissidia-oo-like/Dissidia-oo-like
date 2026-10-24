@@ -12,6 +12,7 @@ using System.Linq;
 // 選択UI/AIが無い手番(現状は敵)向けに、暫定的に対象候補の先頭(0番目)を選ぶ。
 // 相手チームへの単体攻撃の対象がかばわれていれば、対象解決の直後に対象そのものをかばうキャラへすり替え、
 // 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
+// クリティカルは、技を選んだ時点でヒット→対象の順に全部判定する(D-212・D-214)。randomがnullなら判定しない。
 public static class AbilityExecutor
 {
     public static void Execute(
@@ -22,7 +23,8 @@ public static class AbilityExecutor
         SpecialParameterManager specialParameterManager,
         TurnOrderCalculator turnOrderCalculator,
         AbilityMotionState abilityMotionState,
-        CharacterStatus selectedTarget = null)
+        CharacterStatus selectedTarget = null,
+        IRandomSource random = null)
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager);
         // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
@@ -59,14 +61,25 @@ public static class AbilityExecutor
         // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
         // 威力計算は将来的に乱数が入り毎回変動しうるため、ヒットごとにCalculateDamagePerHitを都度呼び出し、
         // その結果をHP反映(NotifyHit時)・表示の両方で使い回すことでズレが起きないようにする
+        // 対象の被ダメージ軽減(D-196)も同じ式で掛ける。1ヒットで解除される軽減(気合)は、対象の最初のヒットだけに使い、
+        // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
+        var usedReductions = new HashSet<ActiveStatusEffect>();
         var hits = new List<AbilityHit>();
         for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
         {
             var targetDamages = new List<AbilityHitTargetDamage>();
             foreach (var target in targets)
             {
-                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute);
-                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage));
+                var isHeal = ability.EffectType == AbilityEffectType.Heal;
+                if (isHeal)
+                {
+                    targetDamages.Add(new AbilityHitTargetDamage(target, CalculateRoundedHealPerHit(powerPerHit, user), isHeal: true));
+                    continue;
+                }
+                var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
+                var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier, isCritical);
+                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken), isCritical: isCritical));
             }
             hits.Add(new AbilityHit(targetDamages));
         }
@@ -115,20 +128,55 @@ public static class AbilityExecutor
 
     // 実際に撃ったときの1発のダメージを、HPを変えずに求める。敵AIの「倒せる」判定が使う(D-155)。
     // 実行時(Execute)と同じ式・同じ丸めを通すので、予測と実際がずれない
+    // 対象が今持っている被ダメージ軽減のうち、1ヒットで解除されるもの(気合)は含めない(最初の1ヒットだけに掛かるため。PredictTotalDamageが数える)
     public static int PredictDamagePerHit(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context) =>
-        CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute);
+        CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute,
+            context.GetDamageTakenMultiplier(target.Id, includeOneHit: false));
 
-    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute) =>
-        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute));
+    // 全ヒットの合計の予測。1ヒットで解除される軽減(気合)は最初の1ヒットだけに掛ける。敵AIの「倒せる」判定が使う(D-196)。
+    // 予測のために軽減の効果は使わない(外さない)
+    public static int PredictTotalDamage(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context)
+    {
+        var attackCount = ability.CalculateAttackCount(context);
+        if (attackCount <= 0) return 0;
 
-    // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))
-    // トラップ(TrapExecutor)も同じ式を使う(D-160)
-    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute)
+        var power = ability.CalculatePower(context);
+        var firstHit = CalculateRoundedDamagePerHit(power, user, target, ability.AttackType, ability.Attribute,
+            context.GetDamageTakenMultiplier(target.Id, includeOneHit: true));
+        return firstHit + PredictDamagePerHit(ability, user, target, context) * (attackCount - 1);
+    }
+
+    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false) =>
+        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical));
+
+    // そのヒットで使う、1ヒットで解除される軽減を外す処理。使う軽減が無ければnull
+    internal static Action CreateConsumeAction(StatusEffectManager statusEffectManager, CharacterStatus target, DamageTaken taken)
+    {
+        if (taken.Consumed.Count == 0) return null;
+
+        return () =>
+        {
+            foreach (var effect in taken.Consumed)
+            {
+                statusEffectManager.Remove(target.Id, effect);
+            }
+        };
+    }
+
+    // 1発あたりの回復量 = max(0, Power + 使用者Attack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
+    // 最大HPでの頭打ちはHPへ反映するとき(CharacterStatus.ApplyHeal)に行い、ここでは掛けない(表示は計算値のまま)
+    static int CalculateRoundedHealPerHit(float power, CharacterStatus user) =>
+        (int)Math.Round(Math.Max(0f, power + user.Attack));
+
+    // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
+    // トラップ(TrapExecutor)も同じ式を使う(D-160)。乱数は引かず、クリティカルかは判定済みの値を受け取る(予測・トラップは常にfalse。D-214)
+    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false)
     {
         var rawDamage = power + (user.Attack - target.Defense);
         var attributeMultiplier = 1f - target.GetAttributeResistance(attribute);
         var attackTypeMultiplier = 1f - target.GetAttackTypeResistance(attackType);
-        return Math.Max(0f, rawDamage * attributeMultiplier * attackTypeMultiplier);
+        var criticalMultiplier = isCritical ? CriticalRule.Multiplier : 1f;
+        return Math.Max(0f, rawDamage * attributeMultiplier * attackTypeMultiplier * damageTakenMultiplier * criticalMultiplier);
     }
 
     static List<CharacterStatus> ResolveTargets(
@@ -166,6 +214,7 @@ public static class AbilityExecutor
         recipient switch
         {
             BuffRecipient.AlliesExceptSelf => characters.Where(c => c.Team == user.Team && c != user && c.IsAlive).ToList(),
+            BuffRecipient.AllAllies => characters.Where(c => c.Team == user.Team && c.IsAlive).ToList(),
             _ => new List<CharacterStatus> { user },
         };
 

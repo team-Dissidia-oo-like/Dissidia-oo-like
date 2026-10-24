@@ -15,6 +15,9 @@ public class AbilityDataAsset : ScriptableObject
     public AttackType AttackType;
     public AttributeType Attribute;
     public AbilityTarget Target;
+    // ヒットでダメージを与えるか、HPを回復するか。既定はダメージ。Healのとき回復量は Power + 使用者のAttack
+    // (対象の防御・耐性は見ない。最大HPで頭打ちになる)
+    public AbilityEffectType EffectType;
 
     public BuffDataAsset[] TriggeredBuffs;
     // TriggeredBuffsを誰に付けるか(D-191)。既定は使った本人。付けたキャラ(Source)はどの付き先でも使った本人

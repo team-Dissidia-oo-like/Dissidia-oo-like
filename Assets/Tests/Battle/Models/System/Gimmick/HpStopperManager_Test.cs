@@ -61,6 +61,49 @@ public class HpStopperManager_Test
         Assert.DoesNotThrow(() => RequestSingleHit(abilityMotionState, target));
     }
 
+    // 回復のみのモーション要求(チケット#317)では、対象のストッパーの解除条件を評価しない
+    [Test]
+    public void OnMotionRequested_回復ヒットだけの要求では解除条件を評価しない()
+    {
+        var (manager, abilityMotionState, target, condition) = CreateSingleEnemyContext(shouldRelease: true);
+
+        abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
+        {
+            new AbilityHit(new[] { new AbilityHitTargetDamage(target, 1, isHeal: true) }),
+        }, AttributeType.Fire, AttackType.Melee));
+
+        Assert.AreEqual(0, condition.CallCount);
+    }
+
+    // 回復のみのモーション要求では、解除条件を満たす状態でも予約が立たない
+    [Test]
+    public void OnMotionRequested_回復ヒットだけの要求では予約が立たない()
+    {
+        var (manager, abilityMotionState, target, condition) = CreateSingleEnemyContext(shouldRelease: true);
+
+        abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
+        {
+            new AbilityHit(new[] { new AbilityHitTargetDamage(target, 1, isHeal: true) }),
+        }, AttributeType.Fire, AttackType.Melee));
+
+        Assert.IsFalse(target.HpStopper.HasPendingRelease);
+    }
+
+    // 同じ対象への回復ヒットとダメージヒットが同じ要求にあるときは、ダメージぶんとして評価は1回だけ行われる
+    [Test]
+    public void OnMotionRequested_回復ヒットとダメージヒットが混在する対象はダメージとして1回だけ評価される()
+    {
+        var (manager, abilityMotionState, target, condition) = CreateSingleEnemyContext(shouldRelease: true);
+
+        abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
+        {
+            new AbilityHit(new[] { new AbilityHitTargetDamage(target, 1, isHeal: true) }),
+            new AbilityHit(new[] { new AbilityHitTargetDamage(target, 1) }),
+        }, AttributeType.Fire, AttackType.Melee));
+
+        Assert.AreEqual(1, condition.CallCount);
+    }
+
     // 同じモーション内で同じ対象へ複数ヒットしても(全体攻撃の多段ヒット等)、
     // OnMotionRequestedのDistinctにより解除条件の評価は1回だけになる
     [Test]
