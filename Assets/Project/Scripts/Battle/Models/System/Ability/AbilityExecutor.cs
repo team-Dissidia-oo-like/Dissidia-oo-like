@@ -15,7 +15,7 @@ using System.Linq;
 // クリティカルは、技を選んだ時点でヒット→対象の順に全部判定する(D-212・D-214)。randomがnullなら判定しない。
 public static class AbilityExecutor
 {
-    public static void Execute(
+    public static AbilityReservations Execute(
         AbilityDataAsset ability,
         CharacterStatus user,
         IReadOnlyList<CharacterStatus> characters,
@@ -44,6 +44,8 @@ public static class AbilityExecutor
         // 発動時の名前ポップアップに出す名前。内容が変化していれば変化後の表示名(例: 疾風斬り+)
         var enhancedName = ability.ResolveEnhancedName(context);
         var abilityName = string.IsNullOrEmpty(enhancedName) ? ability.Name : enhancedName;
+        // 反撃の予約は、下のTriggeredBuffs/TriggeredDebuffsの付与より前に取る(D-227)。誰が反撃するかは技を選んだ時点で決まる
+        var reservations = ReserveCounters(user, targets, attackCount, statusEffectManager);
 
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
         // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
@@ -58,31 +60,7 @@ public static class AbilityExecutor
             }
         }
 
-        // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
-        // 威力計算は将来的に乱数が入り毎回変動しうるため、ヒットごとにCalculateDamagePerHitを都度呼び出し、
-        // その結果をHP反映(NotifyHit時)・表示の両方で使い回すことでズレが起きないようにする
-        // 対象の被ダメージ軽減(D-196)も同じ式で掛ける。1ヒットで解除される軽減(気合)は、対象の最初のヒットだけに使い、
-        // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
-        var usedReductions = new HashSet<ActiveStatusEffect>();
-        var hits = new List<AbilityHit>();
-        for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
-        {
-            var targetDamages = new List<AbilityHitTargetDamage>();
-            foreach (var target in targets)
-            {
-                var isHeal = ability.EffectType == AbilityEffectType.Heal;
-                if (isHeal)
-                {
-                    targetDamages.Add(new AbilityHitTargetDamage(target, CalculateRoundedHealPerHit(powerPerHit, user), isHeal: true));
-                    continue;
-                }
-                var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
-                var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
-                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier, isCritical);
-                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken), isCritical: isCritical));
-            }
-            hits.Add(new AbilityHit(targetDamages));
-        }
+        var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager);
 
         foreach (var target in targets)
         {
@@ -104,6 +82,78 @@ public static class AbilityExecutor
         var focusTarget = cover != null ? cover.Coverer : selectedTarget ?? targets.FirstOrDefault();
         abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, abilityName, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
             additionalEffect: additionalEffect, cover: cover));
+        return reservations;
+    }
+
+    // 反撃の実行(D-230)。反撃のアビリティを、攻撃者を対象にした1回の攻撃としてモーション要求にする。
+    // ダメージの式(耐性・軽減)・HPへの反映・ダメージ表示・HPストッパーの評価は、Executeと同じ経路(CreateHits・AbilityMotionState)を通る。
+    // すり替わり・かばう・予約(反撃への反撃)・自身のバフ/デバフの付与・追加効果は通さない。反撃の予約は返さないので、反撃は反撃を呼ばない(D-231)。
+    // turnOrderCalculatorはExecuteと引数をそろえるためのもので、今は使わない(追加効果を通さないため)
+    public static void ExecuteCounter(
+        AbilityDataAsset counterAbility,
+        CharacterStatus counterer,
+        CharacterStatus attacker,
+        IReadOnlyList<CharacterStatus> characters,
+        StatusEffectManager statusEffectManager,
+        SpecialParameterManager specialParameterManager,
+        TurnOrderCalculator turnOrderCalculator,
+        AbilityMotionState abilityMotionState)
+    {
+        var context = new AbilityContext(counterer, characters, statusEffectManager, specialParameterManager);
+        var attackCount = counterAbility.CalculateAttackCount(context);
+        var motionStateName = counterAbility.ResolveMotionStateName(context);
+        var powerPerHit = counterAbility.CalculatePower(context);
+        var hits = CreateHits(counterAbility, powerPerHit, attackCount, counterer, new List<CharacterStatus> { attacker }, statusEffectManager);
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(counterer.Id, counterAbility.Name, motionStateName, hits, counterAbility.Attribute, counterAbility.AttackType, attacker));
+    }
+
+    // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
+    // 威力計算は将来的に乱数が入り毎回変動しうるため、ヒットごとにCalculateDamagePerHitを都度呼び出し、
+    // その結果をHP反映(NotifyHit時)・表示の両方で使い回すことでズレが起きないようにする
+    // 対象の被ダメージ軽減(D-196)も同じ式で掛ける。1ヒットで解除される軽減(気合)は、対象の最初のヒットだけに使い、
+    // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
+    // ExecuteCounterも同じ計算を通す(D-230)
+    static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager)
+    {
+        var usedReductions = new HashSet<ActiveStatusEffect>();
+        var hits = new List<AbilityHit>();
+        for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
+        {
+            var targetDamages = new List<AbilityHitTargetDamage>();
+            foreach (var target in targets)
+            {
+                var isHeal = ability.EffectType == AbilityEffectType.Heal;
+                if (isHeal)
+                {
+                    targetDamages.Add(new AbilityHitTargetDamage(target, CalculateRoundedHealPerHit(powerPerHit, user), isHeal: true));
+                    continue;
+                }
+                var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
+                var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier, isCritical);
+                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken), isCritical: isCritical));
+            }
+            hits.Add(new AbilityHit(targetDamages));
+        }
+        return hits;
+    }
+
+    // 相手チームへの攻撃回数1以上の技で、かばった後の対象のうち反撃の効果を持つ者を、対象の並び順に予約する(D-228)。
+    // ダメージ量・ヒット数は問わず、持ち主ごとに1件。味方への技・攻撃回数0の技は空
+    static AbilityReservations ReserveCounters(CharacterStatus user, IReadOnlyList<CharacterStatus> targets, int attackCount, StatusEffectManager statusEffectManager)
+    {
+        if (attackCount < 1 || statusEffectManager == null) return AbilityReservations.Empty;
+
+        var counters = new List<CounterReservation>();
+        foreach (var target in targets.Where(t => t.Team != user.Team))
+        {
+            var counterAbility = statusEffectManager.FindCounterAbility(target.Id);
+            if (counterAbility != null)
+            {
+                counters.Add(new CounterReservation(target, user, counterAbility));
+            }
+        }
+        return new AbilityReservations(counters);
     }
 
     // 追加効果を持つか = ApplyAdditionalEffectを上書きしているか。型ごとに1回だけ調べて覚える。
