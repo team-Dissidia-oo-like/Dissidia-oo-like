@@ -60,7 +60,7 @@ public static class AbilityExecutor
             }
         }
 
-        var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager);
+        var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager, random);
 
         foreach (var target in targets)
         {
@@ -113,7 +113,7 @@ public static class AbilityExecutor
     // 対象の被ダメージ軽減(D-196)も同じ式で掛ける。1ヒットで解除される軽減(気合)は、対象の最初のヒットだけに使い、
     // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
     // ExecuteCounterも同じ計算を通す(D-230)
-    static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager)
+    static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager, IRandomSource random = null)
     {
         var usedReductions = new HashSet<ActiveStatusEffect>();
         var hits = new List<AbilityHit>();
