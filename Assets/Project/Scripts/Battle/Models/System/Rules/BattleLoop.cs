@@ -30,6 +30,8 @@ public class BattleLoop
         TotalDamagePopupState totalDamagePopupState,
         // 省略時はSystemRandomSourceを使うものを作る(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
         EnemyAbilitySelector enemyAbilitySelector = null,
+        // 省略時は使用回数を数えない(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        AbilityUseManager abilityUseManager = null)
         // クリティカルの判定に使う乱数(D-214)。省略時はSystemRandomSourceを使う(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
         IRandomSource random = null)
     {
@@ -45,6 +47,7 @@ public class BattleLoop
         _hpStopperReleaseNoticeState = hpStopperReleaseNoticeState;
         _totalDamagePopupState = totalDamagePopupState;
         _enemyAbilitySelector = enemyAbilitySelector ?? new EnemyAbilitySelector(new SystemRandomSource());
+        _abilityUseManager = abilityUseManager;
         _random = random ?? new SystemRandomSource();
     }
 
@@ -60,6 +63,7 @@ public class BattleLoop
     readonly HpStopperReleaseNoticeState _hpStopperReleaseNoticeState;
     readonly TotalDamagePopupState _totalDamagePopupState;
     readonly EnemyAbilitySelector _enemyAbilitySelector;
+    readonly AbilityUseManager _abilityUseManager;
     readonly IRandomSource _random;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
@@ -121,7 +125,7 @@ public class BattleLoop
     async UniTask ExecutePlayerTurnAsync(CharacterStatus actor, CancellationToken cancellation)
     {
         // 使用可否の判定に使う状態はBattleLoopが持つManager群から組み立てて渡す(BattleMenuManagerに状態効果を知らせないため)
-        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
         _battleMenuManager.StartSelection(actor, _characters, context);
         var selection = await WaitForSelectionAsync(cancellation);
 
@@ -133,6 +137,7 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
+        AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _abilityUseManager);
         var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random);
         await WaitForMotionFinishedAsync(cancellation);
         await PlayCountersAsync(reservations.Counters, cancellation);
@@ -157,10 +162,11 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
         if (action == null) return;
 
+        AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _abilityUseManager);
         var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _random);
         await WaitForMotionFinishedAsync(cancellation);
         await PlayCountersAsync(reservations.Counters, cancellation);
