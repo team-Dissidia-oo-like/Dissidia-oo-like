@@ -329,6 +329,32 @@ public class StatusEffectManager
         return new DamageTaken(multiplier, consumed);
     }
 
+    // attackerIdがtargetIdを攻撃するときのクリティカル率(0〜1。D-215)。
+    // 基本率に、攻撃者が持つCriticalRateBuffDataAssetの加算分を足す。OnlyWhenTargetHasNoBuffsの効果は、
+    // 対象にバフ(BuffDataAsset)が1つも付いていないときだけ足す(デバフ・トラップは数えない。D-216)
+    public float GetCriticalRate(string attackerId, string targetId)
+    {
+        var rate = CriticalRule.BaseRate;
+        var targetHasBuff = false;
+        var targetChecked = false;
+        foreach (var effect in GetOrCreateList(attackerId))
+        {
+            if (effect.Asset is not CriticalRateBuffDataAsset criticalBuff) continue;
+
+            if (criticalBuff.OnlyWhenTargetHasNoBuffs)
+            {
+                if (!targetChecked)
+                {
+                    targetHasBuff = GetOrCreateList(targetId).Any(e => e.Asset is BuffDataAsset);
+                    targetChecked = true;
+                }
+                if (targetHasBuff) continue;
+            }
+            rate += criticalBuff.Rate;
+        }
+        return Math.Clamp(rate, 0f, 1f);
+    }
+
     public IReadOnlyList<ActiveStatusEffect> GetActiveEffects(string characterId) => GetOrCreateList(characterId);
 
     public ICharacterBuffState GetBuffState(string characterId) => new CharacterBuffState(GetOrCreateList(characterId));
