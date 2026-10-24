@@ -32,6 +32,8 @@ public class BattleLoop
         EnemyAbilitySelector enemyAbilitySelector = null,
         // 省略時は使用回数を数えない(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
         AbilityUseManager abilityUseManager = null)
+        // クリティカルの判定に使う乱数(D-214)。省略時はSystemRandomSourceを使う(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        IRandomSource random = null)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -46,6 +48,7 @@ public class BattleLoop
         _totalDamagePopupState = totalDamagePopupState;
         _enemyAbilitySelector = enemyAbilitySelector ?? new EnemyAbilitySelector(new SystemRandomSource());
         _abilityUseManager = abilityUseManager;
+        _random = random ?? new SystemRandomSource();
     }
 
     readonly TurnManager _turnManager;
@@ -61,6 +64,7 @@ public class BattleLoop
     readonly TotalDamagePopupState _totalDamagePopupState;
     readonly EnemyAbilitySelector _enemyAbilitySelector;
     readonly AbilityUseManager _abilityUseManager;
+    readonly IRandomSource _random;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
     {
@@ -134,7 +138,9 @@ public class BattleLoop
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
         AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _abilityUseManager);
+        var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random);
         await WaitForMotionFinishedAsync(cancellation);
+        await PlayCountersAsync(reservations.Counters, cancellation);
     }
 
     // トラップの要求を1つずつAbilityMotionStateに渡し、演出の終わりを待ってから次へ進む(AbilityMotionStateは1度に1つの要求が前提)。
@@ -161,7 +167,27 @@ public class BattleLoop
         if (action == null) return;
 
         AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _abilityUseManager);
+        var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _random);
         await WaitForMotionFinishedAsync(cancellation);
+        await PlayCountersAsync(reservations.Counters, cancellation);
+    }
+
+    // 攻撃者の技のモーションが終わった後に、予約された反撃を対象の並び順に1人ずつ再生する(D-227・D-229)。
+    // 攻撃の終了時合計ダメージポップアップが表示中なら、消えるのを待ってから始める。
+    // 反撃する者か攻撃者が倒れていれば見送る(D-232)。要求は再生の直前に作る。
+    // 待ち受けは要求より先に始める(演出が同じフレームで終わっても終了通知を取りこぼさないため)。
+    // 反撃はExecuteCounterで要求するので、反撃の予約は生まれず、反撃は反撃を呼ばない(D-231)
+    async UniTask PlayCountersAsync(IReadOnlyList<CounterReservation> counters, CancellationToken cancellation)
+    {
+        foreach (var counter in counters)
+        {
+            await WaitForTotalDamagePopupGoneAsync(cancellation);
+            if (!counter.Counterer.IsAlive || !counter.Attacker.IsAlive) continue;
+
+            var finished = WaitForMotionFinishedAsync(cancellation);
+            AbilityExecutor.ExecuteCounter(counter.Ability, counter.Counterer, counter.Attacker, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState);
+            await finished;
+        }
     }
 
     // AbilityMotionState.OnMotionFinishedの次の1回の発火をUniTaskとして待つ(モーション再生完了まで次ターンに進まないようにする)

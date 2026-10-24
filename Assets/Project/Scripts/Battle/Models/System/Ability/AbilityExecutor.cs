@@ -15,9 +15,10 @@ using System.Linq;
 // 倍率(NextAbilityBuffDataAsset.DamageMultiplier)は1発ごとのダメージに掛け、回復量には掛けない(D-208)。
 // 相手チームへの単体攻撃の対象がかばわれていれば、対象解決の直後に対象そのものをかばうキャラへすり替え、
 // 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
+// クリティカルは、技を選んだ時点でヒット→対象の順に全部判定する(D-212・D-214)。randomがnullなら判定しない。
 public static class AbilityExecutor
 {
-    public static void Execute(
+    public static AbilityReservations Execute(
         AbilityDataAsset ability,
         CharacterStatus user,
         IReadOnlyList<CharacterStatus> characters,
@@ -27,6 +28,7 @@ public static class AbilityExecutor
         AbilityMotionState abilityMotionState,
         CharacterStatus selectedTarget = null,
         AbilityUseManager abilityUseManager = null)
+        IRandomSource random = null)
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager, abilityUseManager);
         // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
@@ -62,6 +64,8 @@ public static class AbilityExecutor
             }
             if (!skipUseCost) abilityUseManager.Consume(user.Id, ability);
         }
+        // 反撃の予約は、下のTriggeredBuffs/TriggeredDebuffsの付与より前に取る(D-227)。誰が反撃するかは技を選んだ時点で決まる
+        var reservations = ReserveCounters(user, targets, attackCount, statusEffectManager);
 
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
         // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
@@ -93,6 +97,7 @@ public static class AbilityExecutor
             }
             hits.Add(new AbilityHit(targetDamages));
         }
+        var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager, random);
 
         foreach (var target in targets)
         {
@@ -114,6 +119,78 @@ public static class AbilityExecutor
         var focusTarget = cover != null ? cover.Coverer : selectedTarget ?? targets.FirstOrDefault();
         abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, abilityName, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
             additionalEffect: additionalEffect, cover: cover));
+        return reservations;
+    }
+
+    // 反撃の実行(D-230)。反撃のアビリティを、攻撃者を対象にした1回の攻撃としてモーション要求にする。
+    // ダメージの式(耐性・軽減)・HPへの反映・ダメージ表示・HPストッパーの評価は、Executeと同じ経路(CreateHits・AbilityMotionState)を通る。
+    // すり替わり・かばう・予約(反撃への反撃)・自身のバフ/デバフの付与・追加効果は通さない。反撃の予約は返さないので、反撃は反撃を呼ばない(D-231)。
+    // turnOrderCalculatorはExecuteと引数をそろえるためのもので、今は使わない(追加効果を通さないため)
+    public static void ExecuteCounter(
+        AbilityDataAsset counterAbility,
+        CharacterStatus counterer,
+        CharacterStatus attacker,
+        IReadOnlyList<CharacterStatus> characters,
+        StatusEffectManager statusEffectManager,
+        SpecialParameterManager specialParameterManager,
+        TurnOrderCalculator turnOrderCalculator,
+        AbilityMotionState abilityMotionState)
+    {
+        var context = new AbilityContext(counterer, characters, statusEffectManager, specialParameterManager);
+        var attackCount = counterAbility.CalculateAttackCount(context);
+        var motionStateName = counterAbility.ResolveMotionStateName(context);
+        var powerPerHit = counterAbility.CalculatePower(context);
+        var hits = CreateHits(counterAbility, powerPerHit, attackCount, counterer, new List<CharacterStatus> { attacker }, statusEffectManager);
+        abilityMotionState.RequestMotion(new AbilityMotionRequest(counterer.Id, counterAbility.Name, motionStateName, hits, counterAbility.Attribute, counterAbility.AttackType, attacker));
+    }
+
+    // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
+    // 威力計算は将来的に乱数が入り毎回変動しうるため、ヒットごとにCalculateDamagePerHitを都度呼び出し、
+    // その結果をHP反映(NotifyHit時)・表示の両方で使い回すことでズレが起きないようにする
+    // 対象の被ダメージ軽減(D-196)も同じ式で掛ける。1ヒットで解除される軽減(気合)は、対象の最初のヒットだけに使い、
+    // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
+    // ExecuteCounterも同じ計算を通す(D-230)
+    static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager, IRandomSource random = null)
+    {
+        var usedReductions = new HashSet<ActiveStatusEffect>();
+        var hits = new List<AbilityHit>();
+        for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
+        {
+            var targetDamages = new List<AbilityHitTargetDamage>();
+            foreach (var target in targets)
+            {
+                var isHeal = ability.EffectType == AbilityEffectType.Heal;
+                if (isHeal)
+                {
+                    targetDamages.Add(new AbilityHitTargetDamage(target, CalculateRoundedHealPerHit(powerPerHit, user), isHeal: true));
+                    continue;
+                }
+                var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
+                var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier, isCritical);
+                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken), isCritical: isCritical));
+            }
+            hits.Add(new AbilityHit(targetDamages));
+        }
+        return hits;
+    }
+
+    // 相手チームへの攻撃回数1以上の技で、かばった後の対象のうち反撃の効果を持つ者を、対象の並び順に予約する(D-228)。
+    // ダメージ量・ヒット数は問わず、持ち主ごとに1件。味方への技・攻撃回数0の技は空
+    static AbilityReservations ReserveCounters(CharacterStatus user, IReadOnlyList<CharacterStatus> targets, int attackCount, StatusEffectManager statusEffectManager)
+    {
+        if (attackCount < 1 || statusEffectManager == null) return AbilityReservations.Empty;
+
+        var counters = new List<CounterReservation>();
+        foreach (var target in targets.Where(t => t.Team != user.Team))
+        {
+            var counterAbility = statusEffectManager.FindCounterAbility(target.Id);
+            if (counterAbility != null)
+            {
+                counters.Add(new CounterReservation(target, user, counterAbility));
+            }
+        }
+        return new AbilityReservations(counters);
     }
 
     // 追加効果を持つか = ApplyAdditionalEffectを上書きしているか。型ごとに1回だけ調べて覚える。
@@ -138,26 +215,58 @@ public static class AbilityExecutor
 
     // 実際に撃ったときの1発のダメージを、HPを変えずに求める。敵AIの「倒せる」判定が使う(D-155)。
     // 実行時(Execute)と同じ式・同じ丸めを通すので、予測と実際がずれない
+    // 対象が今持っている被ダメージ軽減のうち、1ヒットで解除されるもの(気合)は含めない(最初の1ヒットだけに掛かるため。PredictTotalDamageが数える)
     public static int PredictDamagePerHit(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context) =>
-        CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute);
+        CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute,
+            context.GetDamageTakenMultiplier(target.Id, includeOneHit: false));
 
     // damageMultiplier: 大地の魔力のような、守備・耐性を掛けた後のダメージに掛ける倍率
     static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageMultiplier = 1f) =>
         (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute) * damageMultiplier);
+    // 全ヒットの合計の予測。1ヒットで解除される軽減(気合)は最初の1ヒットだけに掛ける。敵AIの「倒せる」判定が使う(D-196)。
+    // 予測のために軽減の効果は使わない(外さない)
+    public static int PredictTotalDamage(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context)
+    {
+        var attackCount = ability.CalculateAttackCount(context);
+        if (attackCount <= 0) return 0;
+
+        var power = ability.CalculatePower(context);
+        var firstHit = CalculateRoundedDamagePerHit(power, user, target, ability.AttackType, ability.Attribute,
+            context.GetDamageTakenMultiplier(target.Id, includeOneHit: true));
+        return firstHit + PredictDamagePerHit(ability, user, target, context) * (attackCount - 1);
+    }
+
+    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false) =>
+        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical));
+
+    // そのヒットで使う、1ヒットで解除される軽減を外す処理。使う軽減が無ければnull
+    internal static Action CreateConsumeAction(StatusEffectManager statusEffectManager, CharacterStatus target, DamageTaken taken)
+    {
+        if (taken.Consumed.Count == 0) return null;
+
+        return () =>
+        {
+            foreach (var effect in taken.Consumed)
+            {
+                statusEffectManager.Remove(target.Id, effect);
+            }
+        };
+    }
 
     // 1発あたりの回復量 = max(0, Power + 使用者Attack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
     // 最大HPでの頭打ちはHPへ反映するとき(CharacterStatus.ApplyHeal)に行い、ここでは掛けない(表示は計算値のまま)
     static int CalculateRoundedHealPerHit(float power, CharacterStatus user) =>
         (int)Math.Round(Math.Max(0f, power + user.Attack));
 
-    // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性))
-    // トラップ(TrapExecutor)も同じ式を使う(D-160)
-    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute)
+    // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
+    // トラップ(TrapExecutor)も同じ式を使う(D-160)。乱数は引かず、クリティカルかは判定済みの値を受け取る(予測・トラップは常にfalse。D-214)
+    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false)
     {
         var rawDamage = power + (user.Attack - target.Defense);
         var attributeMultiplier = 1f - target.GetAttributeResistance(attribute);
         var attackTypeMultiplier = 1f - target.GetAttackTypeResistance(attackType);
-        return Math.Max(0f, rawDamage * attributeMultiplier * attackTypeMultiplier);
+        var criticalMultiplier = isCritical ? CriticalRule.Multiplier : 1f;
+        return Math.Max(0f, rawDamage * attributeMultiplier * attackTypeMultiplier * damageTakenMultiplier * criticalMultiplier);
     }
 
     static List<CharacterStatus> ResolveTargets(
