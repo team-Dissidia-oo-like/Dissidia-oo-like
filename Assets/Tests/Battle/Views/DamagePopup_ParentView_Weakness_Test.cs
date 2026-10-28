@@ -11,12 +11,14 @@ using UnityEngine;
 // 設計書から決めきれず、こう仮定した点(実装の名前が違えばこのファイルだけ直す):
 // - 弱点用の単発プレハブを入れる private な SerializeField の名前は _weaknessHitDamagePopupPrefab(クリティカル用の _criticalHitDamagePopupPrefab に揃えた)
 // - 弱点用のプレハブが未設定(null)の場合の挙動は決めない(検証しない)
-// 書かないこと: 同じヒットがクリティカルと弱点の両方に当たったときにどちらの見た目を優先するかは、設計書に書かれていないのでテストしない
+// 決定事項(ユーザー): 同じヒットがクリティカルと弱点の両方に当たったときは、クリティカル用と弱点用の両方のプレハブを生成し、2つの生成位置はずらす(ずらし方の値は決めない)
+// 仮定: クリティカル用プレハブの欄は既存の _criticalHitDamagePopupPrefab
 // 印は AbilityExecutor の実際の出力を使い、手で作った内訳は使わない
 public class DamagePopup_ParentView_Weakness_Test
 {
     List<Object> _created;
     ReductionBattleFixture _f;
+    CriticalBattleFixture _cf;
 
     DamagePopup_ParentView _parentView;
     FieldCharacter_ParentView _fieldCharacterParentView;
@@ -47,6 +49,7 @@ public class DamagePopup_ParentView_Weakness_Test
         SetPrivateField(_parentView, "_canvasRectTransform", _canvasRectTransform);
         SetPrivateField(_parentView, "_worldCamera", camera);
         SetPrivateField(_parentView, "_hitDamagePopupPrefab", CreatePopupPrefab("HitDamagePopup"));
+        SetPrivateField(_parentView, "_criticalHitDamagePopupPrefab", CreatePopupPrefab("CriticalHitDamagePopup"));
         SetPrivateField(_parentView, "_weaknessHitDamagePopupPrefab", CreatePopupPrefab("WeaknessHitDamagePopup"));
         SetPrivateField(_parentView, "_totalDamagePopupPrefab", CreatePopupPrefab("TotalDamagePopup"));
         SetPrivateField(_parentView, "_hitPositionJitterRange", 0f);
@@ -68,6 +71,7 @@ public class DamagePopup_ParentView_Weakness_Test
         }
         _created.Clear();
         _f.Dispose();
+        _cf?.Dispose();
     }
 
     // 弱点を突いたヒットは、弱点用のプレハブで1件出て、通常の単発用プレハブでは出ない
@@ -135,6 +139,95 @@ public class DamagePopup_ParentView_Weakness_Test
         Assert.AreEqual(3, CountPopups("WeaknessHitDamagePopup"));
         Assert.AreEqual(0, CountPopups("HitDamagePopup"));
     }
+
+    // クリティカルかつ弱点のヒットでは、クリティカル用と弱点用のポップアップが1つずつ生成され、通常用は生成されない
+    [Test]
+    public void OnHit_クリティカルかつ弱点なら両方のポップアップが1つずつ生成される()
+    {
+        ExecuteCriticalAttack(weak: true, critical: true);
+
+        _abilityMotionState.NotifyHit();
+
+        Assert.AreEqual(1, CountPopups("CriticalHitDamagePopup"));
+        Assert.AreEqual(1, CountPopups("WeaknessHitDamagePopup"));
+        Assert.AreEqual(0, CountPopups("HitDamagePopup"));
+    }
+
+    // クリティカルかつ弱点のヒットでは、2つのポップアップに同じダメージ数値(40 x 1.5 x 1.5 = 90)が表示される
+    [Test]
+    public void OnHit_クリティカルかつ弱点なら両方に同じダメージ数値が表示される()
+    {
+        ExecuteCriticalAttack(weak: true, critical: true);
+
+        _abilityMotionState.NotifyHit();
+
+        Assert.AreEqual("90", TextOf("CriticalHitDamagePopup"));
+        Assert.AreEqual("90", TextOf("WeaknessHitDamagePopup"));
+    }
+
+    // クリティカルかつ弱点のヒットでは、2つのポップアップの生成位置が同じではない(重ならないようずらす。ずらし方の値は問わない)
+    [Test]
+    public void OnHit_クリティカルかつ弱点なら2つの生成位置が異なる()
+    {
+        ExecuteCriticalAttack(weak: true, critical: true);
+
+        _abilityMotionState.NotifyHit();
+
+        var critical = PopupOf("CriticalHitDamagePopup");
+        var weakness = PopupOf("WeaknessHitDamagePopup");
+        Assert.IsTrue(critical.position != weakness.position || critical.anchoredPosition != weakness.anchoredPosition);
+    }
+
+    // クリティカルだけのヒットは、これまでどおりクリティカル用が1つだけ生成される
+    [Test]
+    public void OnHit_クリティカルだけならクリティカル用ポップアップだけが生成される()
+    {
+        ExecuteCriticalAttack(weak: false, critical: true);
+
+        _abilityMotionState.NotifyHit();
+
+        Assert.AreEqual(1, CountPopups("CriticalHitDamagePopup"));
+        Assert.AreEqual(0, CountPopups("WeaknessHitDamagePopup"));
+        Assert.AreEqual(0, CountPopups("HitDamagePopup"));
+    }
+
+    // 弱点だけのヒットは(クリティカル用プレハブがあっても)弱点用が1つだけ生成される
+    [Test]
+    public void OnHit_弱点だけなら弱点用ポップアップだけが生成される()
+    {
+        ExecuteCriticalAttack(weak: true, critical: false);
+
+        _abilityMotionState.NotifyHit();
+
+        Assert.AreEqual(1, CountPopups("WeaknessHitDamagePopup"));
+        Assert.AreEqual(0, CountPopups("CriticalHitDamagePopup"));
+        Assert.AreEqual(0, CountPopups("HitDamagePopup"));
+    }
+
+    // 攻撃者に確実に通るクリティカル率を付けるか(critical)、対象の火耐性を弱点にするか(weak)を選んで技を使う
+    void ExecuteCriticalAttack(bool weak, bool critical)
+    {
+        _cf = CriticalBattleFixture.Create(playerCount: 1, enemyCount: 1);
+        var attacker = _cf.Enemies[0];
+        var target = _cf.Players[0];
+        attacker.Attack = CriticalBattleFixture.UserAttack;
+        _cf.Base.AssertParticipants(attacker, target);
+        if (critical)
+        {
+            _cf.Give(attacker, _cf.CreateCriticalRateBuff("率", 1f, onlyWhenTargetHasNoBuffs: false));
+            _cf.Random.Enqueue(0);
+        }
+        if (weak)
+        {
+            WeaknessTestHelper.SetResistance(target, AttributeType.Fire, -0.5f);
+        }
+        _cf.Execute(_cf.Base.CreateAbility(AbilityTarget.Single, CriticalBattleFixture.Power, 1, AttributeType.Fire), attacker, _abilityMotionState, target);
+    }
+
+    RectTransform PopupOf(string prefabNamePrefix) =>
+        (RectTransform)_canvasRectTransform.Cast<Transform>().Single(t => t.name.StartsWith(prefabNamePrefix));
+
+    string TextOf(string prefabNamePrefix) => PopupOf(prefabNamePrefix).GetComponentInChildren<TextMeshProUGUI>().text;
 
     AbilityDataAsset Attack(int attackCount = 1) => _f.CreateAbility(AbilityTarget.Single, 20f, attackCount, AttributeType.Fire);
 
