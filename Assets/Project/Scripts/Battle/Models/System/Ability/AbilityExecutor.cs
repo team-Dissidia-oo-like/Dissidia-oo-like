@@ -29,8 +29,8 @@ public static class AbilityExecutor
         TurnOrderCalculator turnOrderCalculator,
         AbilityMotionState abilityMotionState,
         CharacterStatus selectedTarget = null,
-        AbilityUseManager abilityUseManager = null,
-        IRandomSource random = null)
+        IRandomSource random = null,
+        AbilityUseManager abilityUseManager = null)
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager, abilityUseManager);
         // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める

@@ -30,10 +30,10 @@ public class BattleLoop
         TotalDamagePopupState totalDamagePopupState,
         // 省略時はSystemRandomSourceを使うものを作る(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
         EnemyAbilitySelector enemyAbilitySelector = null,
+        // クリティカルの判定に使う乱数(D-214)。省略時はSystemRandomSourceを使う(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        IRandomSource random = null,
         // 省略時は使用回数を数えない(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
         AbilityUseManager abilityUseManager = null)
-        // クリティカルの判定に使う乱数(D-214)。省略時はSystemRandomSourceを使う(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
-        IRandomSource random = null)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -137,7 +137,7 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _abilityUseManager, _random);
+        var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random, _abilityUseManager);
         await WaitForMotionFinishedAsync(cancellation);
         await PlayReservationsAsync(reservations, cancellation);
     }
@@ -185,7 +185,7 @@ public class BattleLoop
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
         if (action == null) return;
 
-        var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _abilityUseManager, _random);
+        var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _random, _abilityUseManager);
         await WaitForMotionFinishedAsync(cancellation);
         await PlayReservationsAsync(reservations, cancellation);
     }
