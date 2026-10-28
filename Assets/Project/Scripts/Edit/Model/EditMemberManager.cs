@@ -44,6 +44,20 @@ public class EditMemberManager
         }
         _playerMembers.Value = playerDataPositionPairs;
     }
+    // 出撃する味方の一覧を返す。Home画面の枠のうちキャラクターが選ばれていない空の枠(_playerDataがnull)を外し、
+    // 残りをpositionで0始まりに詰め直す(並び順は元のまま)。PlayerMembers自体は枠のまま変えない
+    // (CharacterSelect画面のグレーアウト判定が、枠の並びと件数に依存しているため)
+    public List<PlayerDataPositionPair> CreateSortiePlayerMembers()
+    {
+        var sortieMembers = new List<PlayerDataPositionPair>();
+        foreach (PlayerDataPositionPair member in _playerMembers.Value)
+        {
+            if (member._playerData == null) continue;
+            sortieMembers.Add(new PlayerDataPositionPair(member._playerData, sortieMembers.Count));
+        }
+        return sortieMembers;
+    }
+
     void SetEnemyMembers(List<HomeElement> homeElements)
     {
         List<HomeElement> filterdHomeElements = homeElements.FindAll(elements => elements._editMenuElementType == EditMenuElementType.EnemyFrame);
