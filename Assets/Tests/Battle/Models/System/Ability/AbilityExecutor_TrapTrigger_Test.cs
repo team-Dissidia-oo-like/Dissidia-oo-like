@@ -300,7 +300,7 @@ public class AbilityExecutor_TrapTrigger_Test
     // ---- helpers ----
 
     IReadOnlyList<TrapTrigger> Execute(AbilityDataAsset ability, CharacterStatus user, CharacterStatus selectedTarget) =>
-        AbilityExecutor.Execute(ability, user, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
+        AbilityExecutor.Execute(ability, user, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget).TrapTriggers;
 
     static bool IsGroupedByBearer(IReadOnlyList<TrapTrigger> triggers)
     {
