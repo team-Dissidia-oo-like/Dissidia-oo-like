@@ -42,6 +42,7 @@ public class Turn_ParentView : MonoBehaviour
         _totalDamagePopupState = totalDamagePopupState;
 
         _viewModel.UpcomingTurns.Subscribe(UpdateNodes).AddTo(this);
+        _viewModel.ExtraTurnActor.Subscribe(UpdateExtraTurnMark).AddTo(this);
         battleIntroViewModel.IsIntroFinished.Subscribe(ShowIfIntroFinished).AddTo(this);
     }
 
@@ -52,6 +53,16 @@ public class Turn_ParentView : MonoBehaviour
         _canvasGroup.alpha = 1f;
         _canvasGroup.interactable = true;
         _canvasGroup.blocksRaycasts = true;
+    }
+
+    // 追加ターン中は、手番がまだ終わっていない先頭ノード(本人)に印を出す。追加ターンが終われば、すべてのノードから外す。
+    // 先頭ノードは手番の終わり(EndTurn)の消化まで残るので、ノードを入れ替えずに印だけ出し入れすればよい(D-223)
+    void UpdateExtraTurnMark(CharacterStatus extraTurnActor)
+    {
+        for (int i = 0; i < _instances.Count; i++)
+        {
+            _instances[i].SetExtraTurnMark(extraTurnActor != null && i == 0);
+        }
     }
 
     void UpdateNodes(IReadOnlyList<TurnNode> nodes)
