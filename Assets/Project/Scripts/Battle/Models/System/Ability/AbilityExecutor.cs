@@ -143,13 +143,14 @@ public static class AbilityExecutor
         StatusEffectManager statusEffectManager,
         SpecialParameterManager specialParameterManager,
         TurnOrderCalculator turnOrderCalculator,
-        AbilityMotionState abilityMotionState)
+        AbilityMotionState abilityMotionState,
+        IRandomSource random = null)
     {
         var context = new AbilityContext(counterer, characters, statusEffectManager, specialParameterManager);
         var attackCount = counterAbility.CalculateAttackCount(context);
         var motionStateName = counterAbility.ResolveMotionStateName(context);
         var powerPerHit = counterAbility.CalculatePower(context);
-        var hits = CreateHits(counterAbility, powerPerHit, attackCount, counterer, new List<CharacterStatus> { attacker }, statusEffectManager);
+        var hits = CreateHits(counterAbility, powerPerHit, attackCount, counterer, new List<CharacterStatus> { attacker }, statusEffectManager, random); // 反撃にもクリティカルが乗る(D-230)。大地の魔力の倍率は掛けない
         abilityMotionState.RequestMotion(new AbilityMotionRequest(counterer.Id, counterAbility.Name, motionStateName, hits, counterAbility.Attribute, counterAbility.AttackType, attacker));
     }
 

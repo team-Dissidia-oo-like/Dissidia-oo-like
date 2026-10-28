@@ -228,7 +228,7 @@ public class BattleLoop
             if (!counter.Counterer.IsAlive || !counter.Attacker.IsAlive) continue;
 
             var finished = WaitForMotionFinishedAsync(cancellation);
-            AbilityExecutor.ExecuteCounter(counter.Ability, counter.Counterer, counter.Attacker, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState);
+            AbilityExecutor.ExecuteCounter(counter.Ability, counter.Counterer, counter.Attacker, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, _random);
             await finished;
         }
     }
