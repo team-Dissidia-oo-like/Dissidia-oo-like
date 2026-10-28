@@ -32,6 +32,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<TurnManager>(Lifetime.Singleton);
         builder.Register<StatusEffectManager>(Lifetime.Singleton);
         builder.Register<SpecialParameterManager>(Lifetime.Singleton);
+        builder.Register<AbilityUseManager>(Lifetime.Singleton);
         builder.Register<SpecialParameterTriggerSystem>(Lifetime.Singleton);
         builder.Register<BattleInput>(Lifetime.Singleton);
         builder.Register<BattleMenuManager>(Lifetime.Singleton);

@@ -58,12 +58,7 @@ public class BattleMenuManager
         _isSelectingAlly.Value = false;
 
         _abilitySelectElements.Value = actor.Abilities
-            .Select((ability, index) => new AbilitySelectElement(
-                ability,
-                index,
-                context == null || ability.IsUsable(context),
-                context == null ? null : ability.ResolveEnhancedName(context),
-                context == null ? ability : ability.ResolveVariant(context)))
+            .Select(CreateAbilityElement(context))
             .ToList();
 
         _enemyTargetSelectElements.Value = _characters
@@ -71,6 +66,19 @@ public class BattleMenuManager
             .Select((target, index) => new TargetSelectElement(target, index))
             .ToList();
     }
+
+    // 残り回数は実際に使うアビリティ(すり替わり先)の分を、使用可否などと同じくこの時点で1回だけ引く
+    static System.Func<AbilityDataAsset, int, AbilitySelectElement> CreateAbilityElement(IAbilityContext context) => (ability, index) =>
+    {
+        var resolved = context == null ? ability : ability.ResolveVariant(context);
+        return new AbilitySelectElement(
+            ability,
+            index,
+            context == null || ability.IsUsable(context),
+            context == null ? null : ability.ResolveEnhancedName(context),
+            resolved,
+            context == null || resolved.MaxUses <= 0 ? null : context.GetSelfRemainingUses(resolved));
+    };
 
     // State AでFire時、その瞬間の両カーソル位置を渡して確定を試みる。
     // SingleAllyならState B(味方選択)へ遷移し、それ以外は候補が揃っていればその場で選択を確定する。
