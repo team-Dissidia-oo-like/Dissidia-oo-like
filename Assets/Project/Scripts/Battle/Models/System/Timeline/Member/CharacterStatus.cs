@@ -58,6 +58,16 @@ public class CharacterStatus
         }
     }
 
+    // 回復量(正の値)を受け取り、最大HPを超えないようクランプしてHPへ反映する。
+    // 0以下の量・戦闘不能(HP0以下)の対象には何もしない(蘇生はしない)。
+    // HPストッパーには触れない(下限は減る側にしか使わず、TryActivateも呼ばない)
+    public void ApplyHeal(int amount)
+    {
+        if (amount <= 0 || !IsAlive) return;
+
+        _currentHp.Value = Math.Min(MaxHp, _currentHp.CurrentValue + amount);
+    }
+
     // HPを直接値で設定する(テストでの初期状態セットアップ用)。0〜MaxHpにクランプする
     public void SetCurrentHp(int value)
     {

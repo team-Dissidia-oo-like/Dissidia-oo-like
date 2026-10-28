@@ -408,5 +408,7 @@ public class BattleCursorSystem_AbilityDetail_Test : InputTestFixture
 
         public int GetSelfSpecialParameterValue(SpecialParameterDataAsset parameter) => 0;
         public int GetSelfCurrentHp() => 0;
+        // 無制限(回数制限なし)として扱う。IAbilityContext に GetSelfRemainingUses が増えても既存テストがコンパイルエラーにならないようにする余分なメソッド
+        public int? GetSelfRemainingUses(AbilityDataAsset ability) => null;
     }
 }

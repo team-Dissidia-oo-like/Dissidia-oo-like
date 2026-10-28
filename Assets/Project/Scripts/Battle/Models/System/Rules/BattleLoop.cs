@@ -29,7 +29,11 @@ public class BattleLoop
         HpStopperReleaseNoticeState hpStopperReleaseNoticeState,
         TotalDamagePopupState totalDamagePopupState,
         // 省略時はSystemRandomSourceを使うものを作る(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
-        EnemyAbilitySelector enemyAbilitySelector = null)
+        EnemyAbilitySelector enemyAbilitySelector = null,
+        // 省略時は使用回数を数えない(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        AbilityUseManager abilityUseManager = null)
+        // クリティカルの判定に使う乱数(D-214)。省略時はSystemRandomSourceを使う(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        IRandomSource random = null)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -43,6 +47,8 @@ public class BattleLoop
         _hpStopperReleaseNoticeState = hpStopperReleaseNoticeState;
         _totalDamagePopupState = totalDamagePopupState;
         _enemyAbilitySelector = enemyAbilitySelector ?? new EnemyAbilitySelector(new SystemRandomSource());
+        _abilityUseManager = abilityUseManager;
+        _random = random ?? new SystemRandomSource();
     }
 
     readonly TurnManager _turnManager;
@@ -57,6 +63,8 @@ public class BattleLoop
     readonly HpStopperReleaseNoticeState _hpStopperReleaseNoticeState;
     readonly TotalDamagePopupState _totalDamagePopupState;
     readonly EnemyAbilitySelector _enemyAbilitySelector;
+    readonly AbilityUseManager _abilityUseManager;
+    readonly IRandomSource _random;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
     {
@@ -117,7 +125,7 @@ public class BattleLoop
     async UniTask ExecutePlayerTurnAsync(CharacterStatus actor, CancellationToken cancellation)
     {
         // 使用可否の判定に使う状態はBattleLoopが持つManager群から組み立てて渡す(BattleMenuManagerに状態効果を知らせないため)
-        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
         _battleMenuManager.StartSelection(actor, _characters, context);
         var selection = await WaitForSelectionAsync(cancellation);
 
@@ -129,9 +137,9 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        var trapTriggers = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
+        var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _abilityUseManager, _random);
         await WaitForMotionFinishedAsync(cancellation);
-        await PlayTriggeredTrapsAsync(trapTriggers, cancellation);
+        await PlayReservationsAsync(reservations, cancellation);
     }
 
     // トラップの要求を1つずつAbilityMotionStateに渡し、演出の終わりを待ってから次へ進む(AbilityMotionStateは1度に1つの要求が前提)。
@@ -153,7 +161,7 @@ public class BattleLoop
         foreach (var trigger in triggers)
         {
             await WaitForTotalDamagePopupGoneAsync(cancellation);
-            var request = TrapExecutor.CreateTriggeredRequest(trigger, _characters);
+            var request = TrapExecutor.CreateTriggeredRequest(trigger, _characters, _statusEffectManager);
             if (!request.HasValue) continue;
             await PlayTrapRequestAsync(request.Value, cancellation);
         }
@@ -173,13 +181,40 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
         if (action == null) return;
 
-        var trapTriggers = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target);
+        var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _abilityUseManager, _random);
         await WaitForMotionFinishedAsync(cancellation);
-        await PlayTriggeredTrapsAsync(trapTriggers, cancellation);
+        await PlayReservationsAsync(reservations, cancellation);
+    }
+
+    // 攻撃のモーションが終わった後の予約を「誘発トラップ → 反撃」の順で再生する(D-229)。
+    // 誘発トラップ・反撃はAbilityExecutor.Executeを通さないので、どちらも新たな誘発や反撃を起こさない。
+    // 誘発トラップで倒れた攻撃者・反撃する側は、反撃の再生時の生死チェックで見送られる
+    async UniTask PlayReservationsAsync(AbilityReservations reservations, CancellationToken cancellation)
+    {
+        await PlayTriggeredTrapsAsync(reservations.TrapTriggers, cancellation);
+        await PlayCountersAsync(reservations.Counters, cancellation);
+    }
+
+    // 攻撃者の技のモーションが終わった後に、予約された反撃を対象の並び順に1人ずつ再生する(D-227・D-229)。
+    // 攻撃の終了時合計ダメージポップアップが表示中なら、消えるのを待ってから始める。
+    // 反撃する者か攻撃者が倒れていれば見送る(D-232)。要求は再生の直前に作る。
+    // 待ち受けは要求より先に始める(演出が同じフレームで終わっても終了通知を取りこぼさないため)。
+    // 反撃はExecuteCounterで要求するので、反撃の予約は生まれず、反撃は反撃を呼ばない(D-231)
+    async UniTask PlayCountersAsync(IReadOnlyList<CounterReservation> counters, CancellationToken cancellation)
+    {
+        foreach (var counter in counters)
+        {
+            await WaitForTotalDamagePopupGoneAsync(cancellation);
+            if (!counter.Counterer.IsAlive || !counter.Attacker.IsAlive) continue;
+
+            var finished = WaitForMotionFinishedAsync(cancellation);
+            AbilityExecutor.ExecuteCounter(counter.Ability, counter.Counterer, counter.Attacker, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState);
+            await finished;
+        }
     }
 
     // AbilityMotionState.OnMotionFinishedの次の1回の発火をUniTaskとして待つ(モーション再生完了まで次ターンに進まないようにする)

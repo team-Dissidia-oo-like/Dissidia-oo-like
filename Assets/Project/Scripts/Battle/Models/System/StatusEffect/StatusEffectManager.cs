@@ -56,6 +56,12 @@ public class StatusEffectManager
     // remainingTurns: 奪取で移すときに元の残りターンを引き継ぐ(D-171)。nullなら効果の持続ターンから数え始める
     bool TryApply(string characterId, StatusEffectDataAsset effect, CharacterStatus source, int? remainingTurns)
     {
+        // 聖なる護りのように付与を断る効果が付いていれば、枠の判定より前に断る(D-199)。一覧は変えず、通知も流さない
+        if (IsApplicationRefused(characterId, effect))
+        {
+            return false;
+        }
+
         var target = ResolveCharacter(characterId);
         var list = GetOrCreateList(characterId);
 
@@ -221,6 +227,10 @@ public class StatusEffectManager
         return taken.OrderBy(e => e.AppliedOrder).ToList();
     }
 
+    // characterIdが持つ効果のどれかが、incomingの付与を断るか(D-199)
+    bool IsApplicationRefused(string characterId, StatusEffectDataAsset incoming) =>
+        GetOrCreateList(characterId).Any(e => e.Asset.PreventsApplicationOf(incoming));
+
     // 効果を1つずつ、効果の数が一番少ない相手から順に試して移す。押し出しはしない(D-170)
     void Distribute(List<ActiveStatusEffect> effects, IReadOnlyList<string> recipientIds)
     {
@@ -232,6 +242,10 @@ public class StatusEffectManager
                 .Select(c => c.id);
             foreach (var id in candidates)
             {
+                if (IsApplicationRefused(id, effect.Asset))
+                {
+                    continue;
+                }
                 var list = GetOrCreateList(id);
                 var sameName = list.FirstOrDefault(e => e.Name == effect.Name);
                 if (sameName == null && list.Count >= MaxSlotCount)
@@ -276,6 +290,71 @@ public class StatusEffectManager
         return source;
     }
 
+    // characterIdが攻撃を受けたときに撃つ反撃のアビリティ(D-233)。反撃の効果が複数付いていれば付与順が一番新しいもの。無ければnull
+    public AbilityDataAsset FindCounterAbility(string characterId)
+    {
+        if (!_activeEffectsByCharacterId.TryGetValue(characterId, out var list)) return null;
+
+        return list
+            .Where(e => e.Asset.CounterAbility != null)
+            .OrderByDescending(e => e.AppliedOrder)
+            .Select(e => e.Asset.CounterAbility)
+            .FirstOrDefault();
+    }
+
+    // characterIdが今受けるダメージにかかる軽減の倍率(予測用。効果は使わない)。
+    // includeOneHitがfalseなら、最初の1ヒットで解除される軽減(気合)を含めない
+    public float GetDamageTakenMultiplier(string characterId, bool includeOneHit) =>
+        GetOrCreateList(characterId)
+            .Where(e => includeOneHit || !e.Asset.IsConsumedByHit)
+            .Aggregate(1f, (multiplier, e) => multiplier * e.Asset.DamageTakenMultiplier);
+
+    // 実際に撃つ1ヒットぶんの、characterIdが受けるダメージの軽減(D-196)。
+    // usedInBatchは、同じ計算(1回のExecute/CreateRequests)の中で、すでに「使う」と数えた1ヒットで解除される軽減。
+    // それらは対象の最初のヒットで使い切るので、2ヒット目以降には掛けない。ここで使うものはusedInBatchへ足す。
+    // 効果はここでは外さない。HPへ反映するとき(NotifyHit)に、戻り値のConsumedを外す
+    public DamageTaken ResolveDamageTaken(string characterId, ISet<ActiveStatusEffect> usedInBatch)
+    {
+        var multiplier = 1f;
+        var consumed = new List<ActiveStatusEffect>();
+        foreach (var effect in GetOrCreateList(characterId))
+        {
+            if (effect.Asset.IsConsumedByHit)
+            {
+                if (!usedInBatch.Add(effect)) continue;
+                consumed.Add(effect);
+            }
+            multiplier *= effect.Asset.DamageTakenMultiplier;
+        }
+        return new DamageTaken(multiplier, consumed);
+    }
+
+    // attackerIdがtargetIdを攻撃するときのクリティカル率(0〜1。D-215)。
+    // 基本率に、攻撃者が持つCriticalRateBuffDataAssetの加算分を足す。OnlyWhenTargetHasNoBuffsの効果は、
+    // 対象にバフ(BuffDataAsset)が1つも付いていないときだけ足す(デバフ・トラップは数えない。D-216)
+    public float GetCriticalRate(string attackerId, string targetId)
+    {
+        var rate = CriticalRule.BaseRate;
+        var targetHasBuff = false;
+        var targetChecked = false;
+        foreach (var effect in GetOrCreateList(attackerId))
+        {
+            if (effect.Asset is not CriticalRateBuffDataAsset criticalBuff) continue;
+
+            if (criticalBuff.OnlyWhenTargetHasNoBuffs)
+            {
+                if (!targetChecked)
+                {
+                    targetHasBuff = GetOrCreateList(targetId).Any(e => e.Asset is BuffDataAsset);
+                    targetChecked = true;
+                }
+                if (targetHasBuff) continue;
+            }
+            rate += criticalBuff.Rate;
+        }
+        return Math.Clamp(rate, 0f, 1f);
+    }
+
     public IReadOnlyList<ActiveStatusEffect> GetActiveEffects(string characterId) => GetOrCreateList(characterId);
 
     public ICharacterBuffState GetBuffState(string characterId) => new CharacterBuffState(GetOrCreateList(characterId));
@@ -300,5 +379,18 @@ public class StatusEffectManager
             active.RemainingTurns = remainingTurns.Value;
         }
         return active;
+    }
+}
+
+// 1ヒットぶんの被ダメージ軽減。Multiplierはダメージに掛ける倍率、Consumedはそのヒットが当たったときに外す効果
+public readonly struct DamageTaken
+{
+    public readonly float Multiplier;
+    public readonly IReadOnlyList<ActiveStatusEffect> Consumed;
+
+    public DamageTaken(float multiplier, IReadOnlyList<ActiveStatusEffect> consumed)
+    {
+        Multiplier = multiplier;
+        Consumed = consumed;
     }
 }

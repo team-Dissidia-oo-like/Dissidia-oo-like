@@ -10,11 +10,17 @@ public class AbilityDataAsset : ScriptableObject
     // アビリティ選択中にAキーを押している間、吹き出しに表示する詳細説明文
     [TextArea] public string Description;
 
+    // 戦闘中に使える最大回数。0以下は無制限(EXのアビリティ・敵のアビリティ)。Notionのアビリティの「使用可能回数」と同じ値を入れる(D-207)
+    [Min(0)] public int MaxUses;
+
     public float Power;
     public int AttackCount;
     public AttackType AttackType;
     public AttributeType Attribute;
     public AbilityTarget Target;
+    // ヒットでダメージを与えるか、HPを回復するか。既定はダメージ。Healのとき回復量は Power + 使用者のAttack
+    // (対象の防御・耐性は見ない。最大HPで頭打ちになる)
+    public AbilityEffectType EffectType;
 
     public BuffDataAsset[] TriggeredBuffs;
     // TriggeredBuffsを誰に付けるか(D-191)。既定は使った本人。付けたキャラ(Source)はどの付き先でも使った本人
@@ -31,7 +37,7 @@ public class AbilityDataAsset : ScriptableObject
     // 空(またはnull)なら条件なし。使用可否(RequiredBuffs)とは別物で、プレイヤーのメニューには影響しない
     public AbilityActivationConditionDataAsset[] ActivationConditions;
 
-    // 使用者の状態から、このアビリティを今使えるかを判定する。既定はRequiredBuffsをすべてまとっているか。
+    // 使用者の状態から、このアビリティを今使えるかを判定する。既定はRequiredBuffsをすべてまとっているか、かつ回数が残っているか。
     // バフ以外の条件が必要な派生はこれを上書きする
     public virtual bool IsUsable(IAbilityContext context)
     {
@@ -44,6 +50,8 @@ public class AbilityDataAsset : ScriptableObject
             }
             if (!context.Self.HasBuff(buff.Id)) return false;
         }
+        // 回数制限があり、残りが0なら使えない。残りを数えていない(null)なら制限しない
+        if (MaxUses > 0 && context.GetSelfRemainingUses(this) <= 0) return false;
         return true;
     }
 

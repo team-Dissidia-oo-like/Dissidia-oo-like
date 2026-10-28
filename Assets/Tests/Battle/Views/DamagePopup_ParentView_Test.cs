@@ -196,6 +196,119 @@ public class DamagePopup_ParentView_Test
         Assert.AreEqual(0, CountPopups("TotalDamagePopup"));
     }
 
+    // ---- 回復ヒット(チケット#317) ----
+
+    // 回復ヒットでは、回復用プレハブ(_healPopupPrefab)のポップアップが生成され、ダメージ用(_hitDamagePopupPrefab)は生成されない
+    [Test]
+    public void OnHit_回復ヒットでは回復用ポップアップだけが生成される()
+    {
+        SetPrivateField(_parentView, "_healPopupPrefab", CreatePopupPrefab("HealPopup"));
+        var target = CreateCharacter("A", CharacterTeam.Player, partyIndex: 0);
+        AddAllyTransform(0, CreateWorldTransform());
+
+        _abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
+        {
+            new AbilityHit(new[] { new AbilityHitTargetDamage(target, 60, isHeal: true) }),
+        }, AttributeType.None, AttackType.Melee));
+        _abilityMotionState.NotifyHit();
+
+        Assert.AreEqual(1, CountPopups("HealPopup"));
+        Assert.AreEqual(0, CountPopups("HitDamagePopup"));
+    }
+
+    // 対象が複数の回復ヒットでは、対象ごとに1件ずつ回復用ポップアップが生成される
+    [Test]
+    public void OnHit_回復ヒットの対象が2体なら回復用ポップアップも2件生成される()
+    {
+        SetPrivateField(_parentView, "_healPopupPrefab", CreatePopupPrefab("HealPopup"));
+        var targetA = CreateCharacter("A", CharacterTeam.Player, partyIndex: 0);
+        var targetB = CreateCharacter("B", CharacterTeam.Player, partyIndex: 1);
+        AddAllyTransform(0, CreateWorldTransform());
+        AddAllyTransform(1, CreateWorldTransform());
+
+        _abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
+        {
+            new AbilityHit(new[] { new AbilityHitTargetDamage(targetA, 60, isHeal: true), new AbilityHitTargetDamage(targetB, 60, isHeal: true) }),
+        }, AttributeType.None, AttackType.Melee));
+        _abilityMotionState.NotifyHit();
+
+        Assert.AreEqual(2, CountPopups("HealPopup"));
+    }
+
+    // 回復ヒットでは TotalDamagePopupState.NotifySpawned が呼ばれず、IsVisible は false のまま
+    [Test]
+    public void OnHit_回復ヒットではTotalDamagePopupStateが変化しない()
+    {
+        SetPrivateField(_parentView, "_healPopupPrefab", CreatePopupPrefab("HealPopup"));
+        var target = CreateCharacter("A", CharacterTeam.Player, partyIndex: 0);
+        AddAllyTransform(0, CreateWorldTransform());
+
+        _abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
+        {
+            new AbilityHit(new[] { new AbilityHitTargetDamage(target, 60, isHeal: true) }),
+        }, AttributeType.None, AttackType.Melee));
+        _abilityMotionState.NotifyHit();
+        _abilityMotionState.NotifyMotionFinished();
+
+        Assert.IsFalse(_totalDamagePopupState.IsVisible.CurrentValue);
+        Assert.AreEqual(0, CountPopups("TotalDamagePopup"));
+    }
+
+    // 満タンの対象への回復でも、計算した回復量のポップアップが生成される(HPが変わらなくても表示する)
+    [Test]
+    public void OnHit_満タンの対象への回復でも回復用ポップアップが生成される()
+    {
+        SetPrivateField(_parentView, "_healPopupPrefab", CreatePopupPrefab("HealPopup"));
+        var target = CreateCharacter("A", CharacterTeam.Player, partyIndex: 0);
+        target.SetCurrentHp(target.MaxHp);
+        AddAllyTransform(0, CreateWorldTransform());
+
+        _abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
+        {
+            new AbilityHit(new[] { new AbilityHitTargetDamage(target, 60, isHeal: true) }),
+        }, AttributeType.None, AttackType.Melee));
+        _abilityMotionState.NotifyHit();
+
+        Assert.AreEqual(1, CountPopups("HealPopup"));
+    }
+
+    // 回復ポップアップには、上限で頭打ちにならない計算値(HP80・Max100に回復60なら「60」)が表示される
+    [Test]
+    public void OnHit_回復ポップアップには計算した回復量がそのまま表示される()
+    {
+        SetPrivateField(_parentView, "_healPopupPrefab", CreatePopupPrefab("HealPopup"));
+        var target = CreateCharacter("A", CharacterTeam.Player, partyIndex: 0);
+        target.SetCurrentHp(80);
+        AddAllyTransform(0, CreateWorldTransform());
+
+        _abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
+        {
+            new AbilityHit(new[] { new AbilityHitTargetDamage(target, 60, isHeal: true) }),
+        }, AttributeType.None, AttackType.Melee));
+        _abilityMotionState.NotifyHit();
+
+        var popup = _canvasRectTransform.Cast<Transform>().Single(t => t.name.StartsWith("HealPopup"));
+        Assert.AreEqual("60", popup.GetComponentInChildren<TextMeshProUGUI>().text);
+    }
+
+    // ダメージヒットでは、回復用プレハブが設定されていてもダメージ用ポップアップだけが生成される
+    [Test]
+    public void OnHit_ダメージヒットでは回復用ポップアップは生成されない()
+    {
+        SetPrivateField(_parentView, "_healPopupPrefab", CreatePopupPrefab("HealPopup"));
+        var target = CreateCharacter("A", CharacterTeam.Player, partyIndex: 0);
+        AddAllyTransform(0, CreateWorldTransform());
+
+        _abilityMotionState.RequestMotion(new AbilityMotionRequest("actor", "ability", "motion", new[]
+        {
+            new AbilityHit(new[] { new AbilityHitTargetDamage(target, 10) }),
+        }, AttributeType.None, AttackType.Melee));
+        _abilityMotionState.NotifyHit();
+
+        Assert.AreEqual(1, CountPopups("HitDamagePopup"));
+        Assert.AreEqual(0, CountPopups("HealPopup"));
+    }
+
     static void SetPrivateField(object target, string fieldName, object value)
     {
         var field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);

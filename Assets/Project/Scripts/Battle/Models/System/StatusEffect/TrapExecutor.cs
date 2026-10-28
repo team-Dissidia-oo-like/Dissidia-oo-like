@@ -12,6 +12,9 @@ public static class TrapExecutor
     public static IReadOnlyList<AbilityMotionRequest> CreateRequests(CharacterStatus actor, IReadOnlyList<CharacterStatus> characters, StatusEffectManager statusEffectManager)
     {
         var requests = new List<AbilityMotionRequest>();
+        // 対象の被ダメージ軽減(D-198)。1ヒットで解除される軽減(気合)は、先に発動するトラップの最初のヒットだけに使う。
+        // 要求は手番の最初にまとめて作るので、使ったものはここで数え、外すのはHP反映(NotifyHit)の時点
+        var usedReductions = new HashSet<ActiveStatusEffect>();
         var traps = statusEffectManager.GetActiveEffects(actor.Id)
             .Where(e => e.Asset is TrapDebuffDataAsset)
             .OrderBy(e => e.AppliedOrder)
@@ -19,7 +22,7 @@ public static class TrapExecutor
 
         foreach (var active in traps)
         {
-            if (TryCreateRequest(active, actor, characters, out var request))
+            if (TryCreateRequest(active, actor, characters, statusEffectManager, usedReductions, out var request))
             {
                 requests.Add(request);
             }
@@ -29,16 +32,19 @@ public static class TrapExecutor
 
     // 絶対の大魔導士による誘発の予約から、そのトラップの発動の要求を作る。作れない(誘発元が倒れている・付与したキャラや
     // 元のアビリティが無い・当たる相手がいない)ときはnull。
-    // 誘発元が倒れていれば、Selfだけでなく全体(AllOfTeam)も発動しない。ResolveTargetsは誘発元の生死を見ないので、ここで先に判定する
-    public static AbilityMotionRequest? CreateTriggeredRequest(TrapTrigger trigger, IReadOnlyList<CharacterStatus> characters)
+    // 誘発元が倒れていれば、Selfだけでなく全体(AllOfTeam)も発動しない。ResolveTargetsは誘発元の生死を見ないので、ここで先に判定する。
+    // 誘発トラップもトラップと同じく対象の被ダメージ軽減を受ける(クリティカルはしない)。statusEffectManagerがnullなら軽減は見ない。
+    // 要求は1つずつ再生の直前に作るので、1ヒットで解除される軽減(気合)は前の誘発の発動(NotifyHit)で外れた後の状態で数える
+    public static AbilityMotionRequest? CreateTriggeredRequest(TrapTrigger trigger, IReadOnlyList<CharacterStatus> characters, StatusEffectManager statusEffectManager = null)
     {
         if (!trigger.Bearer.IsAlive) return null;
-        return TryCreateRequest(trigger.Trap, trigger.Bearer, characters, out var request) ? request : null;
+        return TryCreateRequest(trigger.Trap, trigger.Bearer, characters, statusEffectManager, new HashSet<ActiveStatusEffect>(), out var request) ? request : null;
     }
 
     // トラップ1つぶんの発動の要求を作る。作れない(付与したキャラや元のアビリティが無い・当たる相手がいない)ときはfalse。
     // bearerはトラップが付いているキャラ。手番の最初の発動(CreateRequests)でも、誘発(CreateTriggeredRequest)でも共通
-    static bool TryCreateRequest(ActiveStatusEffect active, CharacterStatus bearer, IReadOnlyList<CharacterStatus> characters, out AbilityMotionRequest request)
+    static bool TryCreateRequest(ActiveStatusEffect active, CharacterStatus bearer, IReadOnlyList<CharacterStatus> characters,
+        StatusEffectManager statusEffectManager, ISet<ActiveStatusEffect> usedReductions, out AbilityMotionRequest request)
     {
         request = default;
         var trap = (TrapDebuffDataAsset)active.Asset;
@@ -64,7 +70,7 @@ public static class TrapExecutor
         {
             // 付与したキャラが倒れていても、そのときの能力値で発動する(D-160)
             var targetDamages = targets
-                .Select(t => new AbilityHitTargetDamage(t, CalculateDamage(trap, source, t)))
+                .Select(t => CreateTargetDamage(trap, source, t, statusEffectManager, usedReductions))
                 .ToList();
             hits.Add(new AbilityHit(targetDamages));
         }
@@ -73,12 +79,19 @@ public static class TrapExecutor
         return true;
     }
 
-    // 元のアビリティの1発分(AbilityExecutorと同じ式)に倍率を掛け、最後に丸める
-    static int CalculateDamage(TrapDebuffDataAsset trap, CharacterStatus source, CharacterStatus target)
+    // 元のアビリティの1発分(AbilityExecutorと同じ式。対象の被ダメージ軽減も掛ける)に倍率を掛け、最後に丸める
+    static AbilityHitTargetDamage CreateTargetDamage(
+        TrapDebuffDataAsset trap, CharacterStatus source, CharacterStatus target, StatusEffectManager statusEffectManager, ISet<ActiveStatusEffect> usedReductions)
     {
         var ability = trap.BaseAbility;
-        var damage = AbilityExecutor.CalculateDamagePerHit(ability.Power, source, target, ability.AttackType, ability.Attribute) * trap.PowerMultiplier;
-        return (int)Math.Round(damage);
+        if (statusEffectManager == null)
+        {
+            var plain = AbilityExecutor.CalculateDamagePerHit(ability.Power, source, target, ability.AttackType, ability.Attribute) * trap.PowerMultiplier;
+            return new AbilityHitTargetDamage(target, (int)Math.Round(plain));
+        }
+        var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
+        var damage = AbilityExecutor.CalculateDamagePerHit(ability.Power, source, target, ability.AttackType, ability.Attribute, taken.Multiplier) * trap.PowerMultiplier;
+        return new AbilityHitTargetDamage(target, (int)Math.Round(damage), onLanded: AbilityExecutor.CreateConsumeAction(statusEffectManager, target, taken));
     }
 
     static List<CharacterStatus> ResolveTargets(TrapScope scope, CharacterStatus actor, IReadOnlyList<CharacterStatus> characters) =>
