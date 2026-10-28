@@ -11,5 +11,5 @@ public class AttributeResistantOpponentCountConditionDataAsset : AbilityActivati
     public int RequiredCount = 2;
 
     public override bool IsSatisfied(AbilityActivationContext context) =>
-        context.AliveOpponents.Count(c => c.GetAttributeResistance(Attribute) >= 0f) >= RequiredCount;
+        context.AliveOpponents.Count(c => !c.IsWeakTo(Attribute)) >= RequiredCount;
 }

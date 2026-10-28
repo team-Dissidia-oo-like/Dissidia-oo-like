@@ -179,7 +179,9 @@ public static class AbilityExecutor
                 var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
                 var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
                 var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier * damageMultiplier, isCritical);
-                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken), isCritical: isCritical));
+                // 弱点の印は、ダメージ計算と同じ時点の耐性で決める(D-225)。相手チームの対象だけで、味方への技は数えない
+                var isWeakness = target.Team != user.Team && target.IsWeakTo(ability.Attribute);
+                targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken), isCritical: isCritical, isWeakness: isWeakness));
             }
             hits.Add(new AbilityHit(targetDamages));
         }

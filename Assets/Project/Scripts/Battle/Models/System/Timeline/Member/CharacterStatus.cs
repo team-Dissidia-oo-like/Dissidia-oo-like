@@ -96,6 +96,11 @@ public class CharacterStatus
     public float GetAttributeResistance(AttributeType type) =>
         AttributeResistance.FirstOrDefault(e => e.Type == type).Value;
 
+    // 属性の弱点か(D-224)。耐性が0未満で、かつ無属性でないとき弱点。許容誤差は持たず、耐性を書き込む側が丸めて誤差を残さない。
+    // ダメージ計算の弱点の印・三日月の兜・敵AIの発動条件は、耐性を直接比べず必ずこれを通す。無属性は耐性の値によらず弱点にならない
+    public bool IsWeakTo(AttributeType type) =>
+        type != AttributeType.None && GetAttributeResistance(type) < 0f;
+
     public float GetAttackTypeResistance(AttackType type) =>
         AttackTypeResistance.FirstOrDefault(e => e.Type == type).Value;
 }

@@ -89,37 +89,35 @@ public class BattleLoop
                 await ExecuteTurnStartHealAsync(actor, cancellation);
             }
 
-            if (!actor.IsAlive)
+            // 追加ターン(D-221): 三日月の兜を付けたキャラが弱点を突いたら、同じ手番のうちに行動処理をもう一度回す。
+            // トラップなど手番の最初の処理は通さず、EndTurn(持続ターンの消化・ボルテージの増加・行動順の更新)は最後に1回だけ呼ぶ。
+            // 追加ターンの行動では兜の判定をしないので、連鎖しない(D-222)
+            var isExtraTurn = false;
+            while (true)
             {
-                // 行動は飛ばすが、手番の終わり(持続ターンの消化・行動順の更新)は通常どおり通す
-            }
-            else if (actor.Team == CharacterTeam.Player)
-            {
-                await ExecutePlayerTurnAsync(actor, cancellation);
-            }
-            else
-            {
-                await ExecuteEnemyTurnAsync(actor, cancellation);
-            }
-
-            // HPストッパーの発動(HPが初めてStopHpに達した)・解除をここで確定させる。いずれかが発生した
-            // 場合は、終了時合計ダメージポップアップが消えるのを待ってから通知メッセージを表示し、
-            // 表示が終わるまでターン進行を止める(EndTurnより前で止めることで、ターンアイコンの
-            // 左シフトが演出の後になる)。発動と解除は同じ段について同一ターン中に両方起きることは無いため
-            // (発動していない段の解除条件はそもそも評価されない)、単純に連結してよい
-            var activationMessages = _hpStopperManager.CollectActivationMessages();
-            var releaseMessages = _hpStopperManager.CommitPendingReleases();
-            var stopperMessages = activationMessages.Concat(releaseMessages).ToList();
-            if (stopperMessages.Count > 0)
-            {
-                await WaitForTotalDamagePopupGoneAsync(cancellation);
-
-                foreach (var message in stopperMessages)
+                var earnedExtraTurn = false;
+                if (!actor.IsAlive)
                 {
-                    _hpStopperReleaseNoticeState.RequestNotice(message);
+                    // 行動は飛ばすが、手番の終わり(持続ターンの消化・行動順の更新)は通常どおり通す
+                }
+                else if (actor.Team == CharacterTeam.Player)
+                {
+                    earnedExtraTurn = await ExecutePlayerTurnAsync(actor, !isExtraTurn, cancellation);
+                }
+                else
+                {
+                    earnedExtraTurn = await ExecuteEnemyTurnAsync(actor, !isExtraTurn, cancellation);
                 }
 
-                await WaitForStopperReleaseNoticeAsync(cancellation);
+                await ConfirmHpStopperMessagesAsync(cancellation);
+
+                // 反撃などで本人が倒れた・戦闘が決着したときは、追加ターンを始めない
+                if (!earnedExtraTurn || !actor.IsAlive || TryGetResult(out _)) break;
+
+                // EndTurnを通らないので、前の技の終了時合計ダメージポップアップが消えるのを自分で待つ(消える前にアビリティ一覧が出ないように)
+                await WaitForTotalDamagePopupGoneAsync(cancellation);
+                _turnManager.BeginExtraTurn(actor);
+                isExtraTurn = true;
             }
 
             _turnManager.EndTurn(actor);
@@ -128,7 +126,32 @@ public class BattleLoop
         }
     }
 
-    async UniTask ExecutePlayerTurnAsync(CharacterStatus actor, CancellationToken cancellation)
+    // HPストッパーの発動(HPが初めてStopHpに達した)・解除をここで確定させる。いずれかが発生した
+    // 場合は、終了時合計ダメージポップアップが消えるのを待ってから通知メッセージを表示し、
+    // 表示が終わるまでターン進行を止める(EndTurnより前で止めることで、ターンアイコンの
+    // 左シフトが演出の後になる)。発動と解除は同じ段について同一ターン中に両方起きることは無いため
+    // (発動していない段の解除条件はそもそも評価されない)、単純に連結してよい。
+    // 追加ターンの行動の後にも同じように確定させる(追加ターンの前に通知が出終わる)
+    async UniTask ConfirmHpStopperMessagesAsync(CancellationToken cancellation)
+    {
+        var activationMessages = _hpStopperManager.CollectActivationMessages();
+        var releaseMessages = _hpStopperManager.CommitPendingReleases();
+        var stopperMessages = activationMessages.Concat(releaseMessages).ToList();
+        if (stopperMessages.Count > 0)
+        {
+            await WaitForTotalDamagePopupGoneAsync(cancellation);
+
+            foreach (var message in stopperMessages)
+            {
+                _hpStopperReleaseNoticeState.RequestNotice(message);
+            }
+
+            await WaitForStopperReleaseNoticeAsync(cancellation);
+        }
+    }
+
+    // 戻り値は、この行動で追加ターンを得たか(canEarnExtraTurn=追加ターンの行動でなく、技を選んだ時点で三日月の兜が付いていて、弱点を突いた。D-222・D-226)
+    async UniTask<bool> ExecutePlayerTurnAsync(CharacterStatus actor, bool canEarnExtraTurn, CancellationToken cancellation)
     {
         // 使用可否の判定に使う状態はBattleLoopが持つManager群から組み立てて渡す(BattleMenuManagerに状態効果を知らせないため)
         var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
@@ -143,9 +166,14 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
+        // 兜の有無は、Executeが自分に付けるバフの付与より前に確かめる(憑依斬自身では追加ターンにならない。D-226)
+        var hasHelm = canEarnExtraTurn && _statusEffectManager.HasExtraTurnOnWeakness(actor.Id);
         var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random, _abilityUseManager);
         await WaitForMotionFinishedAsync(cancellation);
+        // 弱点を突いたかは、続く誘発トラップ・反撃の要求がHasHitWeaknessを下ろす前に、技のモーション終了直後に読む(D-225・D-229)
+        var earnedExtraTurn = hasHelm && _abilityMotionState.HasHitWeakness;
         await PlayReservationsAsync(reservations, cancellation);
+        return earnedExtraTurn;
     }
 
     // トラップの要求を1つずつAbilityMotionStateに渡し、演出の終わりを待ってから次へ進む(AbilityMotionStateは1度に1つの要求が前提)。
@@ -192,18 +220,22 @@ public class BattleLoop
     }
 
     // 使うアビリティと対象はEnemyAbilitySelectorが決める。選べるものが無ければ(null)何もしない
-    async UniTask ExecuteEnemyTurnAsync(CharacterStatus actor, CancellationToken cancellation)
+    // 戻り値の意味はExecutePlayerTurnAsyncと同じ
+    async UniTask<bool> ExecuteEnemyTurnAsync(CharacterStatus actor, bool canEarnExtraTurn, CancellationToken cancellation)
     {
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
         var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
-        if (action == null) return;
+        if (action == null) return false;
 
+        var hasHelm = canEarnExtraTurn && _statusEffectManager.HasExtraTurnOnWeakness(actor.Id);
         var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _random, _abilityUseManager);
         await WaitForMotionFinishedAsync(cancellation);
+        var earnedExtraTurn = hasHelm && _abilityMotionState.HasHitWeakness;
         await PlayReservationsAsync(reservations, cancellation);
+        return earnedExtraTurn;
     }
 
     // 攻撃のモーションが終わった後の予約を「誘発トラップ → 反撃」の順で再生する(D-229)。

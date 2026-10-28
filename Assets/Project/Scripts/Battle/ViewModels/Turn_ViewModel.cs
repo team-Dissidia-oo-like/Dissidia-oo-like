@@ -10,9 +10,13 @@ public class Turn_ViewModel
     {
         _turnManager = turnManager;
         UpcomingTurns = turnManager.UpcomingTurns;
+        ExtraTurnActor = turnManager.ExtraTurnActor;
     }
 
     public ReadOnlyReactiveProperty<IReadOnlyList<TurnNode>> UpcomingTurns { get; }
+
+    // 追加ターン中の本人(追加ターンでなければnull)。ターン順ストリップの先頭ノードに印を出すのに使う
+    public ReadOnlyReactiveProperty<CharacterStatus> ExtraTurnActor { get; }
 
     // ターン順ストリップの演出開始/終了をViewから受け取り、TurnManagerへ中継する
     public void NotifyTurnDisplayReady(bool isReady)
