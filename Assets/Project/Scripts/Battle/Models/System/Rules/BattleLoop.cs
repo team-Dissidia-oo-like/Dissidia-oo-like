@@ -153,21 +153,19 @@ public class BattleLoop
     async UniTask ExecuteTrapsAsync(CharacterStatus actor, CancellationToken cancellation)
     {
         var requests = TrapExecutor.CreateRequests(actor, _characters, _statusEffectManager);
-        await PlayMotionRequestsAsync(requests, cancellation);
+        foreach (var request in requests)
+        {
+            await PlayRequestAsync(request, cancellation);
+        }
     }
 
     // 手番の最初の回復(風の恵み)も、トラップと同じくAbilityMotionStateに要求を1つずつ渡し、演出の終わりを待つ
     async UniTask ExecuteTurnStartHealAsync(CharacterStatus actor, CancellationToken cancellation)
     {
         var requests = TurnStartHealExecutor.CreateRequests(actor, _statusEffectManager);
-        await PlayMotionRequestsAsync(requests, cancellation);
-    }
-
-    async UniTask PlayMotionRequestsAsync(IReadOnlyList<AbilityMotionRequest> requests, CancellationToken cancellation)
-    {
         foreach (var request in requests)
         {
-            await PlayTrapRequestAsync(request, cancellation);
+            await PlayRequestAsync(request, cancellation);
         }
     }
 
@@ -181,12 +179,12 @@ public class BattleLoop
             await WaitForTotalDamagePopupGoneAsync(cancellation);
             var request = TrapExecutor.CreateTriggeredRequest(trigger, _characters, _statusEffectManager);
             if (!request.HasValue) continue;
-            await PlayTrapRequestAsync(request.Value, cancellation);
+            await PlayRequestAsync(request.Value, cancellation);
         }
     }
 
-    // トラップの要求を1つ再生し、演出の終わりを待つ。待ち受けは要求より先に始める(上記のとおり)
-    async UniTask PlayTrapRequestAsync(AbilityMotionRequest request, CancellationToken cancellation)
+    // 要求(トラップ・風の恵みの回復)を1つ再生し、演出の終わりを待つ。待ち受けは要求より先に始める(上記のとおり)
+    async UniTask PlayRequestAsync(AbilityMotionRequest request, CancellationToken cancellation)
     {
         var finished = WaitForMotionFinishedAsync(cancellation);
         _abilityMotionState.RequestMotion(request);
