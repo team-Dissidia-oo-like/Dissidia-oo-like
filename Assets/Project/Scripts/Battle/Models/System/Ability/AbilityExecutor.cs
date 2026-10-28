@@ -16,6 +16,8 @@ using System.Linq;
 // 相手チームへの単体攻撃の対象がかばわれていれば、対象解決の直後に対象そのものをかばうキャラへすり替え、
 // 以降のダメージ・デバフ・追加効果・狙う相手をすべてすり替え後の対象で決める(D-188)。かばう組はモーション要求に載せる(D-189)。
 // クリティカルは、技を選んだ時点でヒット→対象の順に全部判定する(D-212・D-214)。randomがnullなら判定しない。
+// 使用者が絶対の大魔導士(TrapTriggerBuffDataAsset)を持つときは、バフ・デバフの付与より前に、攻撃した相手に付いているトラップを
+// 誘発の予約(TrapTrigger)として戻り値のTrapTriggersに入れる。発動はせず、BattleLoopが攻撃の演出の後に、反撃より先に再生する(ticket-324)。
 public static class AbilityExecutor
 {
     public static AbilityReservations Execute(
@@ -27,8 +29,8 @@ public static class AbilityExecutor
         TurnOrderCalculator turnOrderCalculator,
         AbilityMotionState abilityMotionState,
         CharacterStatus selectedTarget = null,
+        IRandomSource random = null,
         AbilityUseManager abilityUseManager = null)
-        IRandomSource random = null)
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager, abilityUseManager);
         // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
@@ -65,7 +67,9 @@ public static class AbilityExecutor
             if (!skipUseCost) abilityUseManager.Consume(user.Id, ability);
         }
         // 反撃の予約は、下のTriggeredBuffs/TriggeredDebuffsの付与より前に取る(D-227)。誰が反撃するかは技を選んだ時点で決まる
-        var reservations = ReserveCounters(user, targets, attackCount, statusEffectManager);
+        var counters = ReserveCounters(user, targets, attackCount, statusEffectManager);
+        // 誘発の予約も付与前に取る。後だと、この技が付ける絶対の大魔導士やトラップまで予約に入り、メテオを撃った直後に自分で付けたコメットが爆発してしまう
+        var trapTriggers = ReserveTrapTriggers(user, targets, attackCount, statusEffectManager);
 
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
         // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
@@ -80,24 +84,7 @@ public static class AbilityExecutor
             }
         }
 
-        // ヒットごとに、どの対象へいくつダメージを与えるかを算出する。
-        // 威力計算は将来的に乱数が入り毎回変動しうるため、ヒットごとにCalculateDamagePerHitを都度呼び出し、
-        // その結果をHP反映(NotifyHit時)・表示の両方で使い回すことでズレが起きないようにする
-        var hits = new List<AbilityHit>();
-        for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
-        {
-            var targetDamages = new List<AbilityHitTargetDamage>();
-            foreach (var target in targets)
-            {
-                var isHeal = ability.EffectType == AbilityEffectType.Heal;
-                var hitAmount = isHeal
-                    ? CalculateRoundedHealPerHit(powerPerHit, user)
-                    : CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, damageMultiplier);
-                targetDamages.Add(new AbilityHitTargetDamage(target, hitAmount, isHeal));
-            }
-            hits.Add(new AbilityHit(targetDamages));
-        }
-        var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager, random);
+        var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager, random, damageMultiplier);
 
         foreach (var target in targets)
         {
@@ -119,7 +106,29 @@ public static class AbilityExecutor
         var focusTarget = cover != null ? cover.Coverer : selectedTarget ?? targets.FirstOrDefault();
         abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, abilityName, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
             additionalEffect: additionalEffect, cover: cover));
-        return reservations;
+        return new AbilityReservations(counters.Counters, trapTriggers);
+    }
+
+    // 使用者が絶対の大魔導士を持っているとき、相手陣営の対象に付いているトラップを、対象の並び順→付いた順(AppliedOrder)で予約する。
+    // 攻撃回数が0の技(攻撃しない技)や味方への技、使用者が持っていないときは空。ヒット数ぶんには増やさず、対象×トラップごとに1件。
+    // 予約は付与前のActiveStatusEffectを指すので、この技が同名のトラップを付け直して入れ替わっても発動できる
+    static IReadOnlyList<TrapTrigger> ReserveTrapTriggers(CharacterStatus user, IReadOnlyList<CharacterStatus> targets, int attackCount, StatusEffectManager statusEffectManager)
+    {
+        var triggers = new List<TrapTrigger>();
+        if (attackCount < 1 || statusEffectManager == null) return triggers;
+        if (!statusEffectManager.GetActiveEffects(user.Id).Any(e => e.Asset is TrapTriggerBuffDataAsset)) return triggers;
+
+        foreach (var target in targets.Where(t => t.Team != user.Team))
+        {
+            var traps = statusEffectManager.GetActiveEffects(target.Id)
+                .Where(e => e.Asset is TrapDebuffDataAsset)
+                .OrderBy(e => e.AppliedOrder);
+            foreach (var trap in traps)
+            {
+                triggers.Add(new TrapTrigger(target, trap));
+            }
+        }
+        return triggers;
     }
 
     // 反撃の実行(D-230)。反撃のアビリティを、攻撃者を対象にした1回の攻撃としてモーション要求にする。
@@ -150,7 +159,8 @@ public static class AbilityExecutor
     // 対象の被ダメージ軽減(D-196)も同じ式で掛ける。1ヒットで解除される軽減(気合)は、対象の最初のヒットだけに使い、
     // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
     // ExecuteCounterも同じ計算を通す(D-230)
-    static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager, IRandomSource random = null)
+    // damageMultiplier: 大地の魔力のような、守備・耐性・軽減を掛けた後のダメージに掛ける倍率(D-208)。回復量には掛けない
+    static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager, IRandomSource random = null, float damageMultiplier = 1f)
     {
         var usedReductions = new HashSet<ActiveStatusEffect>();
         var hits = new List<AbilityHit>();
@@ -167,7 +177,7 @@ public static class AbilityExecutor
                 }
                 var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
                 var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
-                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier, isCritical);
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier * damageMultiplier, isCritical);
                 targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken), isCritical: isCritical));
             }
             hits.Add(new AbilityHit(targetDamages));
@@ -220,9 +230,6 @@ public static class AbilityExecutor
         CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute,
             context.GetDamageTakenMultiplier(target.Id, includeOneHit: false));
 
-    // damageMultiplier: 大地の魔力のような、守備・耐性を掛けた後のダメージに掛ける倍率
-    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageMultiplier = 1f) =>
-        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute) * damageMultiplier);
     // 全ヒットの合計の予測。1ヒットで解除される軽減(気合)は最初の1ヒットだけに掛ける。敵AIの「倒せる」判定が使う(D-196)。
     // 予測のために軽減の効果は使わない(外さない)
     public static int PredictTotalDamage(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context)

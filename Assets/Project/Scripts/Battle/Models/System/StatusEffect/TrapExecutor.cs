@@ -22,37 +22,61 @@ public static class TrapExecutor
 
         foreach (var active in traps)
         {
-            var trap = (TrapDebuffDataAsset)active.Asset;
-            var source = active.Source;
-            // 付与したキャラがいないと威力を計算できない。アビリティ以外の経路で付けたときに起きる
-            if (source == null)
+            if (TryCreateRequest(active, actor, characters, statusEffectManager, usedReductions, out var request))
             {
-                Debug.LogWarning($"{nameof(TrapExecutor)}: {trap.Name} に付与したキャラ(Source)が無いため発動しません。TryApplyに付与したキャラを渡してください。");
-                continue;
+                requests.Add(request);
             }
-            if (trap.BaseAbility == null)
-            {
-                Debug.LogWarning($"{nameof(TrapExecutor)}: {trap.Name} に元のアビリティ(BaseAbility)が設定されていないため発動しません。");
-                continue;
-            }
-
-            var targets = ResolveTargets(trap.Scope, actor, characters);
-            if (targets.Count == 0) continue;
-
-            var ability = trap.BaseAbility;
-            var hits = new List<AbilityHit>();
-            for (var i = 0; i < trap.AttackCount; i++)
-            {
-                // 付与したキャラが倒れていても、そのときの能力値で発動する(D-160)
-                var targetDamages = targets
-                    .Select(t => CreateTargetDamage(trap, source, t, statusEffectManager, usedReductions))
-                    .ToList();
-                hits.Add(new AbilityHit(targetDamages));
-            }
-
-            requests.Add(new AbilityMotionRequest(source.Id, trap.Name, string.Empty, hits, ability.Attribute, ability.AttackType, actor, trap.EffectPrefab));
         }
         return requests;
+    }
+
+    // 絶対の大魔導士による誘発の予約から、そのトラップの発動の要求を作る。作れない(誘発元が倒れている・付与したキャラや
+    // 元のアビリティが無い・当たる相手がいない)ときはnull。
+    // 誘発元が倒れていれば、Selfだけでなく全体(AllOfTeam)も発動しない。ResolveTargetsは誘発元の生死を見ないので、ここで先に判定する。
+    // 誘発トラップもトラップと同じく対象の被ダメージ軽減を受ける(クリティカルはしない)。statusEffectManagerがnullなら軽減は見ない。
+    // 要求は1つずつ再生の直前に作るので、1ヒットで解除される軽減(気合)は前の誘発の発動(NotifyHit)で外れた後の状態で数える
+    public static AbilityMotionRequest? CreateTriggeredRequest(TrapTrigger trigger, IReadOnlyList<CharacterStatus> characters, StatusEffectManager statusEffectManager = null)
+    {
+        if (!trigger.Bearer.IsAlive) return null;
+        return TryCreateRequest(trigger.Trap, trigger.Bearer, characters, statusEffectManager, new HashSet<ActiveStatusEffect>(), out var request) ? request : null;
+    }
+
+    // トラップ1つぶんの発動の要求を作る。作れない(付与したキャラや元のアビリティが無い・当たる相手がいない)ときはfalse。
+    // bearerはトラップが付いているキャラ。手番の最初の発動(CreateRequests)でも、誘発(CreateTriggeredRequest)でも共通
+    static bool TryCreateRequest(ActiveStatusEffect active, CharacterStatus bearer, IReadOnlyList<CharacterStatus> characters,
+        StatusEffectManager statusEffectManager, ISet<ActiveStatusEffect> usedReductions, out AbilityMotionRequest request)
+    {
+        request = default;
+        var trap = (TrapDebuffDataAsset)active.Asset;
+        var source = active.Source;
+        // 付与したキャラがいないと威力を計算できない。アビリティ以外の経路で付けたときに起きる
+        if (source == null)
+        {
+            Debug.LogWarning($"{nameof(TrapExecutor)}: {trap.Name} に付与したキャラ(Source)が無いため発動しません。TryApplyに付与したキャラを渡してください。");
+            return false;
+        }
+        if (trap.BaseAbility == null)
+        {
+            Debug.LogWarning($"{nameof(TrapExecutor)}: {trap.Name} に元のアビリティ(BaseAbility)が設定されていないため発動しません。");
+            return false;
+        }
+
+        var targets = ResolveTargets(trap.Scope, bearer, characters);
+        if (targets.Count == 0) return false;
+
+        var ability = trap.BaseAbility;
+        var hits = new List<AbilityHit>();
+        for (var i = 0; i < trap.AttackCount; i++)
+        {
+            // 付与したキャラが倒れていても、そのときの能力値で発動する(D-160)
+            var targetDamages = targets
+                .Select(t => CreateTargetDamage(trap, source, t, statusEffectManager, usedReductions))
+                .ToList();
+            hits.Add(new AbilityHit(targetDamages));
+        }
+
+        request = new AbilityMotionRequest(source.Id, trap.Name, string.Empty, hits, ability.Attribute, ability.AttackType, bearer, trap.EffectPrefab);
+        return true;
     }
 
     // 元のアビリティの1発分(AbilityExecutorと同じ式。対象の被ダメージ軽減も掛ける)に倍率を掛け、最後に丸める
@@ -60,6 +84,11 @@ public static class TrapExecutor
         TrapDebuffDataAsset trap, CharacterStatus source, CharacterStatus target, StatusEffectManager statusEffectManager, ISet<ActiveStatusEffect> usedReductions)
     {
         var ability = trap.BaseAbility;
+        if (statusEffectManager == null)
+        {
+            var plain = AbilityExecutor.CalculateDamagePerHit(ability.Power, source, target, ability.AttackType, ability.Attribute) * trap.PowerMultiplier;
+            return new AbilityHitTargetDamage(target, (int)Math.Round(plain));
+        }
         var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
         var damage = AbilityExecutor.CalculateDamagePerHit(ability.Power, source, target, ability.AttackType, ability.Attribute, taken.Multiplier) * trap.PowerMultiplier;
         return new AbilityHitTargetDamage(target, (int)Math.Round(damage), onLanded: AbilityExecutor.CreateConsumeAction(statusEffectManager, target, taken));

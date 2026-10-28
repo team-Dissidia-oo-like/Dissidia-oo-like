@@ -30,10 +30,10 @@ public class BattleLoop
         TotalDamagePopupState totalDamagePopupState,
         // 省略時はSystemRandomSourceを使うものを作る(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
         EnemyAbilitySelector enemyAbilitySelector = null,
+        // クリティカルの判定に使う乱数(D-214)。省略時はSystemRandomSourceを使う(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        IRandomSource random = null,
         // 省略時は使用回数を数えない(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
         AbilityUseManager abilityUseManager = null)
-        // クリティカルの判定に使う乱数(D-214)。省略時はSystemRandomSourceを使う(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
-        IRandomSource random = null)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -82,6 +82,12 @@ public class BattleLoop
 
             // 手番の最初に、このキャラに付いたトラップを付いた順に発動する(D-159)。トラップで倒れたらこの手番は行動しない
             await ExecuteTrapsAsync(actor, cancellation);
+
+            // トラップの後、行動の前に、このキャラに付いた風の恵みの回復を発動する。トラップで倒れていたら回復しない
+            if (actor.IsAlive)
+            {
+                await ExecuteTurnStartHealAsync(actor, cancellation);
+            }
 
             if (!actor.IsAlive)
             {
@@ -137,10 +143,9 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _abilityUseManager);
-        var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random);
+        var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random, _abilityUseManager);
         await WaitForMotionFinishedAsync(cancellation);
-        await PlayCountersAsync(reservations.Counters, cancellation);
+        await PlayReservationsAsync(reservations, cancellation);
     }
 
     // トラップの要求を1つずつAbilityMotionStateに渡し、演出の終わりを待ってから次へ進む(AbilityMotionStateは1度に1つの要求が前提)。
@@ -150,10 +155,40 @@ public class BattleLoop
         var requests = TrapExecutor.CreateRequests(actor, _characters, _statusEffectManager);
         foreach (var request in requests)
         {
-            var finished = WaitForMotionFinishedAsync(cancellation);
-            _abilityMotionState.RequestMotion(request);
-            await finished;
+            await PlayRequestAsync(request, cancellation);
         }
+    }
+
+    // 手番の最初の回復(風の恵み)も、トラップと同じくAbilityMotionStateに要求を1つずつ渡し、演出の終わりを待つ
+    async UniTask ExecuteTurnStartHealAsync(CharacterStatus actor, CancellationToken cancellation)
+    {
+        var requests = TurnStartHealExecutor.CreateRequests(actor, _statusEffectManager);
+        foreach (var request in requests)
+        {
+            await PlayRequestAsync(request, cancellation);
+        }
+    }
+
+    // 絶対の大魔導士によるトラップの誘発を、攻撃の演出が終わった後に予約の順で1つずつ発動する(ticket-324)。
+    // 要求は再生の直前に作り、先に発動した誘発で倒れた敵のトラップは見送る。攻撃の終了時合計ダメージポップアップが
+    // 表示中なら、消えるのを待ってから始める。手番の最初のトラップ(ExecuteTrapsAsync)からは誘発しない
+    async UniTask PlayTriggeredTrapsAsync(IReadOnlyList<TrapTrigger> triggers, CancellationToken cancellation)
+    {
+        foreach (var trigger in triggers)
+        {
+            await WaitForTotalDamagePopupGoneAsync(cancellation);
+            var request = TrapExecutor.CreateTriggeredRequest(trigger, _characters, _statusEffectManager);
+            if (!request.HasValue) continue;
+            await PlayRequestAsync(request.Value, cancellation);
+        }
+    }
+
+    // 要求(トラップ・風の恵みの回復)を1つ再生し、演出の終わりを待つ。待ち受けは要求より先に始める(上記のとおり)
+    async UniTask PlayRequestAsync(AbilityMotionRequest request, CancellationToken cancellation)
+    {
+        var finished = WaitForMotionFinishedAsync(cancellation);
+        _abilityMotionState.RequestMotion(request);
+        await finished;
     }
 
     // 使うアビリティと対象はEnemyAbilitySelectorが決める。選べるものが無ければ(null)何もしない
@@ -166,9 +201,17 @@ public class BattleLoop
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
         if (action == null) return;
 
-        AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _abilityUseManager);
-        var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _random);
+        var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _random, _abilityUseManager);
         await WaitForMotionFinishedAsync(cancellation);
+        await PlayReservationsAsync(reservations, cancellation);
+    }
+
+    // 攻撃のモーションが終わった後の予約を「誘発トラップ → 反撃」の順で再生する(D-229)。
+    // 誘発トラップ・反撃はAbilityExecutor.Executeを通さないので、どちらも新たな誘発や反撃を起こさない。
+    // 誘発トラップで倒れた攻撃者・反撃する側は、反撃の再生時の生死チェックで見送られる
+    async UniTask PlayReservationsAsync(AbilityReservations reservations, CancellationToken cancellation)
+    {
+        await PlayTriggeredTrapsAsync(reservations.TrapTriggers, cancellation);
         await PlayCountersAsync(reservations.Counters, cancellation);
     }
 
