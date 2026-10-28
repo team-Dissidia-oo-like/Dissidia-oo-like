@@ -102,29 +102,34 @@ public class BattleLoop
                 await ExecuteEnemyTurnAsync(actor, cancellation);
             }
 
-            // HPストッパーの発動(HPが初めてStopHpに達した)・解除をここで確定させる。いずれかが発生した
-            // 場合は、終了時合計ダメージポップアップが消えるのを待ってから通知メッセージを表示し、
-            // 表示が終わるまでターン進行を止める(EndTurnより前で止めることで、ターンアイコンの
-            // 左シフトが演出の後になる)。発動と解除は同じ段について同一ターン中に両方起きることは無いため
-            // (発動していない段の解除条件はそもそも評価されない)、単純に連結してよい
-            var activationMessages = _hpStopperManager.CollectActivationMessages();
-            var releaseMessages = _hpStopperManager.CommitPendingReleases();
-            var stopperMessages = activationMessages.Concat(releaseMessages).ToList();
-            if (stopperMessages.Count > 0)
-            {
-                await WaitForTotalDamagePopupGoneAsync(cancellation);
-
-                foreach (var message in stopperMessages)
-                {
-                    _hpStopperReleaseNoticeState.RequestNotice(message);
-                }
-
-                await WaitForStopperReleaseNoticeAsync(cancellation);
-            }
+            await ConfirmHpStopperMessagesAsync(cancellation);
 
             _turnManager.EndTurn(actor);
 
             await UniTask.Yield(cancellation);
+        }
+    }
+
+    // HPストッパーの発動(HPが初めてStopHpに達した)・解除をここで確定させる。いずれかが発生した
+    // 場合は、終了時合計ダメージポップアップが消えるのを待ってから通知メッセージを表示し、
+    // 表示が終わるまでターン進行を止める(EndTurnより前で止めることで、ターンアイコンの
+    // 左シフトが演出の後になる)。発動と解除は同じ段について同一ターン中に両方起きることは無いため
+    // (発動していない段の解除条件はそもそも評価されない)、単純に連結してよい
+    async UniTask ConfirmHpStopperMessagesAsync(CancellationToken cancellation)
+    {
+        var activationMessages = _hpStopperManager.CollectActivationMessages();
+        var releaseMessages = _hpStopperManager.CommitPendingReleases();
+        var stopperMessages = activationMessages.Concat(releaseMessages).ToList();
+        if (stopperMessages.Count > 0)
+        {
+            await WaitForTotalDamagePopupGoneAsync(cancellation);
+
+            foreach (var message in stopperMessages)
+            {
+                _hpStopperReleaseNoticeState.RequestNotice(message);
+            }
+
+            await WaitForStopperReleaseNoticeAsync(cancellation);
         }
     }
 
