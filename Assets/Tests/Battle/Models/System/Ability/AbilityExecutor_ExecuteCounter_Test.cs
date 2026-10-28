@@ -279,6 +279,26 @@ public class AbilityExecutor_ExecuteCounter_Test
         Assert.AreEqual(1, requests.Count);
     }
 
+    // 反撃の使用者のクリティカル率が100%のとき、反撃のヒットがIsCriticalになり、ダメージが1.5倍(20→30)になる(D-230)
+    [Test]
+    public void ExecuteCounter_クリティカル率100パーセントなら反撃がクリティカルして1_5倍になる()
+    {
+        var buff = _f.Assets.Track(ScriptableObject.CreateInstance<CriticalRateBuffDataAsset>());
+        buff.Name = "クリティカル率100%";
+        buff.DurationTurns = 5;
+        buff.Frame = EffectFrame.Silver;
+        buff.Category = BuffCategory.Other;
+        buff.Rate = 1f;
+        buff.OnlyWhenTargetHasNoBuffs = false;
+        Assert.IsTrue(_f.Manager.TryApply(_counterer.Id, buff, _counterer), "前提: クリティカル率のバフが付かなかった");
+
+        var request = _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state, new CriticalRollSource(new[] { 0 }));
+
+        var damage = request.Hits[0].TargetDamages.Single(d => d.Target == _attacker);
+        Assert.IsTrue(damage.IsCritical);
+        Assert.AreEqual((int)(BaseDamage * CriticalRule.Multiplier), damage.Damage);
+    }
+
     // すり替わり先を持つテスト用アビリティ
     class VariantAbilityDataAsset : AbilityDataAsset
     {

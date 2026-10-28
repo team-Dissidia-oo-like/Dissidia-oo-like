@@ -75,14 +75,14 @@ public class CounterBattleFixture : IDisposable
 
     // 反撃を実行して、AbilityMotionStateに渡った要求を返す
     public AbilityMotionRequest ExecuteCounter(
-        AbilityDataAsset counterAbility, CharacterStatus counterer, CharacterStatus attacker, AbilityMotionState state)
+        AbilityDataAsset counterAbility, CharacterStatus counterer, CharacterStatus attacker, AbilityMotionState state, IRandomSource random = null)
     {
         Inner.AssertParticipants(counterer, attacker);
 
         AbilityMotionRequest? received = null;
         using var subscription = state.OnMotionRequested.Subscribe(r => received = r);
         AbilityExecutor.ExecuteCounter(
-            counterAbility, counterer, attacker, Inner.Characters, Manager, Inner.SpecialParameterManager, Inner.TurnOrderCalculator, state);
+            counterAbility, counterer, attacker, Inner.Characters, Manager, Inner.SpecialParameterManager, Inner.TurnOrderCalculator, state, random);
         Assert.IsTrue(received.HasValue, "ExecuteCounterでRequestMotionが呼ばれていない");
         return received.Value;
     }
