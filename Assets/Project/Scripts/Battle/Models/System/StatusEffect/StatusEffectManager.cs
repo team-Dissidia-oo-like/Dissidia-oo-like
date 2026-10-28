@@ -357,6 +357,10 @@ public class StatusEffectManager
 
     public IReadOnlyList<ActiveStatusEffect> GetActiveEffects(string characterId) => GetOrCreateList(characterId);
 
+    // characterIdが三日月の兜のような、弱点を突くと追加ターンを得る効果を持っているか(D-226)。BattleLoopが技を選んだ時点で尋ねる
+    public bool HasExtraTurnOnWeakness(string characterId) =>
+        GetActiveEffects(characterId).Any(e => e.Asset is ExtraTurnOnWeaknessBuffDataAsset);
+
     public ICharacterBuffState GetBuffState(string characterId) => new CharacterBuffState(GetOrCreateList(characterId));
 
     List<ActiveStatusEffect> GetOrCreateList(string characterId)
