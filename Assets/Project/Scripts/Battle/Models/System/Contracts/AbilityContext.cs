@@ -8,6 +8,12 @@ public interface IAbilityContext
     IReadOnlyList<ICharacterBuffState> Enemies { get; }
     int GetSelfSpecialParameterValue(SpecialParameterDataAsset parameter);
     int GetSelfCurrentHp();
+    // 使用者の、このアビリティの残り使用回数。無制限(または数えていない)ならnull
+    int? GetSelfRemainingUses(AbilityDataAsset ability);
+
+    // characterIdが今受けるダメージにかかる軽減の倍率(敵AIの予測用)。includeOneHitがfalseなら最初の1ヒットで解除される軽減を含めない。
+    // 既定は軽減なし
+    float GetDamageTakenMultiplier(string characterId, bool includeOneHit) => 1f;
 }
 
 public interface ICharacterBuffState
@@ -20,17 +26,21 @@ public interface ICharacterBuffState
     int CountDebuffsByCategory(DebuffCategory category);
 }
 
-// StatusEffectManager/SpecialParameterManagerが保持する状態から、アビリティ計算用のIAbilityContextを組み立てる
+// StatusEffectManager/SpecialParameterManager/AbilityUseManagerが保持する状態から、アビリティ計算用のIAbilityContextを組み立てる
 public class AbilityContext : IAbilityContext
 {
     public AbilityContext(
         CharacterStatus self,
         IReadOnlyList<CharacterStatus> characters,
         StatusEffectManager statusEffectManager,
-        SpecialParameterManager specialParameterManager)
+        SpecialParameterManager specialParameterManager,
+        // 省略(null)なら残り回数を数えていない扱い(GetSelfRemainingUsesは常にnull)
+        AbilityUseManager abilityUseManager = null)
     {
         _self = self;
         _specialParameterManager = specialParameterManager;
+        _abilityUseManager = abilityUseManager;
+        _statusEffectManager = statusEffectManager;
         Self = statusEffectManager.GetBuffState(self.Id);
         Allies = characters
             .Where(c => c.Team == self.Team && c.Id != self.Id)
@@ -44,6 +54,8 @@ public class AbilityContext : IAbilityContext
 
     readonly CharacterStatus _self;
     readonly SpecialParameterManager _specialParameterManager;
+    readonly AbilityUseManager _abilityUseManager;
+    readonly StatusEffectManager _statusEffectManager;
 
     public ICharacterBuffState Self { get; }
     public IReadOnlyList<ICharacterBuffState> Allies { get; }
@@ -53,4 +65,8 @@ public class AbilityContext : IAbilityContext
         _specialParameterManager.GetValue(_self.Id, parameter);
 
     public int GetSelfCurrentHp() => _self.CurrentHp.CurrentValue;
+
+    public int? GetSelfRemainingUses(AbilityDataAsset ability) => _abilityUseManager?.GetRemaining(_self.Id, ability);
+    public float GetDamageTakenMultiplier(string characterId, bool includeOneHit) =>
+        _statusEffectManager.GetDamageTakenMultiplier(characterId, includeOneHit);
 }
