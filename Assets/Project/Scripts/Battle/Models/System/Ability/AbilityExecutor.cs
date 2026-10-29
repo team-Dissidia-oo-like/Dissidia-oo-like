@@ -39,6 +39,9 @@ public static class AbilityExecutor
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager, abilityUseManager);
         // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
         ability = ability.ResolveVariant(context);
+        // 行動負荷が軽ければ、使った時点で使用者のゲージを戻して次の手番を早める(ターンアイコンの先読みは手番の終わりに更新される)
+        if (turnOrderCalculator != null) turnOrderCalculator.ApplyGaugeRefund(user, ability.ActionLoad);
+        else user.NextTurnCount += TurnOrderCalculator.GaugeRefund(ability.ActionLoad);
         var targets = ResolveTargets(ability.Target, user, characters, selectedTarget);
         var cover = ResolveCover(ability.Target, user, targets, statusEffectManager);
         if (cover != null)

@@ -6,6 +6,25 @@ public class TurnOrderCalculator
     public const float ActionThreshold = 100f;
     const float DelayEpsilon = 0.001f;
 
+    // 行動負荷が「軽い」アビリティを使ったとき、使用者のゲージに戻す量。次の手番までに必要なゲージが通常の75%になる
+    public const float LightLoadRefund = 25f;
+
+    // アビリティの行動負荷から、使用後に使用者のゲージへ足す量を返す。通常は0
+    public static float GaugeRefund(ActionLoad load) => load == ActionLoad.Light ? LightLoadRefund : 0f;
+
+    // 行動負荷により使用者のゲージを戻した直後に発火する(行動順が変わったことをViewへ知らせるため)。戻さなかったとき(通常)は発火しない
+    public event Action GaugeRefunded;
+
+    // アビリティの行動負荷に応じて使用者のゲージを戻す。戻し量が0(通常)のときは何もしない
+    public void ApplyGaugeRefund(CharacterStatus user, ActionLoad load)
+    {
+        var refund = GaugeRefund(load);
+        if (refund <= 0f) return;
+
+        user.NextTurnCount += refund;
+        GaugeRefunded?.Invoke();
+    }
+
     // Delayが対象のゲージを実際に書き換えた直後に発火する(行動順が変わったことをViewへ知らせるため)。何も変えずに戻ったときは発火しない
     public event Action Delayed;
 

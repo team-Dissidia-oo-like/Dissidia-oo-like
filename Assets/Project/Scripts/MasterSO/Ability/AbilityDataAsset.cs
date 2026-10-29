@@ -18,6 +18,8 @@ public class AbilityDataAsset : ScriptableObject
     public AttackType AttackType;
     public AttributeType Attribute;
     public AbilityTarget Target;
+    // 使用後に次の手番がどれだけ早く来るか。Lightなら使用者のゲージを戻して早める(TurnOrderCalculator.GaugeRefund)。既定は通常
+    public ActionLoad ActionLoad;
     // ヒットでダメージを与えるか、HPを回復するか。既定はダメージ。Healのとき回復量は Power + 使用者のAttack
     // (対象の防御・耐性は見ない。最大HPで頭打ちになる)
     public AbilityEffectType EffectType;
