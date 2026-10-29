@@ -25,6 +25,11 @@ public class TurnManager
     readonly ReactiveProperty<bool> _isTurnDisplayReady = new(true);
     public ReadOnlyReactiveProperty<bool> IsTurnDisplayReady => _isTurnDisplayReady;
 
+    // 追加ターン中の本人(D-223)。追加ターンでなければnull。BattleLoopがBeginExtraTurnで立て、EndTurnで戻す。
+    // Viewはこれを購読してターン順ストリップの先頭ノードに追加ターンの印を出す(待たなくてよい状態表示なので、完了通知は返さない)
+    readonly ReactiveProperty<CharacterStatus> _extraTurnActor = new(null);
+    public ReadOnlyReactiveProperty<CharacterStatus> ExtraTurnActor => _extraTurnActor;
+
     // 行動キャラ自身の手番が終了したタイミングで発火する(バフ・デバフの持続ターン減算などが購読する)
     public event Action<CharacterStatus> TurnEnded;
 
@@ -40,8 +45,15 @@ public class TurnManager
     // UpcomingTurnsの更新もここで行うため、Viewのターンノード消化は「行動が完了した後」に発生する。
     public void EndTurn(CharacterStatus actor)
     {
+        _extraTurnActor.Value = null;
         TurnEnded?.Invoke(actor);
         RefreshUpcomingTurns();
+    }
+
+    // actorの追加ターンが始まったことを公開する(D-221・D-223)。手番は続いているので、TurnEndedは発火せず、先読みもゲージも触らない
+    public void BeginExtraTurn(CharacterStatus actor)
+    {
+        _extraTurnActor.Value = actor;
     }
 
     void RefreshUpcomingTurns()

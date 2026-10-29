@@ -17,6 +17,7 @@ public class EditMenuManager_Test : InputTestFixture
 
     EditMenuManager _editMenuManager;
     EditCursorSystem _editCursorSystem;
+    BattleSetupData _battleSetupData;
 
     public override void Setup()
     {
@@ -37,11 +38,12 @@ public class EditMenuManager_Test : InputTestFixture
         };
 
         var characterDatabase = CreateLoadedCharacterDatabase();
+        _battleSetupData = new BattleSetupData();
         _editMenuManager = new EditMenuManager(
             missionDatabase: CreateLoadedMissionDatabase(new List<MissionDataAsset> { _missionDataAsset }),
             characterDatabase: characterDatabase,
             editMemberManager: new EditMemberManager(characterDatabase),
-            battleSetupData: new BattleSetupData());
+            battleSetupData: _battleSetupData);
 
         _editCursorSystem = new EditCursorSystem(_editInput, _editMenuManager);
     }
@@ -148,6 +150,47 @@ public class EditMenuManager_Test : InputTestFixture
         Assert.AreEqual(EditMenuType.CharacterSelect, _editMenuManager.SetupData.CurrentValue.MenuType);
         Assert.AreEqual(0, _editMenuManager.SetupData.CurrentValue.BackIndex);
     }
+
+    //自軍の枠がすべて空のままSubmitをConfirmしても、BattleSetupDataに味方が渡されない(ガードが実際に効く)
+    [Test]
+    public void Submit_自軍の枠がすべて空だとBattleSetupDataに味方が渡されない()
+    {
+        NavigateToHome();
+        var playersBefore = _battleSetupData.Players;
+
+        GetSubmitElement().Confirmed();
+
+        Assert.AreSame(playersBefore, _battleSetupData.Players);
+        Assert.AreEqual(0, _battleSetupData.Players.Count);
+    }
+
+    //自軍の枠がすべて空のままSubmitをConfirmしても、敵側もミッションもBattleSetupDataに渡されない(何も起きない)
+    [Test]
+    public void Submit_自軍の枠がすべて空だとBattleSetupDataに敵もミッションも渡されない()
+    {
+        NavigateToHome();
+        var enemiesBefore = _battleSetupData.Enemies;
+
+        GetSubmitElement().Confirmed();
+
+        Assert.AreSame(enemiesBefore, _battleSetupData.Enemies);
+        Assert.AreEqual(0, _battleSetupData.Enemies.Count);
+        Assert.IsNull(_battleSetupData.Mission);
+    }
+
+    //自軍の枠がすべて空のままSubmitをConfirmしても、画面はHomeのまま遷移しない
+    [Test]
+    public void Submit_自軍の枠がすべて空だとHome画面のままになる()
+    {
+        NavigateToHome();
+
+        GetSubmitElement().Confirmed();
+
+        Assert.AreEqual(EditMenuType.Home, _editMenuManager.SetupData.CurrentValue.MenuType);
+    }
+
+    HomeElement GetSubmitElement()
+        => _editMenuManager.HomeElements.CurrentValue.First(element => element._editMenuElementType == EditMenuElementType.Submit);
 
     //Mission/Difficultyの選択フローを経由して実際にInitializeHomeが生成したHomeElementのうち、
     //EnemyFrame(#71/#73のテストが必要とするもの)を返す

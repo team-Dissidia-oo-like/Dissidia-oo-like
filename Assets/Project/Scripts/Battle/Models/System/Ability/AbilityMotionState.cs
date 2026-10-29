@@ -27,6 +27,10 @@ public class AbilityMotionState
     Action _pendingAdditionalEffect; // まだ発動していない追加効果(D-168)。発動したら、または次のRequestMotionで捨てたらnull
     readonly Dictionary<CharacterStatus, int> _totalDamageByTarget = new(); // 対象ごとの累積ダメージ(RequestMotion時にクリア)
 
+    // 直近の要求で、弱点を突いたヒットをHPへ反映したか(D-225)。BattleLoopが自分の技のモーション終了直後に読んで追加ターンを判定する。
+    // 最後に出した要求のぶんだけで、RequestMotionのたびに下ろす(トラップ・反撃・誘発の要求も同じ窓口を通るため、読むタイミングに注意)
+    public bool HasHitWeakness { get; private set; }
+
     // AbilityExecutorがアビリティ実行後に呼ぶ。この時点ではまだ対象のHPへ反映しない。
     // 前回のモーションがNotifyMotionFinishedを経ずに未消化のヒットを残したまま次のRequestMotionが呼ばれた場合、
     // そのヒット分のダメージが警告なくClearされて消えてしまうため警告を出す
@@ -47,10 +51,12 @@ public class AbilityMotionState
             _pendingHits.Enqueue(hit);
         }
         _totalDamageByTarget.Clear();
+        HasHitWeakness = false;
         _onMotionRequested.OnNext(request);
     }
 
-    // モーション再生View側が1ヒットのAnimationEventで呼ぶ。このタイミングで初めて対象のHPへダメージを反映する。
+    // モーション再生View側が1ヒットのAnimationEventで呼ぶ。このタイミングで初めて対象のHPへダメージ(回復ヒットなら回復)を反映する。
+    // 回復は終了時の合計ダメージに載せない(OnMotionFinishedの内訳はダメージだけ)。
     // AnimationClip上のOnHitイベント数はAbilityのAttackCountと一致している必要があり、
     // 一致しない(=想定より多く呼ばれた)場合はダメージが反映されないまま無視されるため警告を出す
     public void NotifyHit()
@@ -64,8 +70,16 @@ public class AbilityMotionState
         var hit = _pendingHits.Dequeue();
         foreach (var targetDamage in hit.TargetDamages)
         {
+            if (targetDamage.IsHeal)
+            {
+                targetDamage.Target.ApplyHeal(targetDamage.Damage);
+                continue;
+            }
+
             targetDamage.Target.ApplyDamage(targetDamage.Damage);
+            if (targetDamage.IsWeakness) HasHitWeakness = true;
             _totalDamageByTarget[targetDamage.Target] = _totalDamageByTarget.GetValueOrDefault(targetDamage.Target) + targetDamage.Damage;
+            targetDamage.OnLanded?.Invoke();
         }
         _onHit.OnNext(hit.TargetDamages);
     }
@@ -164,15 +178,27 @@ public readonly struct AbilityHit
     }
 }
 
-// 1ヒットにおける、1対象あたりのダメージ量
+// 1ヒットにおける、1対象あたりのダメージ量。IsHealがtrueのときは回復量(Damageに入れる)
 public readonly struct AbilityHitTargetDamage
 {
     public readonly CharacterStatus Target;
     public readonly int Damage;
+    public readonly bool IsHeal; // trueならDamageは回復量。NotifyHitでダメージではなくHPの回復として反映する
+    // このダメージがHPへ反映された直後に呼ぶ。このヒットで使う、1ヒットで解除される軽減(気合)を外す(D-196)。無ければnull
+    public readonly Action OnLanded;
+    // このヒットがクリティカルか(D-212)。ダメージには倍率を掛けた後の値が入っている。表示(OnHit)が専用のポップアップを選ぶのに使う(D-219)
+    public readonly bool IsCritical;
+    // このヒットが対象の属性弱点を突いたか(D-225)。技を選んだ時点の耐性で決めた印。表示(OnHit)が弱点用のポップアップを選ぶのと、
+    // AbilityMotionState.HasHitWeaknessに使う。回復・味方への技・トラップ・反撃のヒットには付かない
+    public readonly bool IsWeakness;
 
-    public AbilityHitTargetDamage(CharacterStatus target, int damage)
+    public AbilityHitTargetDamage(CharacterStatus target, int damage, bool isHeal = false, Action onLanded = null, bool isCritical = false, bool isWeakness = false)
     {
+        IsWeakness = isWeakness;
+        IsCritical = isCritical;
         Target = target;
         Damage = damage;
+        IsHeal = isHeal;
+        OnLanded = onLanded;
     }
 }

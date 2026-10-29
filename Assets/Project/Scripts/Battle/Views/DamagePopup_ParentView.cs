@@ -18,6 +18,16 @@ public class DamagePopup_ParentView : MonoBehaviour
     [SerializeField] Vector3 _hitHeadOffset; // 単発ダメージの頭上オフセット
     [SerializeField] float _hitPositionJitterRange = 0.3f; // 単発ダメージの生成位置のX/Yに加えるランダムなブレの範囲(連続ヒットで重ならないように)
 
+    [SerializeField] GameObject _criticalHitDamagePopupPrefab; // クリティカルのヒットのダメージポップアップ(大きな黄色の数字。跳ねる演出あり。D-219)
+    [SerializeField] Vector3 _criticalHitHeadOffset; // クリティカルのダメージの頭上オフセット
+
+    [SerializeField] GameObject _weaknessHitDamagePopupPrefab; // 属性弱点を突いたヒットのダメージポップアップ(通常と色・文言で区別する。跳ねる演出あり。D-225)
+    [SerializeField] Vector3 _weaknessHitHeadOffset; // 弱点を突いたダメージの頭上オフセット
+    [SerializeField] Vector3 _weaknessWithCriticalOffset = new Vector3(0.8f, 0f, 0f); // 同じヒットがクリティカルと弱点の両方に当たったとき、弱点用の生成位置にさらに足すずらし量(両方が重ならないように)
+
+    [SerializeField] GameObject _healPopupPrefab; // 回復ヒットごとの回復量ポップアップ(緑の数字。跳ねる演出あり)
+    [SerializeField] Vector3 _healHeadOffset; // 回復量の頭上オフセット
+
     [SerializeField] GameObject _totalDamagePopupPrefab; // 終了時の合計ダメージポップアップ(跳ねる演出なし)
     [SerializeField] Vector3 _totalHeadOffset; // 合計ダメージの頭上オフセット
 
@@ -41,7 +51,28 @@ public class DamagePopup_ParentView : MonoBehaviour
         foreach (var targetDamage in targetDamages)
         {
             var jitter = new Vector3(UnityEngine.Random.Range(-_hitPositionJitterRange, _hitPositionJitterRange), UnityEngine.Random.Range(-_hitPositionJitterRange, _hitPositionJitterRange));
-            SpawnPopup(targetDamage.Target, targetDamage.Damage, _hitDamagePopupPrefab, _hitHeadOffset + jitter, null);
+            // 回復は計算した回復量をそのまま出す(満タンの対象や最大HPで頭打ちになる場合も同じ)
+            if (targetDamage.IsHeal)
+            {
+                SpawnPopup(targetDamage.Target, targetDamage.Damage, _healPopupPrefab, _healHeadOffset + jitter, null);
+                continue;
+            }
+
+            // クリティカルのヒットはクリティカル用、弱点を突いたヒットは弱点用のポップアップで出す(終了時の合計には印を付けない。D-219・D-225)。
+            // 両方に当たったヒットは両方とも出し、弱点用の生成位置をずらして重ならないようにする
+            if (targetDamage.IsCritical)
+            {
+                SpawnPopup(targetDamage.Target, targetDamage.Damage, _criticalHitDamagePopupPrefab, _criticalHitHeadOffset + jitter, null);
+            }
+            if (targetDamage.IsWeakness)
+            {
+                var separation = targetDamage.IsCritical ? _weaknessWithCriticalOffset : Vector3.zero;
+                SpawnPopup(targetDamage.Target, targetDamage.Damage, _weaknessHitDamagePopupPrefab, _weaknessHitHeadOffset + separation + jitter, null);
+            }
+            if (!targetDamage.IsCritical && !targetDamage.IsWeakness)
+            {
+                SpawnPopup(targetDamage.Target, targetDamage.Damage, _hitDamagePopupPrefab, _hitHeadOffset + jitter, null);
+            }
         }
     }
 

@@ -201,6 +201,115 @@ public class AbilityExecutor_TriggeredBuffRecipient_Test
         Assert.IsTrue(HasEffect(_others[0], "かばう"));
     }
 
+    // ---- AllAllies(チケット#317: 使った本人を含む、生きている味方全員) ----
+
+    // AllAllies では、使った本人に付く
+    [Test]
+    public void Execute_AllAlliesでは使った本人に付く()
+    {
+        var ability = CreateAbility(BuffRecipient.AllAllies, CreateBuff("風の恵み"));
+
+        Execute(ability);
+
+        Assert.IsTrue(HasEffect(_user, "風の恵み"));
+    }
+
+    // AllAllies では、使った本人以外の味方全員にも付く
+    [Test]
+    public void Execute_AllAlliesでは使った本人以外の味方全員にも付く()
+    {
+        var ability = CreateAbility(BuffRecipient.AllAllies, CreateBuff("風の恵み"));
+
+        Execute(ability);
+
+        Assert.IsTrue(_others.All(o => HasEffect(o, "風の恵み")));
+    }
+
+    // AllAllies では、敵には付かない
+    [Test]
+    public void Execute_AllAlliesでは敵には付かない()
+    {
+        var ability = CreateAbility(BuffRecipient.AllAllies, CreateBuff("風の恵み"));
+
+        Execute(ability);
+
+        Assert.IsFalse(HasEffect(_enemy, "風の恵み"));
+    }
+
+    // AllAllies で各味方(使った本人を含む)に付いたバフの付けたキャラ(Source)は、どれも使った本人
+    [Test]
+    public void Execute_AllAlliesで付いたバフのSourceはどれも使った本人()
+    {
+        var ability = CreateAbility(BuffRecipient.AllAllies, CreateBuff("風の恵み"));
+
+        Execute(ability);
+
+        foreach (var ally in _characters.Where(c => c.Team == CharacterTeam.Player))
+        {
+            Assert.AreSame(_user, _statusEffectManager.GetActiveEffects(ally.Id).Single(e => e.Name == "風の恵み").Source, $"{ally.Name} のSourceが使った本人でない");
+        }
+    }
+
+    // AllAllies では、戦闘不能の味方には付かない
+    [Test]
+    public void Execute_AllAlliesでは戦闘不能の味方には付かない()
+    {
+        _others[0].SetCurrentHp(0);
+        var ability = CreateAbility(BuffRecipient.AllAllies, CreateBuff("風の恵み"));
+
+        Execute(ability);
+
+        Assert.IsFalse(HasEffect(_others[0], "風の恵み"));
+    }
+
+    // AllAllies で一部の味方が戦闘不能でも、使った本人と生きている他の味方には付く
+    [Test]
+    public void Execute_AllAlliesで一部が戦闘不能でも生きている味方と本人には付く()
+    {
+        _others[0].SetCurrentHp(0);
+        var ability = CreateAbility(BuffRecipient.AllAllies, CreateBuff("風の恵み"));
+
+        Execute(ability);
+
+        Assert.IsTrue(HasEffect(_user, "風の恵み"));
+        Assert.IsTrue(HasEffect(_others[1], "風の恵み"));
+    }
+
+    // AllAllies で使った本人以外が全員戦闘不能でも、使った本人には付く
+    [Test]
+    public void Execute_AllAlliesで他の味方が全員戦闘不能でも本人には付く()
+    {
+        foreach (var other in _others)
+        {
+            other.SetCurrentHp(0);
+        }
+        var ability = CreateAbility(BuffRecipient.AllAllies, CreateBuff("風の恵み"));
+
+        Execute(ability);
+
+        Assert.IsTrue(HasEffect(_user, "風の恵み"));
+    }
+
+    // AllAllies のバフは、モーションを待たずに Execute の直後に付いている
+    [Test]
+    public void Execute_AllAlliesのバフはモーションを待たずに付く()
+    {
+        var ability = CreateAbility(BuffRecipient.AllAllies, CreateBuff("風の恵み"));
+
+        Execute(ability);
+
+        Assert.IsTrue(HasEffect(_others[0], "風の恵み"));
+    }
+
+    // 既存の値の番号は変えない(シリアライズ済みassetを壊さないため。AllAllies は末尾の 2)
+    [Test]
+    public void BuffRecipient_既存の値の番号は変わらずAllAlliesは2()
+    {
+        Assert.AreEqual(0, (int)BuffRecipient.Self);
+        Assert.AreEqual(1, (int)BuffRecipient.AlliesExceptSelf);
+        Assert.AreEqual(2, (int)BuffRecipient.AllAllies);
+    }
+
     // ---- helpers ----
 
     void Execute(AbilityDataAsset ability) =>

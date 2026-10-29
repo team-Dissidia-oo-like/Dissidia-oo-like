@@ -26,6 +26,9 @@ public class TurnNode_ChildView : MonoBehaviour
     // プレイヤーの場合のみ、そのキャラクターのDataAsset.Iconを表示する(敵の場合は非表示)
     [SerializeField] Image _playerIconImage;
 
+    // このノードが追加ターン中であることを示す印(D-223)。追加ターン以外は非表示。未設定(null)なら何も出さない
+    [SerializeField] GameObject _extraTurnMark;
+
     // このオブジェクト自体に付いているImage(背景枠など)。フェードアウト時のみ触るためInspectorには出さない
     Image _rootImage;
 
@@ -37,6 +40,12 @@ public class TurnNode_ChildView : MonoBehaviour
     public event Action ActorDied;
 
     public RectTransform RectTransform => (RectTransform)transform;
+
+    // 追加ターンの印を出し入れする。Turn_ParentViewがTurnManager.ExtraTurnActorに合わせて、先頭ノードに対して呼ぶ
+    public void SetExtraTurnMark(bool isVisible)
+    {
+        if (_extraTurnMark != null) _extraTurnMark.SetActive(isVisible);
+    }
 
     void Awake()
     {

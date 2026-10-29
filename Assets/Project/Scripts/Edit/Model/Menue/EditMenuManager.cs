@@ -268,8 +268,10 @@ public class EditMenuManager
             break;
 
             case EditMenuElementType.Submit:
-                if(_editMemberManager.PlayerMembers.CurrentValue.Count == 0) return;
-                _battleSetupData.Set(_editMemberManager.PlayerMembers.CurrentValue, _editMemberManager.EnemyMembers.CurrentValue);
+                // 空の枠は出撃メンバーから外す。1人も選ばれていなければ出撃しない
+                var sortiePlayerMembers = _editMemberManager.CreateSortiePlayerMembers();
+                if(sortiePlayerMembers.Count == 0) return;
+                _battleSetupData.Set(sortiePlayerMembers, _editMemberManager.EnemyMembers.CurrentValue);
                 _battleSetupData.SetMission(_currentMission);
                 SceneManager.LoadSceneAsync(_currentMission.BattleSceneName, LoadSceneMode.Single);
             break;

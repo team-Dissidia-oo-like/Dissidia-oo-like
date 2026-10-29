@@ -58,6 +58,16 @@ public class CharacterStatus
         }
     }
 
+    // 回復量(正の値)を受け取り、最大HPを超えないようクランプしてHPへ反映する。
+    // 0以下の量・戦闘不能(HP0以下)の対象には何もしない(蘇生はしない)。
+    // HPストッパーには触れない(下限は減る側にしか使わず、TryActivateも呼ばない)
+    public void ApplyHeal(int amount)
+    {
+        if (amount <= 0 || !IsAlive) return;
+
+        _currentHp.Value = Math.Min(MaxHp, _currentHp.CurrentValue + amount);
+    }
+
     // HPを直接値で設定する(テストでの初期状態セットアップ用)。0〜MaxHpにクランプする
     public void SetCurrentHp(int value)
     {
@@ -85,6 +95,11 @@ public class CharacterStatus
 
     public float GetAttributeResistance(AttributeType type) =>
         AttributeResistance.FirstOrDefault(e => e.Type == type).Value;
+
+    // 属性の弱点か(D-224)。耐性が0未満で、かつ無属性でないとき弱点。許容誤差は持たず、耐性を書き込む側が丸めて誤差を残さない。
+    // ダメージ計算の弱点の印・三日月の兜・敵AIの発動条件は、耐性を直接比べず必ずこれを通す。無属性は耐性の値によらず弱点にならない
+    public bool IsWeakTo(AttributeType type) =>
+        type != AttributeType.None && GetAttributeResistance(type) < 0f;
 
     public float GetAttackTypeResistance(AttackType type) =>
         AttackTypeResistance.FirstOrDefault(e => e.Type == type).Value;

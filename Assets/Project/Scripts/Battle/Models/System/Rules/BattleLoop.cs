@@ -29,7 +29,11 @@ public class BattleLoop
         HpStopperReleaseNoticeState hpStopperReleaseNoticeState,
         TotalDamagePopupState totalDamagePopupState,
         // 省略時はSystemRandomSourceを使うものを作る(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
-        EnemyAbilitySelector enemyAbilitySelector = null)
+        EnemyAbilitySelector enemyAbilitySelector = null,
+        // クリティカルの判定に使う乱数(D-214)。省略時はSystemRandomSourceを使う(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        IRandomSource random = null,
+        // 省略時は使用回数を数えない(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        AbilityUseManager abilityUseManager = null)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -43,6 +47,8 @@ public class BattleLoop
         _hpStopperReleaseNoticeState = hpStopperReleaseNoticeState;
         _totalDamagePopupState = totalDamagePopupState;
         _enemyAbilitySelector = enemyAbilitySelector ?? new EnemyAbilitySelector(new SystemRandomSource());
+        _abilityUseManager = abilityUseManager;
+        _random = random ?? new SystemRandomSource();
     }
 
     readonly TurnManager _turnManager;
@@ -57,6 +63,8 @@ public class BattleLoop
     readonly HpStopperReleaseNoticeState _hpStopperReleaseNoticeState;
     readonly TotalDamagePopupState _totalDamagePopupState;
     readonly EnemyAbilitySelector _enemyAbilitySelector;
+    readonly AbilityUseManager _abilityUseManager;
+    readonly IRandomSource _random;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
     {
@@ -75,37 +83,41 @@ public class BattleLoop
             // 手番の最初に、このキャラに付いたトラップを付いた順に発動する(D-159)。トラップで倒れたらこの手番は行動しない
             await ExecuteTrapsAsync(actor, cancellation);
 
-            if (!actor.IsAlive)
+            // トラップの後、行動の前に、このキャラに付いた風の恵みの回復を発動する。トラップで倒れていたら回復しない
+            if (actor.IsAlive)
             {
-                // 行動は飛ばすが、手番の終わり(持続ターンの消化・行動順の更新)は通常どおり通す
-            }
-            else if (actor.Team == CharacterTeam.Player)
-            {
-                await ExecutePlayerTurnAsync(actor, cancellation);
-            }
-            else
-            {
-                await ExecuteEnemyTurnAsync(actor, cancellation);
+                await ExecuteTurnStartHealAsync(actor, cancellation);
             }
 
-            // HPストッパーの発動(HPが初めてStopHpに達した)・解除をここで確定させる。いずれかが発生した
-            // 場合は、終了時合計ダメージポップアップが消えるのを待ってから通知メッセージを表示し、
-            // 表示が終わるまでターン進行を止める(EndTurnより前で止めることで、ターンアイコンの
-            // 左シフトが演出の後になる)。発動と解除は同じ段について同一ターン中に両方起きることは無いため
-            // (発動していない段の解除条件はそもそも評価されない)、単純に連結してよい
-            var activationMessages = _hpStopperManager.CollectActivationMessages();
-            var releaseMessages = _hpStopperManager.CommitPendingReleases();
-            var stopperMessages = activationMessages.Concat(releaseMessages).ToList();
-            if (stopperMessages.Count > 0)
+            // 追加ターン(D-221): 三日月の兜を付けたキャラが弱点を突いたら、同じ手番のうちに行動処理をもう一度回す。
+            // トラップなど手番の最初の処理は通さず、EndTurn(持続ターンの消化・ボルテージの増加・行動順の更新)は最後に1回だけ呼ぶ。
+            // 追加ターンの行動では兜の判定をしないので、連鎖しない(D-222)
+            var isExtraTurn = false;
+            while (true)
             {
-                await WaitForTotalDamagePopupGoneAsync(cancellation);
-
-                foreach (var message in stopperMessages)
+                var earnedExtraTurn = false;
+                if (!actor.IsAlive)
                 {
-                    _hpStopperReleaseNoticeState.RequestNotice(message);
+                    // 行動は飛ばすが、手番の終わり(持続ターンの消化・行動順の更新)は通常どおり通す
+                }
+                else if (actor.Team == CharacterTeam.Player)
+                {
+                    earnedExtraTurn = await ExecutePlayerTurnAsync(actor, !isExtraTurn, cancellation);
+                }
+                else
+                {
+                    earnedExtraTurn = await ExecuteEnemyTurnAsync(actor, !isExtraTurn, cancellation);
                 }
 
-                await WaitForStopperReleaseNoticeAsync(cancellation);
+                await ConfirmHpStopperMessagesAsync(cancellation);
+
+                // 反撃などで本人が倒れた・戦闘が決着したときは、追加ターンを始めない
+                if (!earnedExtraTurn || !actor.IsAlive || TryGetResult(out _)) break;
+
+                // EndTurnを通らないので、前の技の終了時合計ダメージポップアップが消えるのを自分で待つ(消える前にアビリティ一覧が出ないように)
+                await WaitForTotalDamagePopupGoneAsync(cancellation);
+                _turnManager.BeginExtraTurn(actor);
+                isExtraTurn = true;
             }
 
             _turnManager.EndTurn(actor);
@@ -114,10 +126,35 @@ public class BattleLoop
         }
     }
 
-    async UniTask ExecutePlayerTurnAsync(CharacterStatus actor, CancellationToken cancellation)
+    // HPストッパーの発動(HPが初めてStopHpに達した)・解除をここで確定させる。いずれかが発生した
+    // 場合は、終了時合計ダメージポップアップが消えるのを待ってから通知メッセージを表示し、
+    // 表示が終わるまでターン進行を止める(EndTurnより前で止めることで、ターンアイコンの
+    // 左シフトが演出の後になる)。発動と解除は同じ段について同一ターン中に両方起きることは無いため
+    // (発動していない段の解除条件はそもそも評価されない)、単純に連結してよい。
+    // 追加ターンの行動の後にも同じように確定させる(追加ターンの前に通知が出終わる)
+    async UniTask ConfirmHpStopperMessagesAsync(CancellationToken cancellation)
+    {
+        var activationMessages = _hpStopperManager.CollectActivationMessages();
+        var releaseMessages = _hpStopperManager.CommitPendingReleases();
+        var stopperMessages = activationMessages.Concat(releaseMessages).ToList();
+        if (stopperMessages.Count > 0)
+        {
+            await WaitForTotalDamagePopupGoneAsync(cancellation);
+
+            foreach (var message in stopperMessages)
+            {
+                _hpStopperReleaseNoticeState.RequestNotice(message);
+            }
+
+            await WaitForStopperReleaseNoticeAsync(cancellation);
+        }
+    }
+
+    // 戻り値は、この行動で追加ターンを得たか(canEarnExtraTurn=追加ターンの行動でなく、技を選んだ時点で三日月の兜が付いていて、弱点を突いた。D-222・D-226)
+    async UniTask<bool> ExecutePlayerTurnAsync(CharacterStatus actor, bool canEarnExtraTurn, CancellationToken cancellation)
     {
         // 使用可否の判定に使う状態はBattleLoopが持つManager群から組み立てて渡す(BattleMenuManagerに状態効果を知らせないため)
-        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
         _battleMenuManager.StartSelection(actor, _characters, context);
         var selection = await WaitForSelectionAsync(cancellation);
 
@@ -129,8 +166,14 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget);
+        // 兜の有無は、Executeが自分に付けるバフの付与より前に確かめる(憑依斬自身では追加ターンにならない。D-226)
+        var hasHelm = canEarnExtraTurn && _statusEffectManager.HasExtraTurnOnWeakness(actor.Id);
+        var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random, _abilityUseManager);
         await WaitForMotionFinishedAsync(cancellation);
+        // 弱点を突いたかは、続く誘発トラップ・反撃の要求がHasHitWeaknessを下ろす前に、技のモーション終了直後に読む(D-225・D-229)
+        var earnedExtraTurn = hasHelm && _abilityMotionState.HasHitWeakness;
+        await PlayReservationsAsync(reservations, cancellation);
+        return earnedExtraTurn;
     }
 
     // トラップの要求を1つずつAbilityMotionStateに渡し、演出の終わりを待ってから次へ進む(AbilityMotionStateは1度に1つの要求が前提)。
@@ -140,24 +183,86 @@ public class BattleLoop
         var requests = TrapExecutor.CreateRequests(actor, _characters, _statusEffectManager);
         foreach (var request in requests)
         {
-            var finished = WaitForMotionFinishedAsync(cancellation);
-            _abilityMotionState.RequestMotion(request);
-            await finished;
+            await PlayRequestAsync(request, cancellation);
         }
     }
 
+    // 手番の最初の回復(風の恵み)も、トラップと同じくAbilityMotionStateに要求を1つずつ渡し、演出の終わりを待つ
+    async UniTask ExecuteTurnStartHealAsync(CharacterStatus actor, CancellationToken cancellation)
+    {
+        var requests = TurnStartHealExecutor.CreateRequests(actor, _statusEffectManager);
+        foreach (var request in requests)
+        {
+            await PlayRequestAsync(request, cancellation);
+        }
+    }
+
+    // 絶対の大魔導士によるトラップの誘発を、攻撃の演出が終わった後に予約の順で1つずつ発動する(ticket-324)。
+    // 要求は再生の直前に作り、先に発動した誘発で倒れた敵のトラップは見送る。攻撃の終了時合計ダメージポップアップが
+    // 表示中なら、消えるのを待ってから始める。手番の最初のトラップ(ExecuteTrapsAsync)からは誘発しない
+    async UniTask PlayTriggeredTrapsAsync(IReadOnlyList<TrapTrigger> triggers, CancellationToken cancellation)
+    {
+        foreach (var trigger in triggers)
+        {
+            await WaitForTotalDamagePopupGoneAsync(cancellation);
+            var request = TrapExecutor.CreateTriggeredRequest(trigger, _characters, _statusEffectManager);
+            if (!request.HasValue) continue;
+            await PlayRequestAsync(request.Value, cancellation);
+        }
+    }
+
+    // 要求(トラップ・風の恵みの回復)を1つ再生し、演出の終わりを待つ。待ち受けは要求より先に始める(上記のとおり)
+    async UniTask PlayRequestAsync(AbilityMotionRequest request, CancellationToken cancellation)
+    {
+        var finished = WaitForMotionFinishedAsync(cancellation);
+        _abilityMotionState.RequestMotion(request);
+        await finished;
+    }
+
     // 使うアビリティと対象はEnemyAbilitySelectorが決める。選べるものが無ければ(null)何もしない
-    async UniTask ExecuteEnemyTurnAsync(CharacterStatus actor, CancellationToken cancellation)
+    // 戻り値の意味はExecutePlayerTurnAsyncと同じ
+    async UniTask<bool> ExecuteEnemyTurnAsync(CharacterStatus actor, bool canEarnExtraTurn, CancellationToken cancellation)
     {
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager);
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
-        if (action == null) return;
+        if (action == null) return false;
 
-        AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target);
+        var hasHelm = canEarnExtraTurn && _statusEffectManager.HasExtraTurnOnWeakness(actor.Id);
+        var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _random, _abilityUseManager);
         await WaitForMotionFinishedAsync(cancellation);
+        var earnedExtraTurn = hasHelm && _abilityMotionState.HasHitWeakness;
+        await PlayReservationsAsync(reservations, cancellation);
+        return earnedExtraTurn;
+    }
+
+    // 攻撃のモーションが終わった後の予約を「誘発トラップ → 反撃」の順で再生する(D-229)。
+    // 誘発トラップ・反撃はAbilityExecutor.Executeを通さないので、どちらも新たな誘発や反撃を起こさない。
+    // 誘発トラップで倒れた攻撃者・反撃する側は、反撃の再生時の生死チェックで見送られる
+    async UniTask PlayReservationsAsync(AbilityReservations reservations, CancellationToken cancellation)
+    {
+        await PlayTriggeredTrapsAsync(reservations.TrapTriggers, cancellation);
+        await PlayCountersAsync(reservations.Counters, cancellation);
+    }
+
+    // 攻撃者の技のモーションが終わった後に、予約された反撃を対象の並び順に1人ずつ再生する(D-227・D-229)。
+    // 攻撃の終了時合計ダメージポップアップが表示中なら、消えるのを待ってから始める。
+    // 反撃する者か攻撃者が倒れていれば見送る(D-232)。要求は再生の直前に作る。
+    // 待ち受けは要求より先に始める(演出が同じフレームで終わっても終了通知を取りこぼさないため)。
+    // 反撃はExecuteCounterで要求するので、反撃の予約は生まれず、反撃は反撃を呼ばない(D-231)
+    async UniTask PlayCountersAsync(IReadOnlyList<CounterReservation> counters, CancellationToken cancellation)
+    {
+        foreach (var counter in counters)
+        {
+            await WaitForTotalDamagePopupGoneAsync(cancellation);
+            if (!counter.Counterer.IsAlive || !counter.Attacker.IsAlive) continue;
+
+            var finished = WaitForMotionFinishedAsync(cancellation);
+            AbilityExecutor.ExecuteCounter(counter.Ability, counter.Counterer, counter.Attacker, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, _random);
+            await finished;
+        }
     }
 
     // AbilityMotionState.OnMotionFinishedの次の1回の発火をUniTaskとして待つ(モーション再生完了まで次ターンに進まないようにする)

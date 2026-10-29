@@ -303,6 +303,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
     {
         foreach (var targetDamage in targetDamages)
         {
+            if (targetDamage.IsHeal) continue; // 回復は被弾でも戦闘不能でもないので、リアクションのモーションを再生しない
             if (!TryGetTransform(targetDamage.Target, out var targetTransform)) continue;
 
             // かばっている間の当たりでは、被弾ではなく受けて押される動きをとる(倒れたら戦闘不能)

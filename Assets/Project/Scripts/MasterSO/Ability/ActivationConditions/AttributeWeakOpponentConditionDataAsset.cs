@@ -9,5 +9,5 @@ public class AttributeWeakOpponentConditionDataAsset : AbilityActivationConditio
     public AttributeType Attribute;
 
     public override bool IsSatisfied(AbilityActivationContext context) =>
-        context.AliveOpponents.Any(c => c.GetAttributeResistance(Attribute) < 0f);
+        context.AliveOpponents.Any(c => c.IsWeakTo(Attribute));
 }
