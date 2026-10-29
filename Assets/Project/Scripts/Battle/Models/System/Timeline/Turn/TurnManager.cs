@@ -10,7 +10,8 @@ public class TurnManager
     {
         _characters = battleMemberManager.Characters;
         _turnOrderCalculator = turnOrderCalculator;
-        _turnOrderCalculator.Delayed += OnDelayed;
+        _turnOrderCalculator.Delayed += OnOrderChanged;
+        _turnOrderCalculator.GaugeRefunded += OnOrderChanged;
         RefreshUpcomingTurns();
     }
 
@@ -68,8 +69,8 @@ public class TurnManager
         _extraTurnActor.Value = actor;
     }
 
-    // 手番の途中で行動順が遅延したとき、今の行動者＋今のゲージからの先読みで新しい並びを流す
-    void OnDelayed()
+    // 手番の途中で行動順が変わったとき(遅延・行動負荷によるゲージの戻し)、今の行動者＋今のゲージからの先読みで新しい並びを流す
+    void OnOrderChanged()
     {
         if (_currentActor == null) return;
 
