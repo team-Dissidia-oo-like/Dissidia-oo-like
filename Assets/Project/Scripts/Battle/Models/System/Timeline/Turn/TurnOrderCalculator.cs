@@ -1,9 +1,13 @@
+using System;
 using System.Collections.Generic;
 
 public class TurnOrderCalculator
 {
     public const float ActionThreshold = 100f;
     const float DelayEpsilon = 0.001f;
+
+    // Delayが対象のゲージを実際に書き換えた直後に発火する(行動順が変わったことをViewへ知らせるため)。何も変えずに戻ったときは発火しない
+    public event Action Delayed;
 
     // characters のゲージを書き換えずに、今後 turnCount ターン分の行動順を予測する
     public IReadOnlyList<TurnNode> Simulate(IReadOnlyList<CharacterStatus> characters, int turnCount)
@@ -82,6 +86,7 @@ public class TurnOrderCalculator
         float ticksForNext = TicksToThreshold(nextActor.Speed, nextActor.NextTurnCount)
             + (nextActorTurnCount - 1) * ActionThreshold / nextActor.Speed;
         target.NextTurnCount = ActionThreshold - target.Speed * (ticksForNext + DelayEpsilon);
+        Delayed?.Invoke();
     }
 
     static float[] CaptureGauges(IReadOnlyList<CharacterStatus> characters)
