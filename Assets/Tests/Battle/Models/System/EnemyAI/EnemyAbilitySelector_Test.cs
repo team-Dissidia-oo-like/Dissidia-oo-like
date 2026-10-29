@@ -440,6 +440,8 @@ public class EnemyAbilitySelector_Test
             RequestedMaxValues.Add(maxExclusive);
             return _picker(maxExclusive);
         }
+
+        public double NextDouble() => throw new NotSupportedException();
     }
 
     class FakeBuffState : ICharacterBuffState

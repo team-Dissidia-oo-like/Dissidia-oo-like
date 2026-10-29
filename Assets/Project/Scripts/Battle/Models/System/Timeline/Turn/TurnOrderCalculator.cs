@@ -1,9 +1,13 @@
+using System;
 using System.Collections.Generic;
 
 public class TurnOrderCalculator
 {
     public const float ActionThreshold = 100f;
     const float DelayEpsilon = 0.001f;
+
+    // Delayが対象のゲージを実際に書き換えた直後に発火する(行動順が変わったことをViewへ知らせるため)。何も変えずに戻ったときは発火しない
+    public event Action Delayed;
 
     // characters のゲージを書き換えずに、今後 turnCount ターン分の行動順を予測する
     public IReadOnlyList<TurnNode> Simulate(IReadOnlyList<CharacterStatus> characters, int turnCount)
@@ -56,11 +60,13 @@ public class TurnOrderCalculator
         }
 
         CharacterStatus nextActor = null;
+        int nextActorIndex = -1;
         for (int i = targetIndex + 1; i < preview.Count; i++)
         {
             if (preview[i].Actor != target)
             {
                 nextActor = preview[i].Actor;
+                nextActorIndex = i;
                 break;
             }
         }
@@ -69,8 +75,18 @@ public class TurnOrderCalculator
             return;
         }
 
-        float ticksForNext = TicksToThreshold(nextActor.Speed, nextActor.NextTurnCount);
+        // 直後に控える別キャラが、targetの出番より前にも出番を持つ(素早い)場合、狙うのはその何回目かの出番。
+        // 最初の出番までのtickだけを見ると、targetが今より前や同じ位置へずれてしまい、遅延にならない。
+        // 2回目以降の出番は、最初の出番から ActionThreshold / Speed ずつ後に来る
+        int nextActorTurnCount = 0;
+        for (int i = 0; i <= nextActorIndex; i++)
+        {
+            if (preview[i].Actor == nextActor) nextActorTurnCount++;
+        }
+        float ticksForNext = TicksToThreshold(nextActor.Speed, nextActor.NextTurnCount)
+            + (nextActorTurnCount - 1) * ActionThreshold / nextActor.Speed;
         target.NextTurnCount = ActionThreshold - target.Speed * (ticksForNext + DelayEpsilon);
+        Delayed?.Invoke();
     }
 
     static float[] CaptureGauges(IReadOnlyList<CharacterStatus> characters)

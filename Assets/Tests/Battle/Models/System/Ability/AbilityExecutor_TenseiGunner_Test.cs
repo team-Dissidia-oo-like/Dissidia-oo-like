@@ -346,7 +346,8 @@ public class AbilityExecutor_TenseiGunner_Test
 
         public override void ApplyAdditionalEffect(
             string userId, IReadOnlyList<string> targetIds, StatusEffectManager statusEffectManager,
-            TurnOrderCalculator turnOrderCalculator, IReadOnlyList<CharacterStatus> characters)
+            TurnOrderCalculator turnOrderCalculator, IReadOnlyList<CharacterStatus> characters,
+            IRandomSource random)
         {
             Effect?.Invoke(statusEffectManager, targetIds);
         }

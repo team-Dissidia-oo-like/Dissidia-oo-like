@@ -41,6 +41,9 @@ public class TurnNode_ChildView : MonoBehaviour
 
     public RectTransform RectTransform => (RectTransform)transform;
 
+    // 今このノードが表しているキャラ(Setupで更新する)。行動順の並び替えで、同じキャラのノードを対応づけるのに使う
+    public CharacterStatus Actor { get; private set; }
+
     // 追加ターンの印を出し入れする。Turn_ParentViewがTurnManager.ExtraTurnActorに合わせて、先頭ノードに対して呼ぶ
     public void SetExtraTurnMark(bool isVisible)
     {
@@ -56,6 +59,7 @@ public class TurnNode_ChildView : MonoBehaviour
     {
         _currentHpSubscription?.Dispose();
 
+        Actor = node.Actor;
         _iconImage.sprite = ResolveIcon(node.Actor);
         ResetVisualState();
 
