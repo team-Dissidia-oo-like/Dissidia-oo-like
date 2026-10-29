@@ -11,9 +11,13 @@ public class Turn_ViewModel
         _turnManager = turnManager;
         UpcomingTurns = turnManager.UpcomingTurns;
         ExtraTurnActor = turnManager.ExtraTurnActor;
+        UpcomingOrderChanged = turnManager.UpcomingOrderChanged;
     }
 
     public ReadOnlyReactiveProperty<IReadOnlyList<TurnNode>> UpcomingTurns { get; }
+
+    // 手番の途中で行動順が変わったときの新しい並び(先頭は今の行動者)。ターン順ストリップのアイコンを並び替える演出に使う
+    public Observable<IReadOnlyList<TurnNode>> UpcomingOrderChanged { get; }
 
     // 追加ターン中の本人(追加ターンでなければnull)。ターン順ストリップの先頭ノードに印を出すのに使う
     public ReadOnlyReactiveProperty<CharacterStatus> ExtraTurnActor { get; }

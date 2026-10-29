@@ -10,6 +10,7 @@ public class TurnManager
     {
         _characters = battleMemberManager.Characters;
         _turnOrderCalculator = turnOrderCalculator;
+        _turnOrderCalculator.Delayed += OnDelayed;
         RefreshUpcomingTurns();
     }
 
@@ -18,6 +19,15 @@ public class TurnManager
 
     readonly ReactiveProperty<IReadOnlyList<TurnNode>> _upcomingTurns = new(new List<TurnNode>());
     public ReadOnlyReactiveProperty<IReadOnlyList<TurnNode>> UpcomingTurns => _upcomingTurns;
+
+    // 手番の途中でアビリティなどにより行動順が変わったとき(行動順遅延)に、新しい並びを流す。
+    // 先頭は今の行動者(まだ手番の途中でストリップに残っている)、続けて今のゲージからの先読み。
+    // UpcomingTurns(EndTurnで更新するシフトの元)とは別物で、Viewはこれを受けて並び替えの演出だけを行う
+    readonly Subject<IReadOnlyList<TurnNode>> _upcomingOrderChanged = new();
+    public Observable<IReadOnlyList<TurnNode>> UpcomingOrderChanged => _upcomingOrderChanged;
+
+    // AdvanceTurnで確定した、手番の途中の行動者。EndTurnでnullに戻す
+    CharacterStatus _currentActor;
 
     // ターン順ストリップ(View側)のノード消化/シフト演出が完了しているかどうか。
     // Viewが演出の開始/終了に合わせてNotifyTurnDisplayReadyを呼び、BattleLoopはこれがtrueになるまで
@@ -38,6 +48,7 @@ public class TurnManager
     public CharacterStatus AdvanceTurn()
     {
         var actedNode = _turnOrderCalculator.Advance(_characters);
+        _currentActor = actedNode.Actor;
         return actedNode.Actor;
     }
 
@@ -46,6 +57,7 @@ public class TurnManager
     public void EndTurn(CharacterStatus actor)
     {
         _extraTurnActor.Value = null;
+        _currentActor = null;
         TurnEnded?.Invoke(actor);
         RefreshUpcomingTurns();
     }
@@ -54,6 +66,19 @@ public class TurnManager
     public void BeginExtraTurn(CharacterStatus actor)
     {
         _extraTurnActor.Value = actor;
+    }
+
+    // 手番の途中で行動順が遅延したとき、今の行動者＋今のゲージからの先読みで新しい並びを流す
+    void OnDelayed()
+    {
+        if (_currentActor == null) return;
+
+        var nodes = new List<TurnNode> { new TurnNode(_currentActor, 1) };
+        foreach (var node in _turnOrderCalculator.Simulate(_characters, DefaultPreviewCount - 1))
+        {
+            nodes.Add(new TurnNode(node.Actor, node.TurnOrder + 1));
+        }
+        _upcomingOrderChanged.OnNext(nodes);
     }
 
     void RefreshUpcomingTurns()

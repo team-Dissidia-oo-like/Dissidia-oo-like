@@ -600,7 +600,8 @@ public class BattleLoop_ExtraTurn_Test
             IReadOnlyList<string> targetIds,
             StatusEffectManager statusEffectManager,
             TurnOrderCalculator turnOrderCalculator,
-            IReadOnlyList<CharacterStatus> characters)
+            IReadOnlyList<CharacterStatus> characters,
+            IRandomSource random)
         {
             statusEffectManager.TryRemoveEffect(userId, Helm);
         }

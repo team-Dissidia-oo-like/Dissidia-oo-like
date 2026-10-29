@@ -208,6 +208,9 @@ public class BattleLoop_Critical_Test
             _critRoll = critRoll;
         }
 
+        // クリティカルの判定はNext(100)だけを使う。NextDoubleが引かれたら判定の仕様が変わったということなので、例外にして気づけるようにする
+        public double NextDouble() => throw new System.NotSupportedException();
+
         public int Next(int maxExclusive)
         {
             if (maxExclusive == 100)

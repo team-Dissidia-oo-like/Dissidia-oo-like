@@ -532,7 +532,8 @@ public class AbilityExecutor_Cover_Test
             IReadOnlyList<string> targetIds,
             StatusEffectManager statusEffectManager,
             TurnOrderCalculator turnOrderCalculator,
-            IReadOnlyList<CharacterStatus> characters)
+            IReadOnlyList<CharacterStatus> characters,
+            IRandomSource random)
         {
             CallCount++;
             LastTargetIds = targetIds.ToList();

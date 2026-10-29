@@ -20,6 +20,10 @@ using System.Linq;
 // 誘発の予約(TrapTrigger)として戻り値のTrapTriggersに入れる。発動はせず、BattleLoopが攻撃の演出の後に、反撃より先に再生する(ticket-324)。
 public static class AbilityExecutor
 {
+    // 追加効果の確率判定に使う乱数。Executeのrandomが省略(null)のときだけ、全アビリティで共有するこの本番用を使う。
+    // randomそのものはnullのままにする(クリティカルは、randomがnullなら判定しないため)
+    static readonly IRandomSource DefaultRandom = new SystemRandomSource();
+
     public static AbilityReservations Execute(
         AbilityDataAsset ability,
         CharacterStatus user,
@@ -68,10 +72,12 @@ public static class AbilityExecutor
             }
             if (!skipUseCost) abilityUseManager.Consume(user.Id, ability);
         }
+        // 1発ごとに相手を選び直す技(RandomOpponent)は、誰に当たるかがヒットの内訳を作るまで決まらないので、予約はその後に取る
+        var isRandomOpponent = ability.Target == AbilityTarget.RandomOpponent;
         // 反撃の予約は、下のTriggeredBuffs/TriggeredDebuffsの付与より前に取る(D-227)。誰が反撃するかは技を選んだ時点で決まる
-        var counters = ReserveCounters(user, targets, attackCount, statusEffectManager);
+        var counters = isRandomOpponent ? AbilityReservations.Empty : ReserveCounters(user, targets, attackCount, statusEffectManager);
         // 誘発の予約も付与前に取る。後だと、この技が付ける絶対の大魔導士やトラップまで予約に入り、メテオを撃った直後に自分で付けたコメットが爆発してしまう
-        var trapTriggers = ReserveTrapTriggers(user, targets, attackCount, statusEffectManager);
+        IReadOnlyList<TrapTrigger> trapTriggers = isRandomOpponent ? Array.Empty<TrapTrigger>() : ReserveTrapTriggers(user, targets, attackCount, statusEffectManager);
 
         // TriggeredBuffs/TriggeredDebuffsはCreateAssetMenuで新規作成した直後や
         // ScriptableObject.CreateInstance直後は未設定(null)のことがあるため、
@@ -86,7 +92,15 @@ public static class AbilityExecutor
             }
         }
 
-        var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager, random, damageMultiplier);
+        var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager, random, damageMultiplier,
+            randomCandidates: isRandomOpponent ? targets : null, pickRandom: random ?? DefaultRandom);
+        if (isRandomOpponent)
+        {
+            // 以降のデバフ付与・追加効果・狙う相手・予約は、実際に当たった相手(重複なし、1発目に選んだ相手が先頭)で決める(D-201)
+            targets = hits.SelectMany(hit => hit.TargetDamages.Select(damage => damage.Target)).Distinct().ToList();
+            counters = ReserveCounters(user, targets, attackCount, statusEffectManager);
+            trapTriggers = ReserveTrapTriggers(user, targets, attackCount, statusEffectManager);
+        }
 
         foreach (var target in targets)
         {
@@ -100,7 +114,7 @@ public static class AbilityExecutor
         // 追加効果を持たない(基底のまま上書きしていない)アビリティでは要求に何も入れない。
         // 入れておくと、クリップのイベントの置き間違い(追加効果の無い技にOnApplyAdditionalEffect)に警告が出なくなる
         Action additionalEffect = HasAdditionalEffect(ability)
-            ? () => ability.ApplyAdditionalEffect(user.Id, targetIds, statusEffectManager, turnOrderCalculator, characters)
+            ? () => ability.ApplyAdditionalEffect(user.Id, targetIds, statusEffectManager, turnOrderCalculator, characters, random ?? DefaultRandom)
             : null;
 
         // 狙う相手は、全体攻撃でもプレイヤーがカーソルで選んでいた相手を優先する(D-148)。選択の無い手番(敵)は対象の先頭。
@@ -163,14 +177,24 @@ public static class AbilityExecutor
     // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
     // ExecuteCounterも同じ計算を通す(D-230)
     // damageMultiplier: 大地の魔力のような、守備・耐性・軽減を掛けた後のダメージに掛ける倍率(D-208)。回復量には掛けない
-    static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager, IRandomSource random = null, float damageMultiplier = 1f)
+    static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager, IRandomSource random = null, float damageMultiplier = 1f,
+        IReadOnlyList<CharacterStatus> randomCandidates = null, IRandomSource pickRandom = null)
     {
+        // 1発ごとに相手を選び直す技(RandomOpponent)用。候補ごとの残りHPを発動時のダメージで積算して見積もり(実際のHPは見ない。D-202)、
+        // 0以下になった相手を以降の発の候補から外す
+        var remainingHp = randomCandidates?.ToDictionary(candidate => candidate, candidate => candidate.CurrentHp.CurrentValue);
         var usedReductions = new HashSet<ActiveStatusEffect>();
         var hits = new List<AbilityHit>();
         for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
         {
             var targetDamages = new List<AbilityHitTargetDamage>();
-            foreach (var target in targets)
+            var hitTargets = targets;
+            if (remainingHp != null)
+            {
+                var alive = randomCandidates.Where(candidate => remainingHp[candidate] > 0).ToList();
+                hitTargets = alive.Count == 0 ? new List<CharacterStatus>() : new List<CharacterStatus> { alive[pickRandom.Next(alive.Count)] };
+            }
+            foreach (var target in hitTargets)
             {
                 var isHeal = ability.EffectType == AbilityEffectType.Heal;
                 if (isHeal)
@@ -181,6 +205,7 @@ public static class AbilityExecutor
                 var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
                 var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
                 var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier * damageMultiplier, isCritical);
+                if (remainingHp != null) remainingHp[target] -= hitDamage;
                 // 弱点の印は、ダメージ計算と同じ時点の耐性で決める(D-225)。相手チームの対象だけで、味方への技は数えない
                 var isWeakness = target.Team != user.Team && target.IsWeakTo(ability.Attribute);
                 targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken), isCritical: isCritical, isWeakness: isWeakness));
@@ -214,7 +239,7 @@ public static class AbilityExecutor
     // 引数の型まで指定して引くので、将来ApplyAdditionalEffectにオーバーロードが増えても曖昧にならない
     static readonly Dictionary<Type, bool> HasAdditionalEffectCache = new();
     static readonly Type[] ApplyAdditionalEffectParameters =
-        { typeof(string), typeof(IReadOnlyList<string>), typeof(StatusEffectManager), typeof(TurnOrderCalculator), typeof(IReadOnlyList<CharacterStatus>) };
+        { typeof(string), typeof(IReadOnlyList<string>), typeof(StatusEffectManager), typeof(TurnOrderCalculator), typeof(IReadOnlyList<CharacterStatus>), typeof(IRandomSource) };
 
     static bool HasAdditionalEffect(AbilityDataAsset ability)
     {
@@ -287,6 +312,7 @@ public static class AbilityExecutor
         switch (target)
         {
             case AbilityTarget.All:
+            case AbilityTarget.RandomOpponent: // RandomOpponentは、1発ごとに選ぶ候補(生きている相手全員)。実際に当たる相手は、ヒットの内訳を作る時点で決まる
                 return characters.Where(c => c.Team != user.Team && c.IsAlive).ToList();
             case AbilityTarget.AllAlly:
                 return characters.Where(c => c.Team == user.Team && c.IsAlive).ToList();

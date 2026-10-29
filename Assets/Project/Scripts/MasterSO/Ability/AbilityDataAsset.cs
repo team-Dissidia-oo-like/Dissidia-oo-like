@@ -80,7 +80,8 @@ public class AbilityDataAsset : ScriptableObject
         IReadOnlyList<string> targetIds,
         StatusEffectManager statusEffectManager,
         TurnOrderCalculator turnOrderCalculator,
-        IReadOnlyList<CharacterStatus> characters)
+        IReadOnlyList<CharacterStatus> characters,
+        IRandomSource random)
     {
     }
 

@@ -539,7 +539,8 @@ public class AbilityExecutor_AdditionalEffectTiming_Test
             IReadOnlyList<string> targetIds,
             StatusEffectManager statusEffectManager,
             TurnOrderCalculator turnOrderCalculator,
-            IReadOnlyList<CharacterStatus> characters)
+            IReadOnlyList<CharacterStatus> characters,
+            IRandomSource random)
         {
             CallCount++;
             LastUserId = userId;

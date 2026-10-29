@@ -153,6 +153,9 @@ public class CriticalRollSource : IRandomSource
         }
     }
 
+    // クリティカルの判定はNext(100)だけを使う。NextDoubleが引かれたら判定の仕様が変わったということなので、例外にして気づけるようにする
+    public double NextDouble() => throw new NotSupportedException();
+
     public int Next(int maxExclusive)
     {
         Calls.Add(maxExclusive);

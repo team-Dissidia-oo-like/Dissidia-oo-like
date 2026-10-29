@@ -376,4 +376,217 @@ public class TurnOrderCalculator_Test
         Assert.AreEqual(normalOther, normalResult[0].Actor);
         Assert.AreEqual(lightUser, lightResult[0].Actor);
     }
+
+    // targetの直後に控える別キャラ(敵)が、target(味方)の出番より前にも出番を持つ場合でも、
+    // 敵の「最初の出番」ではなく、targetの直後に控える出番(敵の2回目)の直後へ遅延されることを検証。
+    // 初期ゲージは全員0。敵Speed30は3.33/6.67/10/13.33...、味方Speed25は4/8/12...のtickで出番が来る。
+    // 遅延前: 敵(3.33), 味方(4), 敵(6.67), 味方(8), 敵(10)。味方の直後に控えるのは敵の2回目(6.67)。
+    // 遅延後: 敵(3.33), 敵(6.67), 味方(6.67直後), 敵(10), 味方(6.67+4=10.67)
+    [Test]
+    public void Delay_NextActorActsBeforeTarget_DelaysAfterNextActorsTurnThatFollowsTarget()
+    {
+        var enemy = new CharacterStatus("enemy", "Enemy", null, CharacterTeam.Enemy, 30f, 0f, 0f, 1);
+        var ally = new CharacterStatus("ally", "Ally", null, CharacterTeam.Player, 25f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { enemy, ally };
+        var calculator = new TurnOrderCalculator();
+        var before = calculator.Simulate(characters, 5);
+        Assert.AreEqual(new[] { enemy, ally, enemy, ally, enemy }, before.Select(n => n.Actor).ToArray());
+
+        calculator.Delay(ally, characters);
+
+        var after = calculator.Simulate(characters, 5);
+        Assert.AreEqual(new[] { enemy, enemy, ally, enemy, ally }, after.Select(n => n.Actor).ToArray());
+    }
+
+    // 速いキャラが複数回出番を持つ3人構成でも、targetの直後に控える別キャラ(速い敵)の
+    // 該当する出番(3回目)の直後へ遅延され、その間の味方Mの出番は動かないことを検証。
+    // 初期ゲージは全員0。敵E(Speed50)は2/4/6/8..、味方M(Speed30)は3.33/6.67/10..、味方T(Speed20)は5/10/15..のtickで出番が来る。
+    // 遅延前: E(2), M(3.33), E(4), T(5), E(6), M(6.67)。Tの直後に控えるのはEの3回目(6)。
+    // 遅延後: E(2), M(3.33), E(4), E(6), T(6直後), M(6.67)
+    [Test]
+    public void Delay_FastCharacterActsMultipleTimes_DelaysAfterTheTurnThatFollowsTarget()
+    {
+        var e = new CharacterStatus("e", "E", null, CharacterTeam.Enemy, 50f, 0f, 0f, 1);
+        var m = new CharacterStatus("m", "M", null, CharacterTeam.Player, 30f, 0f, 0f, 1);
+        var t = new CharacterStatus("t", "T", null, CharacterTeam.Player, 20f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { e, m, t };
+        var calculator = new TurnOrderCalculator();
+        var before = calculator.Simulate(characters, 6);
+        Assert.AreEqual(new[] { e, m, e, t, e, m }, before.Select(n => n.Actor).ToArray());
+
+        calculator.Delay(t, characters);
+
+        var after = calculator.Simulate(characters, 6);
+        Assert.AreEqual(new[] { e, m, e, e, t, m }, after.Select(n => n.Actor).ToArray());
+    }
+
+    // ---- Delayed(行動順遅延が起きた瞬間の通知。ticket-321) ----
+
+    // Delayが対象のNextTurnCountを書き換えたとき、Delayedが1回だけ発火することを検証する
+    [Test]
+    public void Delay_WhenGaugeIsRewritten_RaisesDelayedOnce()
+    {
+        var fast = new CharacterStatus("fast", "Fast", null, CharacterTeam.Player, 15f, 0f, 0f, 1);
+        var slow = new CharacterStatus("slow", "Slow", null, CharacterTeam.Enemy, 10f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { fast, slow };
+        var calculator = new TurnOrderCalculator();
+        var raisedCount = 0;
+        calculator.Delayed += () => raisedCount++;
+
+        calculator.Delay(fast, characters);
+
+        Assert.AreEqual(1, raisedCount);
+    }
+
+    // Delayedは「直後」に発火する: 購読者が呼ばれた時点で、対象のNextTurnCountはすでに書き換わっていることを検証する
+    [Test]
+    public void Delay_RaisesDelayedAfterGaugeIsRewritten()
+    {
+        var fast = new CharacterStatus("fast", "Fast", null, CharacterTeam.Player, 15f, 0f, 0f, 1);
+        var slow = new CharacterStatus("slow", "Slow", null, CharacterTeam.Enemy, 10f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { fast, slow };
+        var calculator = new TurnOrderCalculator();
+        var gaugeBefore = fast.NextTurnCount;
+        float? gaugeSeenInHandler = null;
+        calculator.Delayed += () => gaugeSeenInHandler = fast.NextTurnCount;
+
+        calculator.Delay(fast, characters);
+
+        Assert.IsNotNull(gaugeSeenInHandler);
+        Assert.AreNotEqual(gaugeBefore, gaugeSeenInHandler.Value);
+        Assert.AreEqual(fast.NextTurnCount, gaugeSeenInHandler.Value);
+    }
+
+    // 対象以外のキャラが居ないため何も変えずに戻るDelayでは、Delayedが発火しないことを検証する
+    [Test]
+    public void Delay_WithNoOtherCharacter_DoesNotRaiseDelayed()
+    {
+        var character = new CharacterStatus("a", "A", null, CharacterTeam.Player, 10f, 0f, 0f, 1) { NextTurnCount = 42f };
+        var characters = new List<CharacterStatus> { character };
+        var calculator = new TurnOrderCalculator();
+        var raisedCount = 0;
+        calculator.Delayed += () => raisedCount++;
+
+        calculator.Delay(character, characters);
+
+        Assert.AreEqual(0, raisedCount);
+    }
+
+    // 対象が先読みに居ない(戦闘不能で行動者候補から外れている)ため何も変えずに戻るDelayでは、Delayedが発火しないことを検証する
+    [Test]
+    public void Delay_WhenTargetIsNotInPreview_DoesNotRaiseDelayed()
+    {
+        var dead = new CharacterStatus("dead", "Dead", null, CharacterTeam.Enemy, 14f, 0f, 0f, 1);
+        dead.SetCurrentHp(0);
+        var alive = new CharacterStatus("alive", "Alive", null, CharacterTeam.Player, 10f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { dead, alive };
+        var calculator = new TurnOrderCalculator();
+        var raisedCount = 0;
+        calculator.Delayed += () => raisedCount++;
+
+        calculator.Delay(dead, characters);
+
+        Assert.AreEqual(0, raisedCount);
+    }
+
+    // 対象がキャラ一覧に含まれない(先読みに現れない)場合も、何も変えないのでDelayedが発火しないことを検証する
+    [Test]
+    public void Delay_WhenTargetIsNotInCharacterList_DoesNotRaiseDelayed()
+    {
+        var a = new CharacterStatus("a", "A", null, CharacterTeam.Player, 15f, 0f, 0f, 1);
+        var b = new CharacterStatus("b", "B", null, CharacterTeam.Enemy, 10f, 0f, 0f, 1);
+        var outsider = new CharacterStatus("x", "X", null, CharacterTeam.Enemy, 12f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { a, b };
+        var calculator = new TurnOrderCalculator();
+        var raisedCount = 0;
+        calculator.Delayed += () => raisedCount++;
+
+        calculator.Delay(outsider, characters);
+
+        Assert.AreEqual(0, raisedCount);
+    }
+
+    // 何も変えないDelayのあとに書き換えるDelayを呼ぶと、書き換えた分(1回)だけ発火することを検証する(無変更Delayが回数に混ざらない)
+    [Test]
+    public void Delay_NoOpThenRealDelay_RaisesDelayedOnlyForRealDelay()
+    {
+        var fast = new CharacterStatus("fast", "Fast", null, CharacterTeam.Player, 15f, 0f, 0f, 1);
+        var slow = new CharacterStatus("slow", "Slow", null, CharacterTeam.Enemy, 10f, 0f, 0f, 1);
+        var outsider = new CharacterStatus("x", "X", null, CharacterTeam.Enemy, 12f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { fast, slow };
+        var calculator = new TurnOrderCalculator();
+        var raisedCount = 0;
+        calculator.Delayed += () => raisedCount++;
+
+        calculator.Delay(outsider, characters);
+        calculator.Delay(fast, characters);
+
+        Assert.AreEqual(1, raisedCount);
+    }
+
+    // 書き換えるDelayを複数回呼ぶと、回数分だけDelayedが発火することを検証する
+    [Test]
+    public void Delay_CalledMultipleTimes_RaisesDelayedForEachRewrite()
+    {
+        var fast = new CharacterStatus("fast", "Fast", null, CharacterTeam.Player, 15f, 0f, 0f, 1);
+        var slow = new CharacterStatus("slow", "Slow", null, CharacterTeam.Enemy, 10f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { fast, slow };
+        var calculator = new TurnOrderCalculator();
+        var raisedCount = 0;
+        calculator.Delayed += () => raisedCount++;
+
+        calculator.Delay(fast, characters);
+        var gaugeAfterFirst = fast.NextTurnCount;
+        calculator.Delay(fast, characters);
+
+        Assert.AreNotEqual(gaugeAfterFirst, fast.NextTurnCount, "前提: 2回目のDelayも実際に書き換えている");
+        Assert.AreEqual(2, raisedCount);
+    }
+
+    // 購読を解除したあとのDelayでは、Delayedが発火しない(解除した購読者が呼ばれない)ことを検証する
+    [Test]
+    public void Delay_AfterUnsubscribe_DoesNotRaiseDelayed()
+    {
+        var fast = new CharacterStatus("fast", "Fast", null, CharacterTeam.Player, 15f, 0f, 0f, 1);
+        var slow = new CharacterStatus("slow", "Slow", null, CharacterTeam.Enemy, 10f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { fast, slow };
+        var calculator = new TurnOrderCalculator();
+        var raisedCount = 0;
+        System.Action handler = () => raisedCount++;
+        calculator.Delayed += handler;
+        calculator.Delayed -= handler;
+
+        calculator.Delay(fast, characters);
+
+        Assert.AreEqual(0, raisedCount);
+    }
+
+    // 購読者が居なくてもDelayが例外を出さずに対象のゲージを書き換えることを検証する
+    [Test]
+    public void Delay_WithoutSubscribers_DoesNotThrow()
+    {
+        var fast = new CharacterStatus("fast", "Fast", null, CharacterTeam.Player, 15f, 0f, 0f, 1);
+        var slow = new CharacterStatus("slow", "Slow", null, CharacterTeam.Enemy, 10f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { fast, slow };
+        var calculator = new TurnOrderCalculator();
+
+        Assert.DoesNotThrow(() => calculator.Delay(fast, characters));
+    }
+
+    // SimulateとAdvance(Delay以外の操作)ではDelayedが発火しないことを検証する
+    [Test]
+    public void SimulateAndAdvance_DoNotRaiseDelayed()
+    {
+        var fast = new CharacterStatus("fast", "Fast", null, CharacterTeam.Player, 15f, 0f, 0f, 1);
+        var slow = new CharacterStatus("slow", "Slow", null, CharacterTeam.Enemy, 10f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { fast, slow };
+        var calculator = new TurnOrderCalculator();
+        var raisedCount = 0;
+        calculator.Delayed += () => raisedCount++;
+
+        calculator.Simulate(characters, 3);
+        calculator.Advance(characters);
+
+        Assert.AreEqual(0, raisedCount);
+    }
 }

@@ -278,7 +278,8 @@ public class AbilityExecutor_Counter_Test
             IReadOnlyList<string> targetIds,
             StatusEffectManager statusEffectManager,
             TurnOrderCalculator turnOrderCalculator,
-            IReadOnlyList<CharacterStatus> characters)
+            IReadOnlyList<CharacterStatus> characters,
+            IRandomSource random)
         {
             foreach (var targetId in targetIds)
             {

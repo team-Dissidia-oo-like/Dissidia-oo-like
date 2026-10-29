@@ -317,6 +317,23 @@ public class EnemyAbilitySelector_Test
         Assert.IsNull(result.Target);
     }
 
+    // ランダム対象(RandomOpponent)のアビリティは敵AIが対象を選ばず、EnemyAction.Targetはnullになる(1発ごとの対象はAbilityExecutorが選ぶ。D-201)。
+    // 対象を選ぶための乱数も引かない(アビリティ選びの候補が1件のときの乱数だけ)
+    [Test]
+    public void Select_ランダム対象のアビリティは対象がnullになる()
+    {
+        var ability = CreateAbility("あばれる", AbilityTarget.RandomOpponent);
+        var (actor, characters) = CreateParty(new[] { ability }, playerCount: 3, extraEnemyCount: 1);
+        var random = new FakeRandomSource(_ => 0);
+
+        var result = new EnemyAbilitySelector(random).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(ability, result.Ability);
+        Assert.IsNull(result.Target);
+        CollectionAssert.DoesNotContain(random.RequestedMaxValues, 3, "生きている相手の人数ぶんの乱数(対象選び)を引いてはいけない");
+    }
+
     // ---- ヘルパー ----
 
     EnemyAbilitySelector Selector(Func<int, int> picker) => new EnemyAbilitySelector(new FakeRandomSource(picker));
@@ -440,6 +457,8 @@ public class EnemyAbilitySelector_Test
             RequestedMaxValues.Add(maxExclusive);
             return _picker(maxExclusive);
         }
+
+        public double NextDouble() => throw new NotSupportedException();
     }
 
     class FakeBuffState : ICharacterBuffState

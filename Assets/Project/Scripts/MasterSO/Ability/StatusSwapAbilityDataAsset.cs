@@ -12,7 +12,8 @@ public class StatusSwapAbilityDataAsset : AbilityDataAsset
         IReadOnlyList<string> targetIds,
         StatusEffectManager statusEffectManager,
         TurnOrderCalculator turnOrderCalculator,
-        IReadOnlyList<CharacterStatus> characters)
+        IReadOnlyList<CharacterStatus> characters,
+        IRandomSource random)
     {
         var user = characters.FirstOrDefault(c => c.Id == userId);
         if (user == null) return;
