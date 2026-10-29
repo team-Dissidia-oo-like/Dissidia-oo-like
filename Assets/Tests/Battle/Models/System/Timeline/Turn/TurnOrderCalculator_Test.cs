@@ -332,4 +332,48 @@ public class TurnOrderCalculator_Test
 
         Assert.DoesNotThrow(() => calculator.Delay(enemy2, characters));
     }
+
+    // ---- 行動負荷によるゲージの戻し量(ticket-327 / D-203) ----
+
+    // 通常の負荷ではゲージを戻さない(戻し量0)
+    [Test]
+    public void GaugeRefund_Normalは0()
+    {
+        Assert.AreEqual(0f, TurnOrderCalculator.GaugeRefund(ActionLoad.Normal));
+    }
+
+    // 軽い負荷ではゲージを25戻す
+    [Test]
+    public void GaugeRefund_Lightは25()
+    {
+        Assert.AreEqual(25f, TurnOrderCalculator.GaugeRefund(ActionLoad.Light));
+    }
+
+    // 軽い負荷の戻し量の定数は25で、GaugeRefundの戻り値と一致する
+    [Test]
+    public void LightLoadRefund_は25でGaugeRefundのLightと一致する()
+    {
+        Assert.AreEqual(25f, TurnOrderCalculator.LightLoadRefund);
+        Assert.AreEqual(TurnOrderCalculator.LightLoadRefund, TurnOrderCalculator.GaugeRefund(ActionLoad.Light));
+    }
+
+    // 行動直後(ゲージ0)の使用者に軽い負荷の戻し量を足すと、通常のときは後回しになる相手より先に次の手番が来る。
+    // 使用者(速度10・必要ゲージあと100=10tick)と相手(速度10・ゲージ20=あと8tick)で、通常なら相手が先、25戻すと使用者(7.5tick)が先になる
+    [Test]
+    public void Simulate_軽い負荷で戻した使用者は通常より早く手番が来て順番が入れ替わる()
+    {
+        var normalUser = new CharacterStatus("u", "User", null, CharacterTeam.Player, 10f, 0f, 0f, 1) { NextTurnCount = 0f };
+        var normalOther = new CharacterStatus("o", "Other", null, CharacterTeam.Enemy, 10f, 0f, 0f, 1) { NextTurnCount = 20f };
+        var lightUser = new CharacterStatus("u", "User", null, CharacterTeam.Player, 10f, 0f, 0f, 1) { NextTurnCount = 0f };
+        var lightOther = new CharacterStatus("o", "Other", null, CharacterTeam.Enemy, 10f, 0f, 0f, 1) { NextTurnCount = 20f };
+        normalUser.NextTurnCount += TurnOrderCalculator.GaugeRefund(ActionLoad.Normal);
+        lightUser.NextTurnCount += TurnOrderCalculator.GaugeRefund(ActionLoad.Light);
+        var calculator = new TurnOrderCalculator();
+
+        var normalResult = calculator.Simulate(new List<CharacterStatus> { normalUser, normalOther }, 1);
+        var lightResult = calculator.Simulate(new List<CharacterStatus> { lightUser, lightOther }, 1);
+
+        Assert.AreEqual(normalOther, normalResult[0].Actor);
+        Assert.AreEqual(lightUser, lightResult[0].Actor);
+    }
 }
