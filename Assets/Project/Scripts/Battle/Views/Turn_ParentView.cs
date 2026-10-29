@@ -11,6 +11,10 @@ using VContainer;
 // 更新が短時間に連続で発火した場合(例: プレイヤーのEndTurn直後に敵のEndTurnが続く)でもシフト演出が重ならないよう、
 // キューに積んで前の演出が完全に終わってから次を開始する。
 //
+// 手番の途中でアビリティにより行動順が変わった(行動順遅延)ときは、UpcomingOrderChangedを受けて、
+// 同じキャラのアイコンを新しい並びのスロットへスライドさせる(OnOrderChanged)。窓から押し出されるアイコンは退場させ、
+// 新しく窓に入るアイコンは末尾のスロットへスライドインする。これは見た目だけの並び替えで、正式な更新は従来どおり次のEndTurnのシフトで行う。
+//
 // 上記のUpcomingTurns経由の更新とは別に、各ノード(TurnNode_ChildView)がActorDiedを発火した場合は
 // OnActorDiedが即座にそのノードだけを退場させ、後続を詰める(#106)。これはUpcomingTurns自体の
 // 再計算を待たない見た目上の近似的な詰め直しであり、正式な並び順は次のEndTurnで補正される。
@@ -42,6 +46,7 @@ public class Turn_ParentView : MonoBehaviour
         _totalDamagePopupState = totalDamagePopupState;
 
         _viewModel.UpcomingTurns.Subscribe(UpdateNodes).AddTo(this);
+        _viewModel.UpcomingOrderChanged.Subscribe(OnOrderChanged).AddTo(this);
         _viewModel.ExtraTurnActor.Subscribe(UpdateExtraTurnMark).AddTo(this);
         battleIntroViewModel.IsIntroFinished.Subscribe(ShowIfIntroFinished).AddTo(this);
     }
@@ -76,6 +81,55 @@ public class Turn_ParentView : MonoBehaviour
         _viewModel.NotifyTurnDisplayReady(false);
         _pendingShifts.Enqueue(nodes);
         ProcessNextIfIdle();
+    }
+
+    // 手番の途中で行動順が変わったとき、アイコンを新しい並びへスライドさせる。
+    // 新しい並びの各ノードに、同じキャラの(まだ使っていない)アイコンを前から順に対応づける。
+    // 対応するアイコンが無いノードは末尾のスロットへ新しく出し、使われなかったアイコンは退場させる。
+    // シフト演出や他の並び替えの最中に届いた場合は何もしない(次のEndTurnのシフトが最新の並びで内容を更新する)
+    void OnOrderChanged(IReadOnlyList<TurnNode> nodes)
+    {
+        if (!_isInitialized || _isAnimating) return;
+        if (nodes.Count > _slotPositions.Count) return;
+
+        _isAnimating = true;
+
+        var remaining = new List<TurnNode_ChildView>(_instances);
+        var reordered = new List<TurnNode_ChildView>(nodes.Count);
+        var sequence = DOTween.Sequence();
+        for (int i = 0; i < nodes.Count; i++)
+        {
+            int matchIndex = remaining.FindIndex(view => view.Actor == nodes[i].Actor);
+            TurnNode_ChildView view;
+            if (matchIndex >= 0)
+            {
+                view = remaining[matchIndex];
+                remaining.RemoveAt(matchIndex);
+                view.Setup(nodes[i]);
+            }
+            else
+            {
+                view = CreateNode(nodes[i], _spawnPosition);
+            }
+            reordered.Add(view);
+            sequence.Join(view.RectTransform.DOAnchorPos(_slotPositions[i], _shiftDuration).SetEase(_shiftEase));
+        }
+
+        // 窓から押し出されたアイコンは、ターン消化と同じ退場演出で消す
+        foreach (var leftover in remaining)
+        {
+            var exitSequence = BuildExitSequence(leftover);
+            exitSequence.OnComplete(() => Destroy(leftover.gameObject));
+        }
+
+        _instances.Clear();
+        _instances.AddRange(reordered);
+
+        sequence.SetLink(gameObject).OnComplete(() =>
+        {
+            _isAnimating = false;
+            ProcessNextIfIdle();
+        });
     }
 
     void ProcessNextIfIdle()
