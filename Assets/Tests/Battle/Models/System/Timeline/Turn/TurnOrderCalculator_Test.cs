@@ -332,4 +332,47 @@ public class TurnOrderCalculator_Test
 
         Assert.DoesNotThrow(() => calculator.Delay(enemy2, characters));
     }
+
+    // targetの直後に控える別キャラ(敵)が、target(味方)の出番より前にも出番を持つ場合でも、
+    // 敵の「最初の出番」ではなく、targetの直後に控える出番(敵の2回目)の直後へ遅延されることを検証。
+    // 初期ゲージは全員0。敵Speed30は3.33/6.67/10/13.33...、味方Speed25は4/8/12...のtickで出番が来る。
+    // 遅延前: 敵(3.33), 味方(4), 敵(6.67), 味方(8), 敵(10)。味方の直後に控えるのは敵の2回目(6.67)。
+    // 遅延後: 敵(3.33), 敵(6.67), 味方(6.67直後), 敵(10), 味方(6.67+4=10.67)
+    [Test]
+    public void Delay_NextActorActsBeforeTarget_DelaysAfterNextActorsTurnThatFollowsTarget()
+    {
+        var enemy = new CharacterStatus("enemy", "Enemy", null, CharacterTeam.Enemy, 30f, 0f, 0f, 1);
+        var ally = new CharacterStatus("ally", "Ally", null, CharacterTeam.Player, 25f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { enemy, ally };
+        var calculator = new TurnOrderCalculator();
+        var before = calculator.Simulate(characters, 5);
+        Assert.AreEqual(new[] { enemy, ally, enemy, ally, enemy }, before.Select(n => n.Actor).ToArray());
+
+        calculator.Delay(ally, characters);
+
+        var after = calculator.Simulate(characters, 5);
+        Assert.AreEqual(new[] { enemy, enemy, ally, enemy, ally }, after.Select(n => n.Actor).ToArray());
+    }
+
+    // 速いキャラが複数回出番を持つ3人構成でも、targetの直後に控える別キャラ(速い敵)の
+    // 該当する出番(3回目)の直後へ遅延され、その間の味方Mの出番は動かないことを検証。
+    // 初期ゲージは全員0。敵E(Speed50)は2/4/6/8..、味方M(Speed30)は3.33/6.67/10..、味方T(Speed20)は5/10/15..のtickで出番が来る。
+    // 遅延前: E(2), M(3.33), E(4), T(5), E(6), M(6.67)。Tの直後に控えるのはEの3回目(6)。
+    // 遅延後: E(2), M(3.33), E(4), E(6), T(6直後), M(6.67)
+    [Test]
+    public void Delay_FastCharacterActsMultipleTimes_DelaysAfterTheTurnThatFollowsTarget()
+    {
+        var e = new CharacterStatus("e", "E", null, CharacterTeam.Enemy, 50f, 0f, 0f, 1);
+        var m = new CharacterStatus("m", "M", null, CharacterTeam.Player, 30f, 0f, 0f, 1);
+        var t = new CharacterStatus("t", "T", null, CharacterTeam.Player, 20f, 0f, 0f, 1);
+        var characters = new List<CharacterStatus> { e, m, t };
+        var calculator = new TurnOrderCalculator();
+        var before = calculator.Simulate(characters, 6);
+        Assert.AreEqual(new[] { e, m, e, t, e, m }, before.Select(n => n.Actor).ToArray());
+
+        calculator.Delay(t, characters);
+
+        var after = calculator.Simulate(characters, 6);
+        Assert.AreEqual(new[] { e, m, e, e, t, m }, after.Select(n => n.Actor).ToArray());
+    }
 }
