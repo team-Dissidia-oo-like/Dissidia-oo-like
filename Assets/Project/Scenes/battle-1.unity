@@ -174,7 +174,7 @@ MonoBehaviour:
   _allyHeadMargin: 0.15
   _allyCanvasOffset: {x: 0, y: 12}
   _allyFallbackWorldOffset: {x: 0, y: 1.8, z: 0}
-  _enemyWorldOffset: {x: 0, y: 1.5, z: 0}
+  _enemyWorldOffset: {x: 0, y: 12.5, z: 0}
   _enemyCanvasOffset: {x: 0, y: 45}
 --- !u!225 &49345691
 CanvasGroup:
@@ -805,7 +805,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 6
+  m_SortingOrder: 41
   m_TargetDisplay: 0
 --- !u!1 &375733827
 GameObject:
@@ -1021,13 +1021,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 412081266}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.14371626, y: 0.42179653, z: -0.044421155, w: 0.89412534}
-  m_LocalPosition: {x: -19.63, y: 4.54, z: -6.6}
+  m_LocalRotation: {x: 0.10076138, y: 0.31196174, z: -0.01852468, w: 0.9445548}
+  m_LocalPosition: {x: -23.3, y: 4.8, z: -14.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 17.126, y: 50.888, z: 2.507}
+  m_LocalEulerAnglesHint: {x: 11.649, y: 36.72, z: 1.631}
 --- !u!225 &438926305
 CanvasGroup:
   m_ObjectHideFlags: 0
@@ -1461,8 +1461,8 @@ MonoBehaviour:
   - {x: 0, y: 0, z: 5}
   - {x: 10, y: 0, z: 5}
   _enemySlotPositions:
-  - {x: 0, y: 0, z: 50}
-  - {x: 30, y: 0, z: 50}
+  - {x: -10, y: 0, z: 50}
+  - {x: 12, y: 0, z: 58}
   _allyEntryOffset: {x: 0, y: 0, z: 30}
   _allyEntryDuration: 1
   _introDirector: {fileID: 375733828}
@@ -1745,7 +1745,7 @@ MonoBehaviour:
   _enemyTargetCursor: {fileID: 1896697603}
   _canvasRectTransform: {fileID: 1747758031}
   _worldCamera: {fileID: 1923788071}
-  _enemyTargetHeadOffset: {x: 0, y: 0, z: 0}
+  _enemyTargetHeadOffset: {x: 0, y: 5, z: 0}
   _abilityDetailWindow: {fileID: 7300000000000000004}
   _abilityDetailOffset: {x: -95, y: 0}
 --- !u!4 &627485038
@@ -1778,13 +1778,13 @@ MonoBehaviour:
   _nodeRoot: {fileID: 705517943}
   _nodePrefab: {fileID: 8817182284471627091, guid: 968dd960b71d2e84988ce519da8bda33, type: 3}
   _slotPositions:
-  - {x: -230, y: -65}
-  - {x: -160, y: -65}
-  - {x: -90, y: -65}
-  - {x: -20, y: -65}
-  - {x: 50, y: -65}
-  - {x: 120, y: -65}
-  _spawnPosition: {x: 190, y: -65}
+  - {x: -340, y: -65}
+  - {x: -270, y: -65}
+  - {x: -200, y: -65}
+  - {x: -130, y: -65}
+  - {x: -60, y: -65}
+  - {x: 10, y: -65}
+  _spawnPosition: {x: 80, y: -65}
   _shiftDuration: 1.2
   _shiftEase: 6
   _exitScale: 1.5
@@ -1806,9 +1806,9 @@ MonoBehaviour:
   _nodeRoot: {fileID: 2071887207}
   _nodePrefab: {fileID: 8732861910640374258, guid: 518e5fdfb60d3854cb3c54f0d7a56e14, type: 3}
   _slotPositions:
-  - {x: 50, y: -110}
-  - {x: 37, y: -142}
-  - {x: 24, y: -174}
+  - {x: -206, y: -110}
+  - {x: -219, y: -142}
+  - {x: -232, y: -174}
   _canvasGroup: {fileID: 438926305}
 --- !u!4 &639525773
 Transform:
@@ -1983,7 +1983,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 5
   m_TargetDisplay: 0
 --- !u!1 &718035314
 GameObject:
@@ -3020,13 +3020,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1256535687}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.1490366, y: -0.30990613, z: 0.03263518, w: -0.93844616}
-  m_LocalPosition: {x: -14.26, y: -5.07, z: 31.81}
+  m_LocalRotation: {x: -0.02610078, y: 0.3162519, z: 0.02588174, w: 0.9479629}
+  m_LocalPosition: {x: -24.26, y: 2, z: 31.81}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 17.455, y: 36.837, z: 1.87}
+  m_LocalEulerAnglesHint: {x: -3.776, y: 36.837, z: 1.87}
 --- !u!1 &1257553960
 GameObject:
   m_ObjectHideFlags: 0
@@ -3203,7 +3203,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_TargetDisplay: 0
 --- !u!1 &1347486272
 GameObject:
@@ -3274,7 +3274,7 @@ Transform:
   m_GameObject: {fileID: 1347486272}
   serializedVersion: 2
   m_LocalRotation: {x: -0.022354042, y: -0.31148827, z: -0.009051037, w: -0.9499439}
-  m_LocalPosition: {x: -21.04, y: -0.58, z: 16.43}
+  m_LocalPosition: {x: -31.04, y: -0.58, z: 16.43}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3643,7 +3643,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 5
+  m_SortingOrder: 30
   m_TargetDisplay: 0
 --- !u!1 &1424226964
 GameObject:
@@ -4041,7 +4041,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 5
+  m_SortingOrder: 40
   m_TargetDisplay: 0
 --- !u!224 &1598823944
 RectTransform:
@@ -4223,7 +4223,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 10
   m_TargetDisplay: 0
 --- !u!1001 &1766737818
 PrefabInstance:
@@ -4367,7 +4367,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 5
   m_TargetDisplay: 0
 --- !u!224 &1816235295
 RectTransform:
@@ -4671,8 +4671,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1923788069}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.1436905, y: 0.42180526, z: -0.044475738, w: 0.89412266}
-  m_LocalPosition: {x: -19.63, y: 4.54, z: -6.6}
+  m_LocalRotation: {x: 0.100761384, y: 0.31196177, z: -0.018524682, w: 0.94455487}
+  m_LocalPosition: {x: -23.3, y: 4.8, z: -14.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -4869,7 +4869,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 0
+  m_SortingOrder: 5
   m_TargetDisplay: 0
 --- !u!1 &2125394844
 GameObject:
@@ -4971,7 +4971,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 0
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 10
+  m_SortingOrder: 15
   m_TargetDisplay: 0
 --- !u!114 &1001000000000000101
 MonoBehaviour:
@@ -4988,7 +4988,7 @@ MonoBehaviour:
   _nodeRoot: {fileID: 1001000000000000111}
   _nodePrefab: {fileID: 1001000000000000001, guid: 76a342f4ebd14cfa9f15278206c9ce4e, type: 3}
   _canvasGroup: {fileID: 1001000000000000115}
-  _headOffset: {x: 0, y: 1.5, z: 0}
+  _headOffset: {x: 0, y: 12.5, z: 0}
 --- !u!114 &1001000000000000102
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5526,7 +5526,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
-  m_SortingOrder: 15
+  m_SortingOrder: 20
   m_TargetDisplay: 0
 --- !u!114 &7300000000000000103
 MonoBehaviour:
