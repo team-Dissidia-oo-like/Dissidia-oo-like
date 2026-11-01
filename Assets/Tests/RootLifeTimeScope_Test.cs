@@ -2,19 +2,12 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 
-// RootLifeTimeScope.Awake()は「シーン内にRootLifeTimeScopeが複数存在する場合、
-// 2つ目以降は自身を破棄する」重複防止ガードと、staticなInstanceへの参照セットを行う(ticket-171)。
-// Configure()はRegisterComponentInHierarchy等のシーン内コンポーネント検索を伴わず、
-// ParentもVContainerSettings.Instanceが常にnull(Application.isPlaying=falseのため)である
-// EditModeテストでは必ずnullとなりスタンドアロンのコンテナとしてBuildされる。
-// またRegisterEntryPointされているCharacterDatabase等(IAsyncStartable)もBuild時に
-// インスタンス化されるだけでStartAsync自体はPlayerLoopへ積まれるのみで実行されないため、
-// Addressablesへのアクセスは発生しない。以上より、実際にAwake()を発火させても
-// シーン構築やアセット読込みを伴わずに完結すると判断し、実際のAwake()を通してテストする。
-//
-// なお、Awake()内のDontDestroyOnLoad(gameObject)によるシーン跨ぎ永続化そのものは、
-// Play Mode専用のシーン遷移永続化機構でありPlayer Loopが回らないEditModeテストでは
-// 信頼できる検証ができないため対象外とする。
+// RootLifeTimeScope.Awake()は重複防止ガードとInstanceのセットをTryClaimInstance()に委ね、
+// falseなら自身を破棄する(ticket-171)。EditModeテストではAddComponentしてもAwake()が呼ばれず、
+// Awake()内のDontDestroyOnLoadは例外になりDestroyも効かないため、Awake()は通さず
+// TryClaimInstance()を直接呼んでガードとInstanceのセットを検証する(ticket-351)。
+// Awake()内のDontDestroyOnLoadによるシーン跨ぎ永続化そのものは、
+// Play Mode専用の機構でEditModeテストでは検証できないため対象外とする。
 public class RootLifeTimeScope_Test
 {
     List<GameObject> _created;
@@ -42,39 +35,41 @@ public class RootLifeTimeScope_Test
         RootLifeTimeScopeTestUtility.SetInstance(null);
     }
 
-    // 唯一のインスタンスがAwakeすると、staticなInstanceに自身がセットされる
+    // 唯一のインスタンスがTryClaimInstanceすると、trueが返りstaticなInstanceに自身がセットされる
     [Test]
-    public void Awake_唯一のインスタンスならInstanceに自身がセットされる()
+    public void TryClaimInstance_唯一のインスタンスならtrueを返しInstanceに自身がセットされる()
     {
-        var scope = CreateAndAwake("Root");
+        var scope = Create("Root");
 
+        Assert.IsTrue(scope.TryClaimInstance());
         Assert.AreSame(scope, RootLifeTimeScope.Instance);
     }
 
-    // シーン読込み直後の1フレームのように2つ目のインスタンスがAwakeすると、
-    // 2つ目自身のGameObjectが破棄される(FindObjectsByTypeのカウントは自身を含め2になる)
+    // シーン内に別のインスタンスが既に存在する場合、TryClaimInstanceはfalseを返す
     [Test]
-    public void Awake_2つ目のインスタンスは自身が破棄される()
+    public void TryClaimInstance_別のインスタンスが存在するならfalseを返す()
     {
-        CreateAndAwake("Root1");
-        var second = CreateAndAwake("Root2");
+        Create("Root1");
+        var second = Create("Root2");
 
-        Assert.IsTrue(second == null, "2つ目のRootLifeTimeScopeは自壊しているはず");
+        Assert.IsFalse(second.TryClaimInstance());
     }
 
-    // 2つ目(重複)のインスタンスがAwakeで自壊しても、既存のInstanceは上書きされず最初のインスタンスのまま
+    // 重複側のTryClaimInstanceがfalseでも、既存のInstanceは上書きされず最初のインスタンスのまま
     [Test]
-    public void Awake_2つ目のインスタンスがAwakeしてもInstanceは最初のインスタンスのまま()
+    public void TryClaimInstance_別のインスタンスが存在してもInstanceは上書きされない()
     {
-        var first = CreateAndAwake("Root1");
-        CreateAndAwake("Root2");
+        var first = Create("Root1");
+        first.TryClaimInstance();
+        var second = Create("Root2");
+
+        second.TryClaimInstance();
 
         Assert.AreSame(first, RootLifeTimeScope.Instance);
     }
 
-    // GameObjectをアクティブな状態で生成しAddComponentすることで、
-    // RootLifeTimeScope.Awake()を同期的に発火させる
-    RootLifeTimeScope CreateAndAwake(string name)
+    // GameObjectにAddComponentしてRootLifeTimeScopeを生成する(EditModeではAwake()は呼ばれない)
+    RootLifeTimeScope Create(string name)
     {
         var go = new GameObject(name);
         _created.Add(go);
