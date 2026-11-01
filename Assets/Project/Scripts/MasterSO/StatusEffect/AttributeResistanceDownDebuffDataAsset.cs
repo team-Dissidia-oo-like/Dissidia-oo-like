@@ -10,7 +10,7 @@ public class AttributeResistanceDownDebuffDataAsset : DebuffDataAsset
     public override void OnApplied(CharacterStatus target, StatusEffectManager statusEffectManager)
     {
         if (target == null) return;
-        AddResistance(target, -Amount);
+        target.AddAttributeResistance(Attribute, -Amount);
     }
 
     public override void OnRemoved(CharacterStatus target, StatusEffectManager statusEffectManager)
@@ -18,21 +18,6 @@ public class AttributeResistanceDownDebuffDataAsset : DebuffDataAsset
         if (target == null) return;
         // 付与されていなければエントリ自体が無いので、何も足さない
         if (!target.AttributeResistance.Exists(e => e.Type == Attribute)) return;
-        AddResistance(target, Amount);
-    }
-
-    // 該当属性のエントリがあれば加算し、無ければ(耐性0扱い)deltaのエントリを新規追加する
-    void AddResistance(CharacterStatus target, float delta)
-    {
-        var list = target.AttributeResistance;
-        var index = list.FindIndex(e => e.Type == Attribute);
-        if (index < 0)
-        {
-            list.Add(new AttributeTypeResistanceEntry { Type = Attribute, Value = delta });
-            return;
-        }
-        var entry = list[index];
-        entry.Value += delta;
-        list[index] = entry;
+        target.AddAttributeResistance(Attribute, Amount);
     }
 }

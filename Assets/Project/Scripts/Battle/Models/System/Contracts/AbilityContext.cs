@@ -14,6 +14,9 @@ public interface IAbilityContext
     // characterIdが今受けるダメージにかかる軽減の倍率(敵AIの予測用)。includeOneHitがfalseなら最初の1ヒットで解除される軽減を含めない。
     // 既定は軽減なし
     float GetDamageTakenMultiplier(string characterId, bool includeOneHit) => 1f;
+
+    // characterIdが今与えるダメージにかかる倍率(敵AIの予測用。D-244・D-245)。既定は変化なし
+    float GetDamageDealtMultiplier(string characterId) => 1f;
 }
 
 public interface ICharacterBuffState
@@ -69,4 +72,6 @@ public class AbilityContext : IAbilityContext
     public int? GetSelfRemainingUses(AbilityDataAsset ability) => _abilityUseManager?.GetRemaining(_self.Id, ability);
     public float GetDamageTakenMultiplier(string characterId, bool includeOneHit) =>
         _statusEffectManager.GetDamageTakenMultiplier(characterId, includeOneHit);
+    public float GetDamageDealtMultiplier(string characterId) =>
+        _statusEffectManager.GetDamageDealtMultiplier(characterId);
 }

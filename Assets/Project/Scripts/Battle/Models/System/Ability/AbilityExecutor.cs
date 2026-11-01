@@ -178,6 +178,7 @@ public static class AbilityExecutor
     // 外すのはHP反映(NotifyHit)の時点。使う軽減は usedReductions で数え、2ヒット目以降に掛けない
     // ExecuteCounterも同じ計算を通す(D-230)
     // damageMultiplier: 大地の魔力のような、守備・耐性・軽減を掛けた後のダメージに掛ける倍率(D-208)。回復量には掛けない
+    // 使用者の与ダメージ倍率(D-244)も、技を選んだこの時点で読んでダメージに掛ける。回復量には掛けない
     static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager, IRandomSource random = null, float damageMultiplier = 1f,
         IReadOnlyList<CharacterStatus> randomCandidates = null, IRandomSource pickRandom = null)
     {
@@ -185,6 +186,7 @@ public static class AbilityExecutor
         // 0以下になった相手を以降の発の候補から外す
         var remainingHp = randomCandidates?.ToDictionary(candidate => candidate, candidate => candidate.CurrentHp.CurrentValue);
         var usedReductions = new HashSet<ActiveStatusEffect>();
+        var dealtMultiplier = statusEffectManager?.GetDamageDealtMultiplier(user.Id) ?? 1f;
         var hits = new List<AbilityHit>();
         for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
         {
@@ -205,7 +207,7 @@ public static class AbilityExecutor
                 }
                 var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
                 var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
-                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier * damageMultiplier, isCritical);
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier * dealtMultiplier * damageMultiplier, isCritical);
                 if (remainingHp != null) remainingHp[target] -= hitDamage;
                 // 弱点の印は、ダメージ計算と同じ時点の耐性で決める(D-225)。相手チームの対象だけで、味方への技は数えない
                 var isWeakness = target.Team != user.Team && target.IsWeakTo(ability.Attribute);
@@ -257,9 +259,10 @@ public static class AbilityExecutor
     // 実際に撃ったときの1発のダメージを、HPを変えずに求める。敵AIの「倒せる」判定が使う(D-155)。
     // 実行時(Execute)と同じ式・同じ丸めを通すので、予測と実際がずれない
     // 対象が今持っている被ダメージ軽減のうち、1ヒットで解除されるもの(気合)は含めない(最初の1ヒットだけに掛かるため。PredictTotalDamageが数える)
+    // 使用者の与ダメージ倍率も掛ける(D-245)
     public static int PredictDamagePerHit(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context) =>
         CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute,
-            context.GetDamageTakenMultiplier(target.Id, includeOneHit: false));
+            context.GetDamageTakenMultiplier(target.Id, includeOneHit: false) * context.GetDamageDealtMultiplier(user.Id));
 
     // 全ヒットの合計の予測。1ヒットで解除される軽減(気合)は最初の1ヒットだけに掛ける。敵AIの「倒せる」判定が使う(D-196)。
     // 予測のために軽減の効果は使わない(外さない)
@@ -270,7 +273,7 @@ public static class AbilityExecutor
 
         var power = ability.CalculatePower(context);
         var firstHit = CalculateRoundedDamagePerHit(power, user, target, ability.AttackType, ability.Attribute,
-            context.GetDamageTakenMultiplier(target.Id, includeOneHit: true));
+            context.GetDamageTakenMultiplier(target.Id, includeOneHit: true) * context.GetDamageDealtMultiplier(user.Id));
         return firstHit + PredictDamagePerHit(ability, user, target, context) * (attackCount - 1);
     }
 
@@ -297,6 +300,7 @@ public static class AbilityExecutor
         (int)Math.Round(Math.Max(0f, power + user.Attack));
 
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
+    // damageTakenMultiplierには、呼び出し側が使用者の与ダメージ倍率(D-244)も掛けて渡す
     // トラップ(TrapExecutor)も同じ式を使う(D-160)。乱数は引かず、クリティカルかは判定済みの値を受け取る(予測・トラップは常にfalse。D-214)
     internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false)
     {
