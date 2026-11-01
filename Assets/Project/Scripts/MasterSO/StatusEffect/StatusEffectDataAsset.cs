@@ -24,6 +24,9 @@ public abstract class StatusEffectDataAsset : ScriptableObject
     // 付与中、持ち主が受けるダメージに掛ける倍率(1=軽減なし、0.7=30%軽減)。複数の効果の倍率は掛け合わせる(D-197)
     public virtual float DamageTakenMultiplier => 1f;
 
+    // 付与中、持ち主が与えるダメージに掛ける倍率(1=変化なし、0.97=3%減)。複数の効果の倍率は掛け合わせる。回復量には掛けない(D-244)
+    public virtual float DamageDealtMultiplier => 1f;
+
     // trueなら、DamageTakenMultiplierは持ち主が受ける最初の1ヒットにだけ掛かり、そのヒットのHP反映で解除される(D-196)
     public virtual bool IsConsumedByHit => false;
 

@@ -309,6 +309,11 @@ public class StatusEffectManager
             .Where(e => includeOneHit || !e.Asset.IsConsumedByHit)
             .Aggregate(1f, (multiplier, e) => multiplier * e.Asset.DamageTakenMultiplier);
 
+    // characterIdが今与えるダメージにかかる倍率(D-244)。持ち主の効果の倍率を掛け合わせる。効果は外さない
+    public float GetDamageDealtMultiplier(string characterId) =>
+        GetOrCreateList(characterId)
+            .Aggregate(1f, (multiplier, e) => multiplier * e.Asset.DamageDealtMultiplier);
+
     // 実際に撃つ1ヒットぶんの、characterIdが受けるダメージの軽減(D-196)。
     // usedInBatchは、同じ計算(1回のExecute/CreateRequests)の中で、すでに「使う」と数えた1ヒットで解除される軽減。
     // それらは対象の最初のヒットで使い切るので、2ヒット目以降には掛けない。ここで使うものはusedInBatchへ足す。
