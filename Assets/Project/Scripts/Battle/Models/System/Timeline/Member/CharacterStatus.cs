@@ -96,6 +96,23 @@ public class CharacterStatus
     public float GetAttributeResistance(AttributeType type) =>
         AttributeResistance.FirstOrDefault(e => e.Type == type).Value;
 
+    // 属性の耐性にdeltaを足す(下げるなら負)。エントリが無ければ(耐性0扱い)deltaのエントリを追加する(D-195)。
+    // 0.1のように2進数で割り切れない値は足して引いても元に戻らないことがある(戻らないと耐性0が極小の負になり弱点と判定される)ので、小数第4位で丸めて書く
+    public void AddAttributeResistance(AttributeType type, float delta)
+    {
+        var index = AttributeResistance.FindIndex(e => e.Type == type);
+        if (index < 0)
+        {
+            AttributeResistance.Add(new AttributeTypeResistanceEntry { Type = type, Value = RoundResistance(delta) });
+            return;
+        }
+        var entry = AttributeResistance[index];
+        entry.Value = RoundResistance(entry.Value + delta);
+        AttributeResistance[index] = entry;
+    }
+
+    static float RoundResistance(double value) => (float)Math.Round(value, 4);
+
     // 属性の弱点か(D-224)。耐性が0未満で、かつ無属性でないとき弱点。許容誤差は持たず、耐性を書き込む側が丸めて誤差を残さない。
     // ダメージ計算の弱点の印・三日月の兜・敵AIの発動条件は、耐性を直接比べず必ずこれを通す。無属性は耐性の値によらず弱点にならない
     public bool IsWeakTo(AttributeType type) =>
