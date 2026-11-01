@@ -43,6 +43,12 @@ public class StatusEffectOverhead_ChildView : MonoBehaviour
     void LateUpdate()
     {
         if (_target == null || _worldCamera == null) return;
+        // 追従先(倒されて非表示になった敵)が消えたら、頭上表示も一緒に消す(#157)
+        if (!_target.gameObject.activeInHierarchy)
+        {
+            gameObject.SetActive(false);
+            return;
+        }
         if (_worldCamera.pixelWidth == _lastCameraPixelWidth && _worldCamera.pixelHeight == _lastCameraPixelHeight) return;
 
         UpdateTrackingPosition();
