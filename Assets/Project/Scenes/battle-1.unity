@@ -1778,13 +1778,13 @@ MonoBehaviour:
   _nodeRoot: {fileID: 705517943}
   _nodePrefab: {fileID: 8817182284471627091, guid: 968dd960b71d2e84988ce519da8bda33, type: 3}
   _slotPositions:
-  - {x: -230, y: -65}
-  - {x: -160, y: -65}
-  - {x: -90, y: -65}
-  - {x: -20, y: -65}
-  - {x: 50, y: -65}
-  - {x: 120, y: -65}
-  _spawnPosition: {x: 190, y: -65}
+  - {x: -340, y: -65}
+  - {x: -270, y: -65}
+  - {x: -200, y: -65}
+  - {x: -130, y: -65}
+  - {x: -60, y: -65}
+  - {x: 10, y: -65}
+  _spawnPosition: {x: 80, y: -65}
   _shiftDuration: 1.2
   _shiftEase: 6
   _exitScale: 1.5
@@ -1806,9 +1806,9 @@ MonoBehaviour:
   _nodeRoot: {fileID: 2071887207}
   _nodePrefab: {fileID: 8732861910640374258, guid: 518e5fdfb60d3854cb3c54f0d7a56e14, type: 3}
   _slotPositions:
-  - {x: 50, y: -110}
-  - {x: 37, y: -142}
-  - {x: 24, y: -174}
+  - {x: -206, y: -110}
+  - {x: -219, y: -142}
+  - {x: -232, y: -174}
   _canvasGroup: {fileID: 438926305}
 --- !u!4 &639525773
 Transform:
