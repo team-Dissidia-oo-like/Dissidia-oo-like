@@ -174,7 +174,7 @@ MonoBehaviour:
   _allyHeadMargin: 0.15
   _allyCanvasOffset: {x: 0, y: 12}
   _allyFallbackWorldOffset: {x: 0, y: 1.8, z: 0}
-  _enemyWorldOffset: {x: 0, y: 1.5, z: 0}
+  _enemyWorldOffset: {x: 0, y: 12.5, z: 0}
   _enemyCanvasOffset: {x: 0, y: 45}
 --- !u!225 &49345691
 CanvasGroup:
@@ -1745,7 +1745,7 @@ MonoBehaviour:
   _enemyTargetCursor: {fileID: 1896697603}
   _canvasRectTransform: {fileID: 1747758031}
   _worldCamera: {fileID: 1923788071}
-  _enemyTargetHeadOffset: {x: 0, y: 0, z: 0}
+  _enemyTargetHeadOffset: {x: 0, y: 5, z: 0}
   _abilityDetailWindow: {fileID: 7300000000000000004}
   _abilityDetailOffset: {x: -95, y: 0}
 --- !u!4 &627485038
@@ -4988,7 +4988,7 @@ MonoBehaviour:
   _nodeRoot: {fileID: 1001000000000000111}
   _nodePrefab: {fileID: 1001000000000000001, guid: 76a342f4ebd14cfa9f15278206c9ce4e, type: 3}
   _canvasGroup: {fileID: 1001000000000000115}
-  _headOffset: {x: 0, y: 1.5, z: 0}
+  _headOffset: {x: 0, y: 12.5, z: 0}
 --- !u!114 &1001000000000000102
 MonoBehaviour:
   m_ObjectHideFlags: 0
