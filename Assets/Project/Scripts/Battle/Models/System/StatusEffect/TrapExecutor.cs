@@ -79,7 +79,7 @@ public static class TrapExecutor
         return true;
     }
 
-    // 元のアビリティの1発分(AbilityExecutorと同じ式。対象の被ダメージ軽減も掛ける)に倍率を掛け、最後に丸める
+    // 元のアビリティの1発分(AbilityExecutorと同じ式。対象の被ダメージ軽減と、置いたキャラの発動時点の与ダメージ倍率(D-245)も掛ける)に倍率を掛け、最後に丸める
     static AbilityHitTargetDamage CreateTargetDamage(
         TrapDebuffDataAsset trap, CharacterStatus source, CharacterStatus target, StatusEffectManager statusEffectManager, ISet<ActiveStatusEffect> usedReductions)
     {
@@ -90,7 +90,8 @@ public static class TrapExecutor
             return new AbilityHitTargetDamage(target, (int)Math.Round(plain));
         }
         var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
-        var damage = AbilityExecutor.CalculateDamagePerHit(ability.Power, source, target, ability.AttackType, ability.Attribute, taken.Multiplier) * trap.PowerMultiplier;
+        var dealtMultiplier = statusEffectManager.GetDamageDealtMultiplier(source.Id);
+        var damage = AbilityExecutor.CalculateDamagePerHit(ability.Power, source, target, ability.AttackType, ability.Attribute, taken.Multiplier * dealtMultiplier) * trap.PowerMultiplier;
         return new AbilityHitTargetDamage(target, (int)Math.Round(damage), onLanded: AbilityExecutor.CreateConsumeAction(statusEffectManager, target, taken));
     }
 
