@@ -1461,8 +1461,8 @@ MonoBehaviour:
   - {x: 0, y: 0, z: 5}
   - {x: 10, y: 0, z: 5}
   _enemySlotPositions:
-  - {x: 0, y: 0, z: 50}
-  - {x: 30, y: 0, z: 50}
+  - {x: -10, y: 0, z: 50}
+  - {x: 12, y: 0, z: 58}
   _allyEntryOffset: {x: 0, y: 0, z: 30}
   _allyEntryDuration: 1
   _introDirector: {fileID: 375733828}
