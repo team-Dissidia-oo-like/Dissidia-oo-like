@@ -12,14 +12,26 @@ public class RootLifeTimeScope : LifetimeScope
 
     protected override void Awake()
     {
-        if (FindObjectsByType<RootLifeTimeScope>(FindObjectsSortMode.None).Length > 1)
+        if (!TryClaimInstance())
         {
             Destroy(gameObject);
             return;
         }
-        Instance = this;
         DontDestroyOnLoad(gameObject);
         base.Awake();
+    }
+
+    // 重複防止ガードとInstanceのセット。シーン内に自身以外のRootLifeTimeScopeがあればfalseを返し、
+    // Instanceは変更しない。唯一ならInstanceに自身をセットしてtrueを返す。
+    // EditModeではAwake内のDontDestroyOnLoad/Destroyが使えないため、テストから直接呼べるよう切り出している。
+    public bool TryClaimInstance()
+    {
+        if (FindObjectsByType<RootLifeTimeScope>(FindObjectsSortMode.None).Length > 1)
+        {
+            return false;
+        }
+        Instance = this;
+        return true;
     }
 
     protected override void Configure(IContainerBuilder builder)
