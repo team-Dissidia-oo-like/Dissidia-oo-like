@@ -20,6 +20,7 @@ using VContainer;
 // キャラクターのモデルを生成したとき、モデルにBuffAura_ChildViewがあれば加護の状態を渡す(加護のオーラ。D-151)。
 // AbilityMotionState.OnHitを購読し、当たった対象のモデルのHitReaction_ChildViewに被弾か戦闘不能のモーションを再生させる(D-158)。
 // モーション開始時に、要求のヒット内訳に出てくる対象のTransformを行為者のAbilityEffect_ChildViewへ渡す(敵の位置に出すエフェクト。D-161)。
+// 当たりで敵が倒れたら、足元に煙を出してから敵を非表示にする(#157)。
 // 要求にかばう組があれば、かばうキャラをかばわれた味方の前へ動かして受けの構えをとらせ、当たりではCoverHit、
 // 行為者のOnMotionEndで構えを解きながら元の位置へ動いて戻らせる(D-189・D-190)。行為者の向き直りと移動先は、かばうキャラが立つ位置にする。
 public class FieldCharacter_ParentView : MonoBehaviour
@@ -52,6 +53,8 @@ public class FieldCharacter_ParentView : MonoBehaviour
     [SerializeField] float _coverStandDistance = 4f;      // かばうとき、かばうキャラが立つ位置の、かばわれた味方から行為者の方への距離(ワールド座標の水平距離)
     [SerializeField] float _coverMoveSeconds = 0.3f;      // かばうキャラが元の位置から立つ位置まで動くのにかける秒数
     [SerializeField] float _coverReturnSeconds = 0.5f;    // かばった後、かばうキャラが元の位置へ戻るのにかける秒数(CoverOutのクリップと同じ長さ)
+    [SerializeField] GameObject _enemyDefeatEffectPrefab; // 敵を倒したとき足元に出す煙の演出(再生し終えたら自分で消えるもの)。未設定なら演出なしで消す
+    [SerializeField] float _enemyHideDelaySeconds = 0.3f;  // 敵を倒したとき、煙を出してから敵を非表示にするまでの秒数(煙が広がって敵が隠れたころに消す)
 
     readonly List<Transform> _allyTransforms = new();
     readonly List<Transform> _enemyTransforms = new();
@@ -69,6 +72,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
     // かばっている(または戻っている途中の)キャラのTransformごとの元の位置・向き。戻り終えたら消す(D-190)
     readonly Dictionary<Transform, (Vector3 Position, Quaternion Rotation)> _coverHomes = new();
     CharacterStatus _activeCoverer; // 今のモーションでかばっているキャラ。かばっていなければnull
+    readonly HashSet<Transform> _defeatedEnemies = new(); // 撃破の演出を始めた敵。同じ敵への後続の当たりで演出を繰り返さないため
 
     [Inject]
     // statusEffectManagerは加護のオーラにだけ使う。渡されなければオーラを結びつけない(オーラと関係の無い既存テストが渡さないため)
@@ -306,6 +310,13 @@ public class FieldCharacter_ParentView : MonoBehaviour
             if (targetDamage.IsHeal) continue; // 回復は被弾でも戦闘不能でもないので、リアクションのモーションを再生しない
             if (!TryGetTransform(targetDamage.Target, out var targetTransform)) continue;
 
+            // 敵はこの当たりで倒れたら、煙を出して非表示にする(敵には戦闘不能のモーションが無いため。#157)
+            if (targetDamage.Target.Team == CharacterTeam.Enemy && !targetDamage.Target.IsAlive)
+            {
+                DefeatEnemyAsync(targetTransform).Forget();
+                continue;
+            }
+
             // かばっている間の当たりでは、被弾ではなく受けて押される動きをとる(倒れたら戦闘不能)
             if (targetDamage.Target == _activeCoverer && targetDamage.Target.IsAlive)
             {
@@ -329,6 +340,23 @@ public class FieldCharacter_ParentView : MonoBehaviour
                 hitReaction.PlayDown();
             }
         }
+    }
+
+    // 倒した敵の足元に煙を出し、_enemyHideDelaySeconds秒後に敵を非表示にする。頭上UIは追従先が消えたのを見て自分で消える。
+    // 1体につき1回だけ行う
+    async UniTaskVoid DefeatEnemyAsync(Transform enemyTransform)
+    {
+        if (!_defeatedEnemies.Add(enemyTransform)) return;
+
+        if (_enemyDefeatEffectPrefab != null)
+        {
+            var position = enemyTransform.position;
+            position.y = _effectGroundHeight;
+            Instantiate(_enemyDefeatEffectPrefab, position, Quaternion.identity, _nodeRoot);
+        }
+
+        await UniTask.Delay(TimeSpan.FromSeconds(_enemyHideDelaySeconds), cancellationToken: this.GetCancellationTokenOnDestroy());
+        if (enemyTransform != null) enemyTransform.gameObject.SetActive(false);
     }
 
     // 行為者のルートTransformを狙う相手(の位置)の方へ水平に向き直らせる。
