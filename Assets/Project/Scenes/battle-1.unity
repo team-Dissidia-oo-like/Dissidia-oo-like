@@ -1481,6 +1481,8 @@ MonoBehaviour:
   _coverStandDistance: 4
   _coverMoveSeconds: 0.3
   _coverReturnSeconds: 0.5
+  _enemyDefeatEffectPrefab: {fileID: 3126728776885778194, guid: b34acfd2a36a78f4ebf12c3403f7366f, type: 3}
+  _enemyHideDelaySeconds: 0.3
 --- !u!1001 &599547426
 PrefabInstance:
   m_ObjectHideFlags: 0
