@@ -304,10 +304,10 @@ public static class AbilityExecutor
     static float AttackRatio(CharacterStatus user) =>
         user.BaseAttack > 0f ? user.Attack / user.BaseAttack : 1f;
 
-    // 1発あたりの回復量 = max(0, Power + 使用者Attack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
+    // 1発あたりの回復量 = max(0, Power × 使用者Attack / 使用者の素のAttack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
     // 最大HPでの頭打ちはHPへ反映するとき(CharacterStatus.ApplyHeal)に行い、ここでは掛けない(表示は計算値のまま)
     static int CalculateRoundedHealPerHit(float power, CharacterStatus user) =>
-        (int)Math.Round(Math.Max(0f, power + user.Attack));
+        (int)Math.Round(Math.Max(0f, power * AttackRatio(user)));
 
     // 1発あたりのダメージ = max(0, Power × (使用者Attack / 使用者の素のAttack) × (DefenseCap - 対象Defense) / (DefenseCap - BenchmarkDefense)
     //                          × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
