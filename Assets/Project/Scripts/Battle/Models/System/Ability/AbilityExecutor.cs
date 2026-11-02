@@ -294,17 +294,30 @@ public static class AbilityExecutor
         };
     }
 
+    // Powerは「技の持ち主が素のAttackで、DefenseがBenchmarkDefenseの相手に1発当てたときのダメージ」(回復技は回復量)。
+    // 実際の値は、使用者のAttackが素の値から増減した割合と、対象のDefenseが基準から離れた分だけ増減する
+    const float BenchmarkDefense = 100f;
+    // 防御の効き方を決める上限。Defenseがこの値に近づくほどダメージが0に近づく(FF系の (256 - 防御) / 256 にならった形)
+    const float DefenseCap = 256f;
+
+    // 使用者のAttackが素の値の何倍か。素のAttackが0以下なら比を取れないので1倍とする
+    static float AttackRatio(CharacterStatus user) =>
+        user.BaseAttack > 0f ? user.Attack / user.BaseAttack : 1f;
+
     // 1発あたりの回復量 = max(0, Power + 使用者Attack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
     // 最大HPでの頭打ちはHPへ反映するとき(CharacterStatus.ApplyHeal)に行い、ここでは掛けない(表示は計算値のまま)
     static int CalculateRoundedHealPerHit(float power, CharacterStatus user) =>
         (int)Math.Round(Math.Max(0f, power + user.Attack));
 
-    // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
+    // 1発あたりのダメージ = max(0, Power × (使用者Attack / 使用者の素のAttack) × (DefenseCap - 対象Defense) / (DefenseCap - BenchmarkDefense)
+    //                          × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
     // damageTakenMultiplierには、呼び出し側が使用者の与ダメージ倍率(D-244)も掛けて渡す
     // トラップ(TrapExecutor)も同じ式を使う(D-160)。乱数は引かず、クリティカルかは判定済みの値を受け取る(予測・トラップは常にfalse。D-214)
     internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false)
     {
-        var rawDamage = power + (user.Attack - target.Defense);
+        // Defenseが上限を超えても負にしない(Attackが負のときに掛け合わせて正のダメージに戻らないように)
+        var defenseMultiplier = Math.Max(0f, (DefenseCap - target.Defense) / (DefenseCap - BenchmarkDefense));
+        var rawDamage = power * AttackRatio(user) * defenseMultiplier;
         var attributeMultiplier = 1f - target.GetAttributeResistance(attribute);
         var attackTypeMultiplier = 1f - target.GetAttackTypeResistance(attackType);
         var criticalMultiplier = isCritical ? CriticalRule.Multiplier : 1f;
