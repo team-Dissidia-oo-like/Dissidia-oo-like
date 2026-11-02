@@ -14,6 +14,8 @@ using UnityEngine.InputSystem.Controls;
 // - キャラの行でEnter → その下にそのキャラの効果が付与順に開く。効果の行でEnter → 説明文が開く(説明文は行にならない)
 // - 開けるのはキャラ・効果ともに同時に1つだけ。開閉してもカーソルは押した項目の上に残る
 // - キャラの行は確認モードに入った瞬間、効果の行はキャラを開いた瞬間の写しで、表示中は効果の変化に追従しない
+// - (ticket-364) キャラを開くと、そのキャラの特殊パラメータの行が効果の行より上に並ぶ。特殊パラメータの行でEnter → 説明文が開く。
+//   開いている説明文は特殊パラメータ・効果を通して同時に1つだけ
 [TestFixture]
 public class StatusInspectCursorSystem_Test : InputTestFixture
 {
@@ -782,6 +784,502 @@ public class StatusInspectCursorSystem_Test : InputTestFixture
         PressAndRelease(_keyboard.enterKey);
 
         Assert.AreEqual(4 + 10, _system.Rows.CurrentValue.Count);
+    }
+
+    // ---- 特殊パラメータ(ボルテージ)の行(ticket-364) ----
+
+    // 特殊パラメータを持つキャラでも、開く前(Dを押した直後)は特殊パラメータの行は並ばない
+    [Test]
+    public void 特殊パラメータを持つキャラでも開く前は特殊パラメータの行は並ばない()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+
+        Press(_keyboard.dKey);
+
+        Assert.IsFalse(_system.Rows.CurrentValue.Any(r => r.IsSpecialParameter));
+    }
+
+    // 特殊パラメータを1つ持つキャラを開くと、キャラの行の直下にその特殊パラメータの行が並ぶ
+    [Test]
+    public void 特殊パラメータを持つキャラを開くとキャラの直下に特殊パラメータの行が並ぶ()
+    {
+        var voltage = CreateSpecialParameter("ボルテージ");
+        GiveSpecialParameters(_ally0, voltage);
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey); // 勇者を開く
+
+        Assert.AreSame(voltage, _system.Rows.CurrentValue[1].SpecialParameter);
+    }
+
+    // 特殊パラメータだけを持つ(効果が付いていない)キャラを開くと、特殊パラメータの数だけ行が増える
+    [Test]
+    public void 効果の無いキャラを開くと特殊パラメータの数だけ行が増える()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual(4 + 1, _system.Rows.CurrentValue.Count);
+    }
+
+    // 特殊パラメータの行は、キャラの行としても効果の行としても扱われない
+    [Test]
+    public void 特殊パラメータの行はキャラの行ではない()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        var row = _system.Rows.CurrentValue[1];
+        Assert.IsTrue(row.IsSpecialParameter);
+        Assert.IsFalse(row.IsCharacter);
+    }
+
+    // 特殊パラメータの行は効果の行ではない(効果を持たない)
+    [Test]
+    public void 特殊パラメータの行は効果を持たない()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.IsNull(_system.Rows.CurrentValue[1].Effect);
+    }
+
+    // 特殊パラメータの行の持ち主は、開いたキャラ
+    [Test]
+    public void 特殊パラメータの行の持ち主は開いたキャラ()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreSame(_ally0, _system.Rows.CurrentValue[1].Character);
+    }
+
+    // 特殊パラメータと効果の両方を持つキャラを開くと、特殊パラメータの行が効果の行より上に並ぶ
+    [Test]
+    public void 特殊パラメータの行は効果の行より上に並ぶ()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Apply(_ally0, CreateBuff("加速"));
+        Apply(_ally0, CreateDebuff("毒"));
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey); // → [勇者, ボルテージ, 加速, 毒, 魔導士, スライム, ゴブリン]
+
+        var rows = _system.Rows.CurrentValue;
+        CollectionAssert.AreEqual(
+            new[] { "character", "special", "effect", "effect", "character" },
+            rows.Take(5).Select(r => r.IsCharacter ? "character" : r.IsSpecialParameter ? "special" : "effect"));
+    }
+
+    // 特殊パラメータを複数持つキャラを開くと、キャラに設定された順にすべて並ぶ
+    [Test]
+    public void 特殊パラメータを複数持つキャラを開くと設定順にすべて並ぶ()
+    {
+        var first = CreateSpecialParameter("ボルテージ");
+        var second = CreateSpecialParameter("チャージ");
+        GiveSpecialParameters(_ally0, first, second);
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        var rows = _system.Rows.CurrentValue;
+        CollectionAssert.AreEqual(new[] { first, second }, new[] { rows[1].SpecialParameter, rows[2].SpecialParameter });
+    }
+
+    // 特殊パラメータを持たないキャラを開いても、特殊パラメータの行は並ばない(他のキャラが持っていても)
+    [Test]
+    public void 特殊パラメータを持たないキャラを開いても特殊パラメータの行は並ばない()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Apply(_ally1, CreateBuff("加速"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.sKey); // 魔導士の行へ
+
+        PressAndRelease(_keyboard.enterKey); // 魔導士を開く
+
+        Assert.IsFalse(_system.Rows.CurrentValue.Any(r => r.IsSpecialParameter));
+    }
+
+    // 敵が特殊パラメータを持つ場合も、その敵を開くと特殊パラメータの行が並ぶ
+    [Test]
+    public void 特殊パラメータを持つ敵を開くと特殊パラメータの行が並ぶ()
+    {
+        var voltage = CreateSpecialParameter("ボルテージ");
+        GiveSpecialParameters(_enemy0, voltage);
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.sKey); // スライムの行へ
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreSame(voltage, _system.Rows.CurrentValue[3].SpecialParameter);
+    }
+
+    // キャラを開いた直後の特殊パラメータの行は、説明文が閉じている
+    [Test]
+    public void キャラを開いた直後の特殊パラメータの行は閉じている()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.IsFalse(_system.Rows.CurrentValue[1].IsExpanded);
+    }
+
+    // キャラの行からSを押すと、カーソルは特殊パラメータの行に止まる
+    [Test]
+    public void キャラの行からSを押すと特殊パラメータの行に止まる()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey);
+
+        PressAndRelease(_keyboard.sKey);
+
+        Assert.IsTrue(_system.Rows.CurrentValue[_system.CursorIndex.CurrentValue].IsSpecialParameter);
+    }
+
+    // 最後のキャラが特殊パラメータを持っていて開いているとき、Sを押し続けるとカーソルは最後の特殊パラメータの行で止まる
+    [Test]
+    public void 最後のキャラの特殊パラメータの行でSを押してもそれ以上進まない()
+    {
+        GiveSpecialParameters(_enemy1, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        for (var i = 0; i < 3; i++)
+        {
+            PressAndRelease(_keyboard.sKey); // 0 -> 3(ゴブリン)
+        }
+        PressAndRelease(_keyboard.enterKey); // ゴブリンを開く → [勇者, 魔導士, スライム, ゴブリン, ボルテージ]
+
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.sKey);
+
+        Assert.AreEqual(4, _system.CursorIndex.CurrentValue);
+    }
+
+    // ---- 特殊パラメータ(説明文)の開閉 ----
+
+    // 特殊パラメータの行でEnterを押すと、その行の説明文が開く
+    [Test]
+    public void 特殊パラメータの行でEnterを押すと開く()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // 勇者を開く
+        PressAndRelease(_keyboard.sKey); // ボルテージの行へ
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.IsTrue(_system.Rows.CurrentValue[1].IsExpanded);
+    }
+
+    // 開いている特殊パラメータの行でもう一度Enterを押すと閉じる
+    [Test]
+    public void 開いている特殊パラメータでもう一度Enterを押すと閉じる()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey);
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.enterKey); // 開く
+
+        PressAndRelease(_keyboard.enterKey); // 閉じる
+
+        Assert.IsFalse(_system.Rows.CurrentValue[1].IsExpanded);
+    }
+
+    // 特殊パラメータの行を開いても(説明文は行にならないので)行の数は変わらない
+    [Test]
+    public void 特殊パラメータの行を開いても行の数は変わらない()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey);
+        PressAndRelease(_keyboard.sKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual(5, _system.Rows.CurrentValue.Count);
+    }
+
+    // 特殊パラメータの行を開いても、カーソルはその特殊パラメータの行の上に残る
+    [Test]
+    public void 特殊パラメータを開いてもカーソルは押した行の上に残る()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Apply(_ally0, CreateBuff("加速"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey);
+        PressAndRelease(_keyboard.sKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual(1, _system.CursorIndex.CurrentValue);
+    }
+
+    // 特殊パラメータの行を開いても、持ち主のキャラの行は開いたまま
+    [Test]
+    public void 特殊パラメータを開いてもキャラは開いたまま()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey);
+        PressAndRelease(_keyboard.sKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.IsTrue(_system.Rows.CurrentValue[0].IsExpanded);
+    }
+
+    // 特殊パラメータの行を開いた後のSは、説明文に止まらず次の行(効果の行)へ進む
+    [Test]
+    public void 特殊パラメータを開いた後のSは次の行へ進む()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Apply(_ally0, CreateBuff("加速"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // → [勇者, ボルテージ, 加速, ...]
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.enterKey); // ボルテージの説明文を開く
+
+        PressAndRelease(_keyboard.sKey);
+
+        Assert.IsNotNull(_system.Rows.CurrentValue[_system.CursorIndex.CurrentValue].Effect);
+    }
+
+    // 特殊パラメータの説明文を開いた状態で効果の行を開くと、特殊パラメータの説明文は閉じる(説明文は同時に1つだけ)
+    [Test]
+    public void 特殊パラメータを開いた後に効果を開くと特殊パラメータは閉じる()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Apply(_ally0, CreateBuff("加速"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // → [勇者, ボルテージ, 加速, ...]
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.enterKey); // ボルテージを開く
+        PressAndRelease(_keyboard.sKey);
+
+        PressAndRelease(_keyboard.enterKey); // 加速を開く
+
+        var rows = _system.Rows.CurrentValue;
+        Assert.IsFalse(rows[1].IsExpanded);
+        Assert.IsTrue(rows[2].IsExpanded);
+    }
+
+    // 効果の説明文を開いた状態で特殊パラメータの行を開くと、効果の説明文は閉じる(説明文は同時に1つだけ)
+    [Test]
+    public void 効果を開いた後に特殊パラメータを開くと効果は閉じる()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Apply(_ally0, CreateBuff("加速"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // → [勇者, ボルテージ, 加速, ...]
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.enterKey); // 加速を開く
+        PressAndRelease(_keyboard.wKey);
+
+        PressAndRelease(_keyboard.enterKey); // ボルテージを開く
+
+        var rows = _system.Rows.CurrentValue;
+        Assert.IsTrue(rows[1].IsExpanded);
+        Assert.IsFalse(rows[2].IsExpanded);
+    }
+
+    // 特殊パラメータを複数持つキャラで別の特殊パラメータを開くと、前に開いていた特殊パラメータは閉じる
+    [Test]
+    public void 別の特殊パラメータを開くと前の特殊パラメータは閉じる()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"), CreateSpecialParameter("チャージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // → [勇者, ボルテージ, チャージ, ...]
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.enterKey); // ボルテージを開く
+        PressAndRelease(_keyboard.sKey);
+
+        PressAndRelease(_keyboard.enterKey); // チャージを開く
+
+        var rows = _system.Rows.CurrentValue;
+        Assert.IsFalse(rows[1].IsExpanded);
+        Assert.IsTrue(rows[2].IsExpanded);
+    }
+
+    // 特殊パラメータの説明文を開いたままキャラを閉じて開き直すと、特殊パラメータの説明文は閉じている
+    [Test]
+    public void キャラを閉じて開き直すと特殊パラメータは閉じている()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // 勇者を開く
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.enterKey); // ボルテージを開く
+        PressAndRelease(_keyboard.wKey);
+        PressAndRelease(_keyboard.enterKey); // 勇者を閉じる
+
+        PressAndRelease(_keyboard.enterKey); // 勇者を開き直す
+
+        Assert.IsFalse(_system.Rows.CurrentValue[1].IsExpanded);
+    }
+
+    // 2体が同じ特殊パラメータのアセットを持つとき、片方で説明文を開いたまま別のキャラを開くと、別のキャラの特殊パラメータは閉じている
+    [Test]
+    public void 同じ特殊パラメータを持つ別のキャラを開くと特殊パラメータは閉じている()
+    {
+        var voltage = CreateSpecialParameter("ボルテージ");
+        GiveSpecialParameters(_ally0, voltage);
+        GiveSpecialParameters(_ally1, voltage);
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // 勇者を開く → [勇者, ボルテージ, 魔導士, ...]
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.enterKey); // 勇者のボルテージを開く
+        PressAndRelease(_keyboard.sKey); // 魔導士の行へ
+
+        PressAndRelease(_keyboard.enterKey); // 魔導士を開く → [勇者, 魔導士, ボルテージ, ...]
+
+        Assert.IsFalse(_system.Rows.CurrentValue[2].IsExpanded);
+    }
+
+    // 特殊パラメータの説明文を開いたままDを離して開き直し、キャラを開くと、特殊パラメータの説明文は閉じている
+    [Test]
+    public void 確認画面を閉じて開き直すと特殊パラメータは閉じている()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey);
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.enterKey); // ボルテージを開く
+        Release(_keyboard.dKey);
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey); // 勇者を開く
+
+        Assert.IsFalse(_system.Rows.CurrentValue[1].IsExpanded);
+    }
+
+    // ---- 特殊パラメータの行があるときのカーソル位置 ----
+
+    // 特殊パラメータを持つ上のキャラが開いている状態で下のキャラを開くと、上のキャラが閉じて行がずれても、カーソルは押したキャラの上に残る
+    [Test]
+    public void 特殊パラメータを持つ上のキャラが閉じて行がずれてもカーソルは押したキャラの上に残る()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // 勇者を開く → [勇者, ボルテージ, 魔導士, スライム, ゴブリン]
+        for (var i = 0; i < 3; i++)
+        {
+            PressAndRelease(_keyboard.sKey); // 0 -> 3(スライム)
+        }
+        Assert.AreSame(_enemy0, _system.Rows.CurrentValue[_system.CursorIndex.CurrentValue].Character, "事前条件としてカーソルがスライムの行にないとこのテストの意味がないため");
+
+        PressAndRelease(_keyboard.enterKey); // スライムを開く → 勇者は閉じる
+
+        Assert.AreSame(_enemy0, _system.Rows.CurrentValue[_system.CursorIndex.CurrentValue].Character);
+    }
+
+    // 特殊パラメータと効果の両方を持つ上のキャラが開いている状態で下のキャラを開いても、カーソルは押したキャラの上に残る
+    [Test]
+    public void 特殊パラメータと効果を持つ上のキャラが閉じて行がずれてもカーソルは押したキャラの上に残る()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"), CreateSpecialParameter("チャージ"));
+        Apply(_ally0, CreateBuff("加速"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // → [勇者, ボルテージ, チャージ, 加速, 魔導士, スライム, ゴブリン]
+        for (var i = 0; i < 6; i++)
+        {
+            PressAndRelease(_keyboard.sKey); // 0 -> 6(ゴブリン)
+        }
+        Assert.AreSame(_enemy1, _system.Rows.CurrentValue[_system.CursorIndex.CurrentValue].Character, "事前条件としてカーソルがゴブリンの行にないとこのテストの意味がないため");
+
+        PressAndRelease(_keyboard.enterKey); // ゴブリンを開く → 勇者は閉じる
+
+        Assert.AreSame(_enemy1, _system.Rows.CurrentValue[_system.CursorIndex.CurrentValue].Character);
+    }
+
+    // 上のキャラが特殊パラメータを持って開いている状態で下のキャラを開いたとき、カーソルの行はキャラの行(特殊パラメータの行ではない)
+    [Test]
+    public void 特殊パラメータを持つ上のキャラが閉じたときカーソルの行はキャラの行()
+    {
+        GiveSpecialParameters(_ally0, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // 勇者を開く → [勇者, ボルテージ, 魔導士, ...]
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.sKey); // 魔導士の行へ
+
+        PressAndRelease(_keyboard.enterKey); // 魔導士を開く → 勇者は閉じる → [勇者, 魔導士, ...]
+
+        Assert.IsTrue(_system.Rows.CurrentValue[_system.CursorIndex.CurrentValue].IsCharacter);
+    }
+
+    // 下のキャラ(特殊パラメータ持ち)を開いた状態で上のキャラを開くと、カーソルは押した上のキャラの上に残る
+    [Test]
+    public void 特殊パラメータを持つ下のキャラが開いた状態で上のキャラを開くとカーソルは押したキャラの上に残る()
+    {
+        GiveSpecialParameters(_enemy0, CreateSpecialParameter("ボルテージ"));
+        Apply(_ally1, CreateBuff("加速"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.sKey);
+        PressAndRelease(_keyboard.sKey); // スライムの行へ
+        PressAndRelease(_keyboard.enterKey); // スライムを開く → [勇者, 魔導士, スライム, ボルテージ, ゴブリン]
+        PressAndRelease(_keyboard.wKey); // 魔導士の行へ
+
+        PressAndRelease(_keyboard.enterKey); // 魔導士を開く → スライムは閉じる
+
+        Assert.AreSame(_ally1, _system.Rows.CurrentValue[_system.CursorIndex.CurrentValue].Character);
+    }
+
+    // 特殊パラメータを持つキャラを開いた後に閉じても、カーソルは押したキャラの上に残る
+    [Test]
+    public void 特殊パラメータを持つキャラを閉じてもカーソルは押したキャラの上に残る()
+    {
+        GiveSpecialParameters(_ally1, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.sKey); // 魔導士の行へ
+        PressAndRelease(_keyboard.enterKey); // 開く
+
+        PressAndRelease(_keyboard.enterKey); // 閉じる
+
+        Assert.AreEqual(1, _system.CursorIndex.CurrentValue);
+    }
+
+    // 特殊パラメータの行から上のキャラの行へ戻って閉じると、カーソルはそのキャラの行の上に残る
+    [Test]
+    public void 特殊パラメータの行から戻ってキャラを閉じるとカーソルはキャラの上に残る()
+    {
+        GiveSpecialParameters(_ally1, CreateSpecialParameter("ボルテージ"));
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.sKey); // 魔導士の行へ
+        PressAndRelease(_keyboard.enterKey); // 開く → [勇者, 魔導士, ボルテージ, スライム, ゴブリン]
+        PressAndRelease(_keyboard.sKey); // ボルテージの行へ
+        PressAndRelease(_keyboard.wKey); // 魔導士の行へ
+
+        PressAndRelease(_keyboard.enterKey); // 閉じる
+
+        Assert.AreSame(_ally1, _system.Rows.CurrentValue[_system.CursorIndex.CurrentValue].Character);
+    }
+
+    void GiveSpecialParameters(CharacterStatus character, params SpecialParameterDataAsset[] parameters)
+    {
+        character.SpecialParameters = parameters.ToList();
+    }
+
+    SpecialParameterDataAsset CreateSpecialParameter(string name)
+    {
+        var asset = ScriptableObject.CreateInstance<SpecialParameterDataAsset>();
+        asset.Name = name;
+        asset.InitialValue = 0;
+        asset.MaxValue = 5;
+        asset.Description = name + "の説明";
+        _created.Add(asset);
+        return asset;
     }
 
     void Apply(CharacterStatus target, StatusEffectDataAsset effect)
