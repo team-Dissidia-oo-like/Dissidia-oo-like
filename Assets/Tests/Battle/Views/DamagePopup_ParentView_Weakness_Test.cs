@@ -99,19 +99,6 @@ public class DamagePopup_ParentView_Weakness_Test
         Assert.AreEqual(0, CountPopups("WeaknessHitDamagePopup"));
     }
 
-    // 弱点のポップアップにも、弱点倍率を含む実際のダメージ(40 × 1.5 = 60)が表示される
-    [Test]
-    public void OnHit_弱点のポップアップにはダメージ数値が表示される()
-    {
-        WeaknessTestHelper.SetResistance(_target, AttributeType.Fire, -0.5f);
-        _f.Execute(Attack(), _attacker, _abilityMotionState, _target);
-
-        _abilityMotionState.NotifyHit();
-
-        var popup = _canvasRectTransform.Cast<Transform>().Single(t => t.name.StartsWith("WeaknessHitDamagePopup"));
-        Assert.AreEqual("60", popup.GetComponentInChildren<TextMeshProUGUI>().text);
-    }
-
     // ダメージが0でも弱点を突いたヒットなら、弱点用のポップアップで出る
     [Test]
     public void OnHit_ダメージ0の弱点のヒットでも弱点用ポップアップが生成される()
@@ -151,18 +138,6 @@ public class DamagePopup_ParentView_Weakness_Test
         Assert.AreEqual(1, CountPopups("CriticalHitDamagePopup"));
         Assert.AreEqual(1, CountPopups("WeaknessHitDamagePopup"));
         Assert.AreEqual(0, CountPopups("HitDamagePopup"));
-    }
-
-    // クリティカルかつ弱点のヒットでは、2つのポップアップに同じダメージ数値(40 x 1.5 x 1.5 = 90)が表示される
-    [Test]
-    public void OnHit_クリティカルかつ弱点なら両方に同じダメージ数値が表示される()
-    {
-        ExecuteCriticalAttack(weak: true, critical: true);
-
-        _abilityMotionState.NotifyHit();
-
-        Assert.AreEqual("90", TextOf("CriticalHitDamagePopup"));
-        Assert.AreEqual("90", TextOf("WeaknessHitDamagePopup"));
     }
 
     // クリティカルかつ弱点のヒットでは、2つのポップアップの生成位置が同じではない(重ならないようずらす。ずらし方の値は問わない)

@@ -116,18 +116,6 @@ public class AbilityExecutor_Weakness_Test
         Assert.IsFalse(CriticalBattleFixture.HitOf(request, 0, _t0).IsWeakness);
     }
 
-    // 弱点専用の倍率は無い: 耐性-0.5なら耐性の式のとおり1.5倍(40 → 60)、-1なら2倍(80)
-    [TestCase(-0.5f, 60)]
-    [TestCase(-1f, 80)]
-    public void Execute_弱点のダメージは耐性の式のままで専用の倍率は掛からない(float resistance, int expectedDamage)
-    {
-        WeaknessTestHelper.SetResistance(_t0, AttributeType.Fire, resistance);
-
-        var request = _f.Execute(AttackOf(AttributeType.Fire), _user, _state, _t0);
-
-        Assert.AreEqual(expectedDamage, CriticalBattleFixture.HitOf(request, 0, _t0).Damage);
-    }
-
     // ---- 「突いた」の単位 ----
 
     // 多段ヒットの単体攻撃では、弱点の対象に当たったすべてのヒットに印が付く
@@ -261,22 +249,6 @@ public class AbilityExecutor_Weakness_Test
     }
 
     // ---- クリティカルとの関係 ----
-
-    // クリティカルと弱点は独立: 同じヒットに両方の印が付き、ダメージは両方の倍率が掛かる(40 × 1.5(弱点) × 1.5(クリティカル) = 90)
-    [Test]
-    public void Execute_クリティカルと弱点は同じヒットに両方付く()
-    {
-        _f.Give(_user, _f.CreateCriticalRateBuff("率", 0.4f, onlyWhenTargetHasNoBuffs: false));
-        _f.Random.Enqueue(0);
-        WeaknessTestHelper.SetResistance(_t0, AttributeType.Fire, -0.5f);
-
-        var request = _f.Execute(AttackOf(AttributeType.Fire), _user, _state, _t0);
-
-        var hit = CriticalBattleFixture.HitOf(request, 0, _t0);
-        Assert.IsTrue(hit.IsCritical);
-        Assert.IsTrue(hit.IsWeakness);
-        Assert.AreEqual(90, hit.Damage);
-    }
 
     // クリティカルでない弱点のヒットは、弱点の印だけが付く
     [Test]

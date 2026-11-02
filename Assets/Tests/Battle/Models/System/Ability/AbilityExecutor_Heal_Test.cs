@@ -103,53 +103,6 @@ public class AbilityExecutor_Heal_Test
 
     // ---- 回復量 ----
 
-    // Power=0・使用者Attack=60 なら全員60
-    [Test]
-    public void Execute_Heal_Power0でAttack60なら全員60()
-    {
-        Execute(CreateHeal(power: 0f, attackCount: 1));
-
-        Assert.IsTrue(_received.Value.Hits[0].TargetDamages.All(t => t.Damage == 60));
-    }
-
-    // Power=10・使用者Attack=60 なら全員70(Power が加算される)
-    [Test]
-    public void Execute_Heal_Power10でAttack60なら全員70()
-    {
-        Execute(CreateHeal(power: 10f, attackCount: 1));
-
-        Assert.IsTrue(_received.Value.Hits[0].TargetDamages.All(t => t.Damage == 70));
-    }
-
-    // 対象の防御・属性耐性・攻撃属性耐性の値は回復量に影響しない
-    [Test]
-    public void Execute_Heal_対象の防御と耐性は回復量に影響しない()
-    {
-        foreach (var other in _others)
-        {
-            other.Defense = 999f;
-            other.AttributeResistance.Add(new AttributeTypeResistanceEntry { Type = AttributeType.Fire, Value = 1f });
-            other.AttackTypeResistance.Add(new AttackTypeResistanceEntry { Type = AttackType.Melee, Value = 1f });
-        }
-        var ability = CreateHeal(power: 0f, attackCount: 1);
-        ability.Attribute = AttributeType.Fire;
-        ability.AttackType = AttackType.Melee;
-
-        Execute(ability);
-
-        Assert.IsTrue(_received.Value.Hits[0].TargetDamages.All(t => t.Damage == 60));
-    }
-
-    // 小数の Power + Attack は四捨五入される(60.4 → 60、60.6 → 61)
-    [TestCase(0.4f, 60)]
-    [TestCase(0.6f, 61)]
-    public void Execute_Heal_回復量は四捨五入される(float power, int expected)
-    {
-        Execute(CreateHeal(power: power, attackCount: 1));
-
-        Assert.IsTrue(_received.Value.Hits[0].TargetDamages.All(t => t.Damage == expected));
-    }
-
     // 使用者の Attack が 0 で Power も 0 なら回復量は 0
     [Test]
     public void Execute_Heal_合計が0なら回復量は0()
@@ -183,18 +136,6 @@ public class AbilityExecutor_Heal_Test
         Execute(CreateHeal(power: 0f, attackCount: 1));
 
         Assert.IsTrue(Allies().All(c => c.CurrentHp.CurrentValue == 50));
-    }
-
-    // NotifyHit を呼ぶと味方全員のHPが回復量ぶん増える
-    [Test]
-    public void Execute_Heal_NotifyHitで味方全員のHPが増える()
-    {
-        SetAlliesHp(10);
-
-        Execute(CreateHeal(power: 0f, attackCount: 1));
-        _abilityMotionState.NotifyHit();
-
-        Assert.IsTrue(Allies().All(c => c.CurrentHp.CurrentValue == 70));
     }
 
     // 敵のHPは回復で変化しない

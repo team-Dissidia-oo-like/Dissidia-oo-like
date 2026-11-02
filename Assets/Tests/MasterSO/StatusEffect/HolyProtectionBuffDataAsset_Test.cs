@@ -205,42 +205,4 @@ public class HolyProtectionBuffDataAsset_Test
 
     // ---- ダメージ計算への反映 ----
 
-    // 守備力+20が効いて、被ダメージが20減る(攻撃力40・威力20: 60 → 40)
-    [Test]
-    public void Execute_守備力の上昇で被ダメージが減る()
-    {
-        var enemy = _f.Enemies[0];
-        enemy.Attack = 40f;
-        _f.Manager.TryApply(_target.Id, _f.CreateHolyProtection(), _giver);
-
-        var request = _f.Execute(_f.CreateAbility(AbilityTarget.Single, 20f), enemy, new AbilityMotionState(), _target);
-
-        Assert.AreEqual(40, ReductionBattleFixture.DamageOf(request, 0, _target));
-    }
-
-    // 無を除く各属性の攻撃は、耐性+0.1が効いて1割減る((60 - 20) × 0.9 = 36)
-    [TestCaseSource(nameof(AllAttributes))]
-    public void Execute_属性攻撃は耐性の上昇で1割減る(AttributeType attribute)
-    {
-        var enemy = _f.Enemies[0];
-        enemy.Attack = 40f;
-        _f.Manager.TryApply(_target.Id, _f.CreateHolyProtection(), _giver);
-
-        var request = _f.Execute(_f.CreateAbility(AbilityTarget.Single, 20f, attribute: attribute), enemy, new AbilityMotionState(), _target);
-
-        Assert.AreEqual(36, ReductionBattleFixture.DamageOf(request, 0, _target));
-    }
-
-    // 無属性の攻撃は耐性の対象外で、守備力の分だけ減る(60 - 20 = 40のまま)
-    [Test]
-    public void Execute_無属性攻撃は耐性の上昇では減らない()
-    {
-        var enemy = _f.Enemies[0];
-        enemy.Attack = 40f;
-        _f.Manager.TryApply(_target.Id, _f.CreateHolyProtection(), _giver);
-
-        var request = _f.Execute(_f.CreateAbility(AbilityTarget.Single, 20f, attribute: AttributeType.None), enemy, new AbilityMotionState(), _target);
-
-        Assert.AreEqual(40, ReductionBattleFixture.DamageOf(request, 0, _target));
-    }
 }

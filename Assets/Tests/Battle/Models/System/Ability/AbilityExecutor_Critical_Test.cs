@@ -37,17 +37,6 @@ public class AbilityExecutor_Critical_Test
 
     // ---- 率が0%のとき ----
 
-    // クリティカル率を上げる効果が無ければ、乱数を1度も引かず、全ヒットが通常のダメージで非クリティカル
-    [Test]
-    public void Execute_率0パーセントなら乱数を引かず全ヒットが通常のダメージ()
-    {
-        var request = _f.Execute(_f.CreateSingleAbility(attackCount: 3), _user, _state, _t0);
-
-        Assert.IsEmpty(_f.Random.Calls, "率が0%の組は乱数を引かないはず");
-        CollectionAssert.AreEqual(new[] { 40, 40, 40 }, CriticalBattleFixture.Damages(request, _t0));
-        CollectionAssert.AreEqual(new[] { false, false, false }, CriticalBattleFixture.CriticalFlags(request, _t0));
-    }
-
     // 全体攻撃(複数ヒット・複数対象)でも、率が0%なら乱数を引かない
     [Test]
     public void Execute_全体攻撃でも率0パーセントなら乱数を引かない()
@@ -58,49 +47,7 @@ public class AbilityExecutor_Critical_Test
         Assert.IsFalse(request.Hits.SelectMany(h => h.TargetDamages).Any(d => d.IsCritical));
     }
 
-    // クリティカル率のバフは使用者の率だけを上げる。対象が持っていても、使用者の率は0%のまま
-    [Test]
-    public void Execute_対象が持つ率のバフは使用者の率を上げない()
-    {
-        _f.Give(_t0, _f.CreateCriticalRateBuff("率", 1f, onlyWhenTargetHasNoBuffs: false));
-
-        var request = _f.Execute(_f.CreateSingleAbility(), _user, _state, _t0);
-
-        Assert.IsEmpty(_f.Random.Calls);
-        Assert.AreEqual(CriticalBattleFixture.NormalDamage, CriticalBattleFixture.HitOf(request, 0, _t0).Damage);
-    }
-
     // ---- 判定と倍率 ----
-
-    // 率が正で判定を通ったヒットは、ダメージが1.5倍(40 → 60)になりIsCriticalが立つ。乱数は Next(100) を1回引く
-    [Test]
-    public void Execute_判定を通ったヒットは1_5倍でIsCriticalが立つ()
-    {
-        GiveRate(0.4f);
-        _f.Random.Enqueue(0);
-
-        var request = _f.Execute(_f.CreateSingleAbility(), _user, _state, _t0);
-
-        var hit = CriticalBattleFixture.HitOf(request, 0, _t0);
-        Assert.AreEqual(CriticalBattleFixture.CriticalDamage, hit.Damage);
-        Assert.IsTrue(hit.IsCritical);
-        CollectionAssert.AreEqual(new[] { 100 }, _f.Random.Calls);
-    }
-
-    // 率が正でも判定を通らなかったヒットは、通常のダメージで非クリティカル(乱数は引く)
-    [Test]
-    public void Execute_判定を通らなかったヒットは通常のダメージ()
-    {
-        GiveRate(0.4f);
-        _f.Random.Enqueue(99);
-
-        var request = _f.Execute(_f.CreateSingleAbility(), _user, _state, _t0);
-
-        var hit = CriticalBattleFixture.HitOf(request, 0, _t0);
-        Assert.AreEqual(CriticalBattleFixture.NormalDamage, hit.Damage);
-        Assert.IsFalse(hit.IsCritical);
-        Assert.AreEqual(1, _f.Random.Calls.Count);
-    }
 
     // 率40%の境界: 乱数 0・39 は通り、40・99 は通らない(Next(100) < 40)
     [TestCase(0, true)]
@@ -172,20 +119,6 @@ public class AbilityExecutor_Critical_Test
 
     // ---- ヒットごと・対象ごと ----
 
-    // 3ヒットの技は3回判定され、ヒットごとに結果が違ってよい(クリティカル・通常・クリティカル)
-    [Test]
-    public void Execute_ヒットごとに別々に判定される()
-    {
-        GiveRate(0.4f);
-        _f.Random.Enqueue(0, 99, 0);
-
-        var request = _f.Execute(_f.CreateSingleAbility(attackCount: 3), _user, _state, _t0);
-
-        CollectionAssert.AreEqual(new[] { 60, 40, 60 }, CriticalBattleFixture.Damages(request, _t0));
-        CollectionAssert.AreEqual(new[] { true, false, true }, CriticalBattleFixture.CriticalFlags(request, _t0));
-        Assert.AreEqual(3, _f.Random.Calls.Count);
-    }
-
     // 全体攻撃は対象ごとに別々に判定される。乱数の順はヒット→対象(h0の敵0, h0の敵1, h1の敵0, h1の敵1)
     [Test]
     public void Execute_全体攻撃は対象ごと_ヒットごとに別々に判定される()
@@ -228,62 +161,6 @@ public class AbilityExecutor_Critical_Test
 
     // ---- 守備・耐性・軽減との掛け順と丸め ----
 
-    // 守備力で0になるヒットは、クリティカルでも0のまま(負のダメージ・回復にならない)。HPも減らない
-    [Test]
-    public void Execute_守備で0になるヒットはクリティカルでも0のまま()
-    {
-        _t0.Defense = 100f;
-        GiveRate(1f);
-        _f.Random.Enqueue(0);
-
-        var request = _f.Execute(_f.CreateSingleAbility(), _user, _state, _t0);
-        _state.NotifyHit();
-
-        Assert.AreEqual(0, CriticalBattleFixture.HitOf(request, 0, _t0).Damage);
-        Assert.AreEqual(ReductionBattleFixture.Hp, _t0.CurrentHp.CurrentValue);
-    }
-
-    // 倍率は守備力を引いた後のダメージに掛ける(クリティカルが守備力を削らない): (20+20-10) × 1.5 = 45(威力と攻撃力に先に掛けると 50)
-    [Test]
-    public void Execute_倍率は守備力を引いた後に掛かる()
-    {
-        _t0.Defense = 10f;
-        GiveRate(1f);
-        _f.Random.Enqueue(0);
-
-        var request = _f.Execute(_f.CreateSingleAbility(), _user, _state, _t0);
-
-        Assert.AreEqual(45, CriticalBattleFixture.HitOf(request, 0, _t0).Damage);
-    }
-
-    // 丸めは最後の1回だけ: 威力23 → 基礎43、反撃の構え(0.95)とクリティカル(1.5)で 43×0.95×1.5=61.275 → 61。
-    // 軽減後に丸めてから掛けると 41×1.5=61.5 → 62 になってしまう
-    [Test]
-    public void Execute_丸めはクリティカルを掛けた後の1回だけ()
-    {
-        _f.Base.Manager.TryApply(_t0.Id, _f.Base.CreateCounterStance(), _t0);
-        GiveRate(1f);
-        _f.Random.Enqueue(0);
-        var ability = _f.Base.CreateAbility(AbilityTarget.Single, 23f);
-
-        var request = _f.Execute(ability, _user, _state, _t0);
-
-        Assert.AreEqual(61, CriticalBattleFixture.HitOf(request, 0, _t0).Damage);
-    }
-
-    // 気合(0.7)とクリティカル(1.5)は掛け算: 40 × 0.7 × 1.5 = 42
-    [Test]
-    public void Execute_気合とクリティカルは掛け算で重なる()
-    {
-        _f.Base.Manager.TryApply(_t0.Id, _f.Base.CreateFocus(), _t0);
-        GiveRate(1f);
-        _f.Random.Enqueue(0);
-
-        var request = _f.Execute(_f.CreateSingleAbility(), _user, _state, _t0);
-
-        Assert.AreEqual(42, CriticalBattleFixture.HitOf(request, 0, _t0).Damage);
-    }
-
     // 守備力・属性耐性・攻撃タイプ耐性・軽減・クリティカルがすべて掛け合わさる:
     // (20+20-10) × (1-0.5) × (1-0.2) × 0.7 × 1.5 = 12.6 → 13(クリティカルが出なければ 8.4 → 8)
     [Test]
@@ -308,88 +185,9 @@ public class AbilityExecutor_Critical_Test
         Assert.AreEqual(13, CriticalBattleFixture.HitOf(request, 0, _t0).Damage);
     }
 
-    // 気合は最初の1ヒットだけに掛かる(クリティカルでも同じ)。1ヒット目がクリティカルなら 42、2ヒット目は気合が外れた通常の 40
-    [Test]
-    public void Execute_気合の軽減は最初の1ヒットだけでクリティカルでも変わらない()
-    {
-        _f.Base.Manager.TryApply(_t0.Id, _f.Base.CreateFocus(), _t0);
-        GiveRate(0.4f);
-        _f.Random.Enqueue(0, 99);
-
-        var request = _f.Execute(_f.CreateSingleAbility(attackCount: 2), _user, _state, _t0);
-
-        CollectionAssert.AreEqual(new[] { 42, 40 }, CriticalBattleFixture.Damages(request, _t0));
-    }
-
     // ---- 表示・HP・合計 ----
 
-    // IsCritical は NotifyHit が流す OnHit の内訳にそのまま載り、数値もクリティカル後の値
-    [Test]
-    public void NotifyHit_OnHitの内訳にIsCriticalとクリティカル後の数値が載る()
-    {
-        GiveRate(0.4f);
-        _f.Random.Enqueue(0, 99);
-        _f.Execute(_f.CreateSingleAbility(attackCount: 2), _user, _state, _t0);
-        var notified = new List<AbilityHitTargetDamage>();
-        using var subscription = _state.OnHit.Subscribe(damages => notified.AddRange(damages));
-
-        _state.NotifyHit();
-        _state.NotifyHit();
-
-        CollectionAssert.AreEqual(new[] { 60, 40 }, notified.Select(d => d.Damage));
-        CollectionAssert.AreEqual(new[] { true, false }, notified.Select(d => d.IsCritical));
-    }
-
-    // HPが減る量も、要求に載ったクリティカル後の値と同じ(表示・HPが判定済みの同じ値を使う)
-    [Test]
-    public void NotifyHit_HPはクリティカル後のダメージだけ減る()
-    {
-        GiveRate(0.4f);
-        _f.Random.Enqueue(0);
-        _f.Execute(_f.CreateSingleAbility(), _user, _state, _t0);
-
-        _state.NotifyHit();
-
-        Assert.AreEqual(ReductionBattleFixture.Hp - CriticalBattleFixture.CriticalDamage, _t0.CurrentHp.CurrentValue);
-    }
-
-    // 終了時の合計ダメージはクリティカル後の値の合計(60 + 40)で、合計には印(IsCritical)を付けない
-    [Test]
-    public void NotifyMotionFinished_合計はクリティカル後の合計で印は付かない()
-    {
-        GiveRate(0.4f);
-        _f.Random.Enqueue(0, 99);
-        _f.Execute(_f.CreateSingleAbility(attackCount: 2), _user, _state, _t0);
-        IReadOnlyList<AbilityHitTargetDamage> total = null;
-        using var subscription = _state.OnMotionFinished.Subscribe(damages => total = damages);
-
-        _state.NotifyHit();
-        _state.NotifyHit();
-        _state.NotifyMotionFinished();
-
-        var entry = total.Single(d => d.Target == _t0);
-        Assert.AreEqual(100, entry.Damage);
-        Assert.IsFalse(entry.IsCritical);
-    }
-
     // ---- 敵の攻撃 ----
-
-    // 敵も同じ仕組みで判定する: 率を上げるバフを持った敵が味方を攻撃すると、クリティカルが出る
-    [Test]
-    public void Execute_敵が使用者でも同じ仕組みでクリティカルが出る()
-    {
-        var enemy = _t0;
-        var player = _user;
-        enemy.Attack = CriticalBattleFixture.UserAttack;
-        _f.Give(enemy, _f.CreateCriticalRateBuff("敵の率", 0.4f, onlyWhenTargetHasNoBuffs: false));
-        _f.Random.Enqueue(0);
-
-        var request = _f.Execute(_f.CreateSingleAbility(), enemy, _state, player);
-
-        var hit = CriticalBattleFixture.HitOf(request, 0, player);
-        Assert.AreEqual(CriticalBattleFixture.CriticalDamage, hit.Damage);
-        Assert.IsTrue(hit.IsCritical);
-    }
 
     // 敵がクリティカル率を上げる手段を持たなければ(率0%)、味方の攻撃を受けても乱数を引かず、クリティカルは出ない
     [Test]

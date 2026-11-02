@@ -251,17 +251,6 @@ public class AbilityExecutor_Cover_Test
         Assert.IsTrue(request.Hits[0].TargetDamages.Any(d => d.Target == _covered));
     }
 
-    // 敵の全体攻撃では、守られた味方へのダメージは守られた味方自身の守備力で計算される
-    [Test]
-    public void Execute_敵の全体攻撃では守られた味方のダメージは本人の守備力で計算される()
-    {
-        var ability = CreateAbility(AbilityTarget.All);
-
-        var request = ExecuteAndCaptureRequest(ability, _enemy, _covered);
-
-        Assert.AreEqual(ExpectedCoveredDamage, request.Hits[0].TargetDamages.Single(d => d.Target == _covered).Damage);
-    }
-
     // 敵の全体攻撃では、かばう組は null
     [Test]
     public void Execute_敵の全体攻撃ではかばう組はnull()

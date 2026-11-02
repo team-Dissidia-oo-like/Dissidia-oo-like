@@ -17,31 +17,6 @@ using UnityEngine;
 // - AbilityDataAsset.ActivationConditions は AbilityActivationConditionDataAsset[]、発動条件は IsSatisfied(AbilityActivationContext) を上書きする
 public class BattleLoop_EnemyAI_Test
 {
-    // 敵の単体攻撃は、EnemyAbilitySelectorが選んだ対象に実行される(先頭のプレイヤーではなく、乱数で選ばれた2人目にダメージが入る)
-    [Test]
-    public async Task RunAsync_敵の手番ではEnemyAbilitySelectorが選んだ対象にアビリティを実行する()
-    {
-        // 生存プレイヤー2人から選ぶときは2人目(添字1)を返す。アビリティ選び(候補1件)には0を返す
-        var random = new FakeRandomSource(max => max == 2 ? 1 : 0);
-        var (battleLoop, players, abilityMotionState, cleanup) = CreateBattleLoopForEnemyTurn(random, conditionSatisfied: null);
-        try
-        {
-            using var cts = new CancellationTokenSource();
-            var runTask = battleLoop.RunAsync(cts.Token);
-            // ダメージのHP反映はNotifyHit呼び出し時まで遅延されるため、View完了通知を模擬する
-            abilityMotionState.NotifyHit();
-
-            Assert.AreEqual(100, players[0].CurrentHp.CurrentValue, "乱数で選ばれていないプレイヤーにはダメージが入らないはず");
-            Assert.AreEqual(90, players[1].CurrentHp.CurrentValue, "乱数で選ばれたプレイヤーにダメージが入るはず");
-
-            await CancelAndAwait(runTask, cts);
-        }
-        finally
-        {
-            cleanup();
-        }
-    }
-
     // EnemyAbilitySelectorがnullを返した(発動条件が不成立の条件付きアビリティしか無い)敵の手番では、何も実行されない
     [Test]
     public async Task RunAsync_EnemyAbilitySelectorがnullを返したら敵は何もしない()

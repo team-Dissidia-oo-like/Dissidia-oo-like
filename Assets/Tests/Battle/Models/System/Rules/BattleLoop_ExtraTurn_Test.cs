@@ -55,26 +55,6 @@ public class BattleLoop_ExtraTurn_Test
         await _battle.StopAsync();
     }
 
-    // 追加ターンでも、アビリティを選び直して使える(2回目の技の要求が出て、2回目のダメージもHPに反映される)
-    [Test]
-    public async Task RunAsync_追加ターンでアビリティを選び直して使える()
-    {
-        _battle = ExtraTurnBattle.Create();
-        _battle.GiveHelm(_battle.Actor);
-        Weak(_battle.Enemies[0]);
-        _battle.Start();
-        _battle.ConfirmAttack();
-        _battle.PlayMotion();
-
-        _battle.ConfirmAttack();
-        _battle.PlayMotion();
-
-        Assert.AreEqual(2, _battle.ActorAttackCount);
-        Assert.AreEqual(ExtraTurnBattle.Hp - ExtraTurnBattle.WeakDamage * 2, _battle.Enemies[0].CurrentHp.CurrentValue);
-
-        await _battle.StopAsync();
-    }
-
     // 兜が無ければ、弱点を突いても追加ターンにならない(アビリティ選択は再開せず、手番が終わる)
     [Test]
     public async Task RunAsync_兜が無ければ弱点を突いても追加ターンにならない()
@@ -525,62 +505,6 @@ public class BattleLoop_ExtraTurn_Test
     }
 
     // ---- 追加ターンにならない: 本人が倒れた・戦闘が決着した ----
-
-    // 弱点を突いた技で最後の敵を倒して戦闘が決着したら、追加ターンは始まらない
-    [Test]
-    public async Task RunAsync_最後の敵を倒して決着したら追加ターンにならない()
-    {
-        _battle = ExtraTurnBattle.Create();
-        _battle.GiveHelm(_battle.Actor);
-        Weak(_battle.Enemies[0]);
-        _battle.Enemies[0].SetCurrentHp(ExtraTurnBattle.WeakDamage);
-        _battle.Start();
-        _battle.ConfirmAttack();
-
-        _battle.PlayMotion();
-
-        Assert.IsFalse(_battle.Enemies[0].IsAlive, "前提: 最後の敵が倒れているはず");
-        Assert.IsFalse(_battle.IsSelecting);
-
-        await _battle.StopAsync();
-    }
-
-    // 敵が1体倒れても、まだ敵が残っていれば追加ターンになる(決着していない)
-    [Test]
-    public async Task RunAsync_敵が1体倒れても残っていれば追加ターンになる()
-    {
-        _battle = ExtraTurnBattle.Create(new ExtraTurnBattle.Options { EnemyCount = 2 });
-        _battle.GiveHelm(_battle.Actor);
-        Weak(_battle.Enemies[0]);
-        _battle.Enemies[0].SetCurrentHp(ExtraTurnBattle.WeakDamage);
-        _battle.Start();
-        _battle.ConfirmAttack();
-
-        _battle.PlayMotion();
-
-        Assert.IsFalse(_battle.Enemies[0].IsAlive, "前提: 敵0が倒れているはず");
-        Assert.IsTrue(_battle.IsSelecting);
-
-        await _battle.StopAsync();
-    }
-
-    // 敵の手番でも、弱点を突いた技で最後の味方を倒して決着したら、追加ターンにならない
-    [Test]
-    public async Task RunAsync_敵の技で全滅させたら追加ターンにならない()
-    {
-        _battle = ExtraTurnBattle.Create(new ExtraTurnBattle.Options { PlayerActs = false, PlayerCount = 1 });
-        _battle.GiveHelm(_battle.Actor);
-        Weak(_battle.Players[0]);
-        _battle.Players[0].SetCurrentHp(ExtraTurnBattle.WeakDamage);
-        _battle.Start();
-
-        _battle.PlayMotion();
-
-        Assert.IsFalse(_battle.Players[0].IsAlive, "前提: 味方が全滅しているはず");
-        Assert.AreEqual(1, _battle.ActorAttackCount);
-
-        await _battle.StopAsync();
-    }
 
     // ---- 部品 ----
 

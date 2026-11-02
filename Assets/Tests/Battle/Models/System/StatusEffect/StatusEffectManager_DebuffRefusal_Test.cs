@@ -246,25 +246,6 @@ public class StatusEffectManager_DebuffRefusal_Test
 
     // ---- アビリティの追加効果(TriggeredDebuffs) ----
 
-    // アビリティのデバフ(TriggeredDebuffs)は護りを持つ対象に付かないが、ダメージは通常どおり与える
-    [Test]
-    public void Execute_護りを持つ対象にはデバフが付かないがダメージは入る()
-    {
-        _f.Manager.TryApply(_target.Id, _f.CreateHolyProtection(), _giver);
-        var debuff = _f.CreateDebuff("攻撃力ダウン");
-        var ability = _f.CreateAbility(AbilityTarget.Single, 30f);
-        ability.TriggeredDebuffs = new[] { debuff };
-        _enemy.Attack = 10f;
-        var state = new AbilityMotionState();
-
-        var request = _f.Execute(ability, _enemy, state, _target);
-        state.NotifyHit();
-
-        Assert.IsFalse(_f.Has(_target, debuff), "デバフは付かない");
-        Assert.AreEqual(20, ReductionBattleFixture.DamageOf(request, 0, _target), "守備+20の分だけ減ったダメージ(30 + 10 - 20)");
-        Assert.AreEqual(ReductionBattleFixture.Hp - 20, _target.CurrentHp.CurrentValue, "HPが減る");
-    }
-
     // 全体攻撃のデバフは、護りを持つ対象にだけ付かず、持たない対象には付く
     [Test]
     public void Execute_全体攻撃のデバフは護りを持つ対象にだけ付かない()

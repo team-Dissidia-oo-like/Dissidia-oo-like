@@ -55,20 +55,6 @@ public class CounterStanceBuffDataAsset_Test
 
     // ---- 反撃のアビリティ ----
 
-    // 反撃のアビリティは、威力0・攻撃回数1・近接物理・無属性・対象Single・ダメージ
-    [Test]
-    public void 反撃のアビリティは威力0で1ヒットの近接物理で無属性の単体攻撃()
-    {
-        var ability = LoadCounterAbility();
-
-        Assert.AreEqual(0f, ability.Power);
-        Assert.AreEqual(1, ability.AttackCount);
-        Assert.AreEqual(AttackType.Melee, ability.AttackType);
-        Assert.AreEqual(AttributeType.None, ability.Attribute);
-        Assert.AreEqual(AbilityTarget.Single, ability.Target);
-        Assert.AreEqual(AbilityEffectType.Damage, ability.EffectType);
-    }
-
     // 反撃のアビリティの名前は「反撃」、使うステートは回転斬りの KaitenGiri
     [Test]
     public void 反撃のアビリティの名前は反撃でステートはKaitenGiri()

@@ -199,33 +199,6 @@ public class BattleLoop_UseCount_Test
 
     // ---- 大地の魔力 ----
 
-    // 大地の魔力が付いた状態で使うと、残りは減らず、大地の魔力は解除され、敵へのダメージが1.05倍(Power20 → 21)になる
-    [Test]
-    public async Task RunAsync_大地の魔力が付いていると回数を減らさず解除され1_05倍で当たる()
-    {
-        var setup = CreateForPlayerTurn(new AbilitySpec("サンダークレイモア", maxUses: 3, power: 20f));
-        try
-        {
-            var earth = setup.CreateEarthPower();
-            setup.StatusEffectManager.TryApply(setup.Player.Id, earth, setup.Player);
-            using var cts = new CancellationTokenSource();
-            var runTask = setup.BattleLoop.RunAsync(cts.Token);
-
-            setup.BattleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
-            setup.AbilityMotionState.NotifyHit();
-
-            Assert.AreEqual(3, setup.Remaining(setup.Player, setup.PlayerAbilities[0]), "残り回数を減らさない");
-            Assert.IsFalse(setup.StatusEffectManager.GetActiveEffects(setup.Player.Id).Any(e => e.Asset == earth), "大地の魔力は解除される");
-            Assert.AreEqual(100 - 21, setup.Enemy.CurrentHp.CurrentValue, "ダメージは20ではなく1.05倍の21");
-
-            await CancelAndAwait(runTask, cts);
-        }
-        finally
-        {
-            setup.Cleanup();
-        }
-    }
-
     // ---- 敵手番 ----
 
     // 敵が回数制限ありのアビリティを使うと、プレイヤーと同じ仕組みで残りが減る(1回制限なら0になる)

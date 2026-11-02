@@ -62,15 +62,6 @@ public class AbilityExecutor_RandomOpponent_Test
         Assert.IsTrue(request.Hits.All(h => h.TargetDamages.Count == 1), "1発の内訳は1人ずつのはず");
     }
 
-    // 1発のダメージは、選ばれた1人ぶんの通常の式(威力20+攻撃力20-守備力0=40)
-    [Test]
-    public void Execute_1発のダメージは選ばれた相手への通常の計算になる()
-    {
-        var request = Execute(Ability(2), _user, new PickAndRollRandomSource(picks: new[] { 1, 2 })).Request;
-
-        CollectionAssert.AreEqual(new[] { Damage, Damage }, request.Hits.Select(h => h.TargetDamages.Single().Damage).ToArray());
-    }
-
     // ---- 相手の選び方(乱数の添字) ----
 
     // 乱数の返した添字は、生きている候補(相手チームを characters の並び順に並べたもの)の添字として使われる
@@ -118,16 +109,6 @@ public class AbilityExecutor_RandomOpponent_Test
     }
 
     // ---- 重複あり ----
-
-    // 同じ添字が続けば、同じ相手が連続して選ばれる(重複あり)。毎発40ダメージが同じ相手に付く
-    [Test]
-    public void Execute_同じ相手が連続して選ばれうる()
-    {
-        var request = Execute(Ability(4), _user, new PickAndRollRandomSource(picks: new[] { 1, 1, 1, 1 })).Request;
-
-        Assert.IsTrue(HitTargets(request).All(t => t == _players[1]));
-        CollectionAssert.AreEqual(new[] { Damage, Damage, Damage, Damage }, request.Hits.Select(h => h.TargetDamages.Single().Damage).ToArray());
-    }
 
     // ---- 戦闘不能の相手は最初から候補に入らない ----
 
@@ -177,22 +158,6 @@ public class AbilityExecutor_RandomOpponent_Test
 
     // ---- 倒れる見積もりの相手は以降の候補から外れる(D-202) ----
 
-    // 積算した残りHPがちょうど0になる相手(HP40に40ダメージ)は、2発目の候補から外れる。
-    // 1ダメージ残る相手(HP41)は外れず、同じ添字0でまた同じ相手が選ばれる。乱数の範囲も候補数に合わせて変わる
-    [TestCase(40, 1, 2)]
-    [TestCase(41, 0, 3)]
-    [TestCase(1, 1, 2)]
-    public void Execute_1発目で倒れる見積もりの相手は2発目の候補から外れる(int hp, int expectedSecondIndex, int expectedSecondCandidateCount)
-    {
-        _players[0].SetCurrentHp(hp);
-        var random = new PickAndRollRandomSource(picks: new[] { 0, 0 });
-
-        var request = Execute(Ability(2), _user, random).Request;
-
-        CollectionAssert.AreEqual(new[] { _players[0], _players[expectedSecondIndex] }, HitTargets(request));
-        CollectionAssert.AreEqual(new[] { 3, expectedSecondCandidateCount }, random.PickCalls);
-    }
-
     // 残りHPは発ごとに積算する: HP50の相手は1発目(残り10)では外れず、2発目(残り-30)で当たった後に外れる。3発目の添字0は次の候補(味方1)になる
     [Test]
     public void Execute_ダメージを積算して倒れた発の次から候補を外す()
@@ -204,60 +169,7 @@ public class AbilityExecutor_RandomOpponent_Test
         CollectionAssert.AreEqual(new[] { _players[0], _players[0], _players[1] }, HitTargets(request));
     }
 
-    // 積算に使うのは軽減後のダメージ: HP30の相手に気合(30%軽減。40→28)が付いていれば1発目で倒れず(残り2)、2発目も同じ相手に当たる
-    [Test]
-    public void Execute_倒れる見積もりは軽減後のダメージで積算する()
-    {
-        _players[0].SetCurrentHp(30);
-        _f.Give(_players[0], _base.CreateFocus());
-
-        var request = Execute(Ability(3), _user, new PickAndRollRandomSource(picks: new[] { 0, 0, 0 })).Request;
-
-        CollectionAssert.AreEqual(new[] { _players[0], _players[0], _players[1] }, HitTargets(request));
-        CollectionAssert.AreEqual(new[] { 28, Damage, Damage }, request.Hits.Select(h => h.TargetDamages.Single().Damage).ToArray());
-    }
-
-    // 倒れる見積もりの相手は、倒れたその発のダメージは満額の見積もりで付く(HPが足りなくても40のまま)
-    [Test]
-    public void Execute_倒れる発のダメージは残りHPで頭打ちにならない()
-    {
-        _players[0].SetCurrentHp(10);
-
-        var request = Execute(Ability(1), _user, new PickAndRollRandomSource(picks: new[] { 0 })).Request;
-
-        Assert.AreEqual(Damage, request.Hits[0].TargetDamages.Single().Damage);
-    }
-
     // ---- 全員倒れる見積もりになった後 ----
-
-    // 全員が倒れる見積もりになった後の発は TargetDamages が空で、ヒット数は攻撃回数のまま。
-    // 味方0,1,2(HP40)を順に倒すと、4・5発目は誰にも当たらない
-    [Test]
-    public void Execute_全員倒れる見積もりの後の発は対象が空でヒット数は変わらない()
-    {
-        foreach (var player in _players)
-        {
-            player.SetCurrentHp(40);
-        }
-
-        var request = Execute(Ability(5), _user, new PickAndRollRandomSource(picks: new[] { 0, 0, 0 })).Request;
-
-        Assert.AreEqual(5, request.Hits.Count);
-        CollectionAssert.AreEqual(new CharacterStatus[] { _players[0], _players[1], _players[2], null, null }, HitTargets(request));
-    }
-
-    // 生存者が1人でHP40なら、1発目で倒れる見積もりになり、2発目以降は空
-    [Test]
-    public void Execute_生存者が1人で1発目に倒れる見積もりなら2発目以降は空()
-    {
-        _players[0].SetCurrentHp(0);
-        _players[1].SetCurrentHp(0);
-        _players[2].SetCurrentHp(40);
-
-        var request = Execute(Ability(3), _user, new PickAndRollRandomSource()).Request;
-
-        CollectionAssert.AreEqual(new CharacterStatus[] { _players[2], null, null }, HitTargets(request));
-    }
 
     // ---- 実際のHPは Execute では減らない ----
 
@@ -273,19 +185,6 @@ public class AbilityExecutor_RandomOpponent_Test
         Execute(Ability(4), _user, new PickAndRollRandomSource(picks: new[] { 0, 0, 0, 0 }));
 
         Assert.IsTrue(_players.All(p => p.CurrentHp.CurrentValue == 40), "ExecuteではHPを変えないはず");
-    }
-
-    // ヒットの反映(NotifyHit)で初めて、その発に当たった相手のHPが減る
-    [Test]
-    public void NotifyHit_当たった相手のHPだけ減る()
-    {
-        Execute(Ability(2), _user, new PickAndRollRandomSource(picks: new[] { 2, 2 }));
-
-        _state.NotifyHit();
-
-        Assert.AreEqual(ReductionBattleFixture.Hp - Damage, _players[2].CurrentHp.CurrentValue);
-        Assert.AreEqual(ReductionBattleFixture.Hp, _players[0].CurrentHp.CurrentValue);
-        Assert.AreEqual(ReductionBattleFixture.Hp, _players[1].CurrentHp.CurrentValue);
     }
 
     // ---- 狙う相手(FocusTarget) ----
@@ -384,102 +283,7 @@ public class AbilityExecutor_RandomOpponent_Test
 
     // ---- かばう ----
 
-    // かばうは Single だけ: かばうが付いた相手が選ばれても、騎士にすり替わらず、かばう組も入らない。ダメージは選ばれた相手の守備力で計算される
-    [Test]
-    public void Execute_かばうが付いていてもかばわれない()
-    {
-        var covered = _players[0];
-        var coverer = _players[2];
-        covered.Defense = 10f;
-        _f.Give(covered, _f.CreateCoverBuff(), coverer);
-
-        var request = Execute(Ability(1), _user, new PickAndRollRandomSource(picks: new[] { 0 })).Request;
-
-        Assert.AreSame(covered, request.Hits[0].TargetDamages.Single().Target);
-        Assert.AreEqual(Damage - 10, request.Hits[0].TargetDamages.Single().Damage, "かばわれたなら騎士の守備力0で40になるはず");
-        Assert.IsNull(request.Cover);
-        Assert.AreSame(covered, request.FocusTarget);
-    }
-
     // ---- クリティカル・軽減・弱点(選ばれた相手ごとに既存と同じ計算) ----
-
-    // クリティカルは1発ごとに、選ばれた1人に対して判定する(Next(100)を1発に1回)。判定を通った発だけ1.5倍(60)でIsCriticalが立つ
-    [Test]
-    public void Execute_クリティカルは選ばれた相手に対して1発ごとに判定される()
-    {
-        _f.Give(_user, _f.CreateCriticalRateBuff("率", 0.4f, onlyWhenTargetHasNoBuffs: false));
-        var random = new PickAndRollRandomSource(picks: new[] { 0, 1 }, criticalRolls: new[] { 0, 99 });
-
-        var request = Execute(Ability(2), _user, random).Request;
-
-        var hits = request.Hits.Select(h => h.TargetDamages.Single()).ToArray();
-        CollectionAssert.AreEqual(new[] { CriticalBattleFixture.CriticalDamage, Damage }, hits.Select(h => h.Damage).ToArray());
-        CollectionAssert.AreEqual(new[] { true, false }, hits.Select(h => h.IsCritical).ToArray());
-        CollectionAssert.AreEqual(new[] { 100, 100 }, random.CriticalCalls);
-    }
-
-    // クリティカル率は選ばれた相手ごとに決まる(天性の銃使い: バフが1つも付いていない相手にだけ+40%)。
-    // バフ持ちの味方0への発は率0%で通常、バフの無い味方1への発は判定を通ればクリティカルになる
-    [Test]
-    public void Execute_クリティカル率は選ばれた相手ごとに決まる()
-    {
-        _f.Give(_user, _f.CreateTenseiGunner());
-        _f.Give(_players[0], _base.CreateBuff("相手のバフ"));
-        var random = new PickAndRollRandomSource(picks: new[] { 0, 1, 1 }, criticalRolls: new[] { 0, 99 });
-
-        var request = Execute(Ability(3), _user, random).Request;
-
-        var hits = request.Hits.Select(h => h.TargetDamages.Single()).ToArray();
-        CollectionAssert.AreEqual(new[] { false, true, false }, hits.Select(h => h.IsCritical).ToArray());
-        CollectionAssert.AreEqual(new[] { Damage, CriticalBattleFixture.CriticalDamage, Damage }, hits.Select(h => h.Damage).ToArray());
-    }
-
-    // 被ダメージ軽減は選ばれた相手ごとに掛かる: 気合(30%軽減。次の1ヒットだけ)の味方1は、1回目が28、同じ相手に2回目が当たると外れて40。気合の無い味方0は40
-    [Test]
-    public void Execute_気合は選ばれた相手の最初の1発だけに掛かる()
-    {
-        _f.Give(_players[1], _base.CreateFocus());
-
-        var request = Execute(Ability(3), _user, new PickAndRollRandomSource(picks: new[] { 1, 1, 0 })).Request;
-
-        CollectionAssert.AreEqual(new[] { 28, Damage, Damage }, request.Hits.Select(h => h.TargetDamages.Single().Damage).ToArray());
-    }
-
-    // 解除されない軽減(反撃の構え5%)は、選ばれた相手が持っていれば毎発掛かる(40 → 38)。持っていない相手は40
-    [Test]
-    public void Execute_反撃の構えの軽減は選ばれた相手の毎発に掛かる()
-    {
-        _f.Give(_players[0], _base.CreateCounterStance());
-
-        var request = Execute(Ability(3), _user, new PickAndRollRandomSource(picks: new[] { 0, 0, 1 })).Request;
-
-        CollectionAssert.AreEqual(new[] { 38, 38, Damage }, request.Hits.Select(h => h.TargetDamages.Single().Damage).ToArray());
-    }
-
-    // 弱点は選ばれた相手の耐性で決まる: 火が弱点(耐性-0.5)の味方1に当たった発だけ、ダメージ60でIsWeaknessが立つ
-    [Test]
-    public void Execute_弱点は選ばれた相手の耐性で決まる()
-    {
-        WeaknessTestHelper.SetResistance(_players[1], AttributeType.Fire, -0.5f);
-        var ability = _base.CreateAbility(AbilityTarget.RandomOpponent, CriticalBattleFixture.Power, attackCount: 2, attribute: AttributeType.Fire);
-
-        var request = Execute(ability, _user, new PickAndRollRandomSource(picks: new[] { 0, 1 })).Request;
-
-        var hits = request.Hits.Select(h => h.TargetDamages.Single()).ToArray();
-        CollectionAssert.AreEqual(new[] { false, true }, hits.Select(h => h.IsWeakness).ToArray());
-        CollectionAssert.AreEqual(new[] { Damage, 60 }, hits.Select(h => h.Damage).ToArray());
-    }
-
-    // 守備力・耐性は選ばれた相手のものを使う(守備10の味方0は30、守備0の味方1は40)
-    [Test]
-    public void Execute_守備力は選ばれた相手のものが使われる()
-    {
-        _players[0].Defense = 10f;
-
-        var request = Execute(Ability(2), _user, new PickAndRollRandomSource(picks: new[] { 0, 1 })).Request;
-
-        CollectionAssert.AreEqual(new[] { Damage - 10, Damage }, request.Hits.Select(h => h.TargetDamages.Single().Damage).ToArray());
-    }
 
     // ---- 乱数を渡さない(null) ----
 

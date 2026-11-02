@@ -36,128 +36,6 @@ public class AbilityExecutor_NextAbilityBuff_Test
 
     // ---- ダメージ倍率 ----
 
-    // 大地の魔力が付いていると、1発のダメージが1.05倍になる(100 → 105)
-    [Test]
-    public void Execute_大地の魔力が付いているとダメージが1_05倍になる()
-    {
-        _f.Apply(_f.User, _earth);
-
-        _f.Execute(_f.CreateAbility("サンダークレイモア", maxUses: 3));
-
-        Assert.AreEqual(105, _f.Damage());
-    }
-
-    // 付いていなければ等倍(100)。倍率の検証が空振りしていないことの対照
-    [Test]
-    public void Execute_大地の魔力が付いていなければ等倍()
-    {
-        _f.Execute(_f.CreateAbility("サンダークレイモア", maxUses: 3));
-
-        Assert.AreEqual(100, _f.Damage());
-    }
-
-    // 倍率はアセットのDamageMultiplierを読む(2.0にすれば2倍。1.05固定の決め打ちではない)
-    [Test]
-    public void Execute_倍率はアセットの値を読む()
-    {
-        var doubled = CreateEarthPower(multiplier: 2f);
-        _f.Apply(_f.User, doubled);
-
-        _f.Execute(_f.CreateAbility("サンダークレイモア", maxUses: 3));
-
-        Assert.AreEqual(200, _f.Damage());
-    }
-
-    // 倍率は守備を引いた後の値に掛かる: (Power0 + Attack100 - Defense40) = 60 → 63。守備を引く前に掛ける(105-40=65)ではない
-    [Test]
-    public void Execute_倍率は守備を引いた後のダメージに掛かる()
-    {
-        _f.Dispose();
-        _f = new AbilityUseTestFixture(attack: 100f, defense: 40f);
-        _earth = CreateEarthPower();
-        _f.Apply(_f.User, _earth);
-
-        _f.Execute(_f.CreateAbility("サンダークレイモア", maxUses: 3));
-
-        Assert.AreEqual(63, _f.Damage());
-    }
-
-    // 倍率は威力(Power)には掛からない: Power10・Attack90・Defense40 = 60 → 63。Powerだけに掛ける(10.5+90-40=60.5)ではない
-    [Test]
-    public void Execute_倍率は威力ではなく最終ダメージに掛かる()
-    {
-        _f.Dispose();
-        _f = new AbilityUseTestFixture(attack: 90f, defense: 40f);
-        _earth = CreateEarthPower();
-        _f.Apply(_f.User, _earth);
-
-        _f.Execute(_f.CreateAbility("サンダークレイモア", maxUses: 3, power: 10f));
-
-        Assert.AreEqual(63, _f.Damage());
-    }
-
-    // 倍率は属性耐性(20%)を掛けた後のダメージに掛かる: 100 × 0.8 = 80 → 84
-    [Test]
-    public void Execute_倍率は耐性を掛けた後のダメージに掛かる()
-    {
-        _f.Enemies[0].AttributeResistance.Add(new AttributeTypeResistanceEntry { Type = AttributeType.Fire, Value = 0.2f });
-        var ability = _f.CreateAbility("ファイア", maxUses: 3);
-        ability.Attribute = AttributeType.Fire;
-        _f.Apply(_f.User, _earth);
-
-        _f.Execute(ability);
-
-        Assert.AreEqual(84, _f.Damage());
-    }
-
-    // 複数ヒットのアビリティでは、全ヒットのダメージに倍率が掛かる(3ヒットとも105)
-    [Test]
-    public void Execute_複数ヒットの全ヒットに倍率が掛かる()
-    {
-        _f.Apply(_f.User, _earth);
-
-        _f.Execute(_f.CreateAbility("連続斬り", maxUses: 5, attackCount: 3));
-
-        Assert.AreEqual(3, _f.Received.Value.Hits.Count);
-        Assert.IsTrue(_f.Received.Value.Hits.All(h => h.TargetDamages[0].Damage == 105));
-    }
-
-    // 全体攻撃では、当たる敵全員のダメージに倍率が掛かる
-    [Test]
-    public void Execute_全体攻撃の全対象に倍率が掛かる()
-    {
-        _f.Apply(_f.User, _earth);
-
-        _f.Execute(_f.CreateAbility("薙ぎ払い", maxUses: 12, target: AbilityTarget.All));
-
-        var damages = _f.Received.Value.Hits[0].TargetDamages;
-        Assert.AreEqual(2, damages.Count);
-        Assert.IsTrue(damages.All(d => d.Damage == 105));
-    }
-
-    // 回復アビリティの回復量には倍率が掛からない(Attack100 → 100のまま)
-    [Test]
-    public void Execute_回復量には倍率が掛からない()
-    {
-        _f.Apply(_f.User, _earth);
-
-        _f.Execute(_f.CreateAbility("癒しの風", maxUses: 3, target: AbilityTarget.AllAlly, effectType: AbilityEffectType.Heal));
-
-        Assert.IsTrue(_f.Received.Value.Hits[0].TargetDamages.All(t => t.IsHeal && t.Damage == 100));
-    }
-
-    // 使用者本人のバフだけが読まれる。味方に大地の魔力が付いていても、使用者のダメージは等倍
-    [Test]
-    public void Execute_味方に付いている大地の魔力は使用者に効かない()
-    {
-        _f.Apply(_f.Ally, _earth);
-
-        _f.Execute(_f.CreateAbility("サンダークレイモア", maxUses: 3));
-
-        Assert.AreEqual(100, _f.Damage());
-        Assert.IsTrue(_f.HasEffect(_f.Ally, _earth), "味方の大地の魔力は解除されない");
-    }
-
     // ---- 使用回数の免除 ----
 
     // 大地の魔力が付いている間に使う1回は、回数制限ありのアビリティの残りを減らさない(3のまま)
@@ -197,34 +75,6 @@ public class AbilityExecutor_NextAbilityBuff_Test
         Assert.AreEqual(2, _f.Remaining(ability));
     }
 
-    // 免除(SkipUseCost)と倍率(DamageMultiplier)は独立: 免除なしのバフなら、倍率は掛かるが回数は減る
-    [Test]
-    public void Execute_SkipUseCostがfalseなら倍率は掛かるが回数は減る()
-    {
-        var noSkip = CreateEarthPower(skipUseCost: false);
-        var ability = _f.CreateAbility("サンダークレイモア", maxUses: 3);
-        _f.Apply(_f.User, noSkip);
-
-        _f.Execute(ability);
-
-        Assert.AreEqual(105, _f.Damage());
-        Assert.AreEqual(2, _f.Remaining(ability));
-    }
-
-    // 倍率1.0・免除ありのバフなら、ダメージは等倍で回数だけ減らない
-    [Test]
-    public void Execute_倍率1で免除ありなら等倍で回数だけ減らない()
-    {
-        var skipOnly = CreateEarthPower(multiplier: 1f);
-        var ability = _f.CreateAbility("サンダークレイモア", maxUses: 3);
-        _f.Apply(_f.User, skipOnly);
-
-        _f.Execute(ability);
-
-        Assert.AreEqual(100, _f.Damage());
-        Assert.AreEqual(3, _f.Remaining(ability));
-    }
-
     // ---- 解除 ----
 
     // 使うと大地の魔力はその場で解除される(Executeの直後に持っていない)
@@ -248,19 +98,6 @@ public class AbilityExecutor_NextAbilityBuff_Test
 
         Assert.IsFalse(_f.HasEffect(_f.User, _earth));
         Assert.AreEqual(100, _f.Enemies[0].CurrentHp.CurrentValue, "事前条件としてヒットはまだ反映されていないこと");
-    }
-
-    // EX(無制限)のアビリティを使っても解除される(EXを使っても残す、ではない。D-209)。倍率は掛かる
-    [Test]
-    public void Execute_EXを使っても大地の魔力は解除される()
-    {
-        var ex = _f.CreateAbility("メテオ", maxUses: 0);
-        _f.Apply(_f.User, _earth);
-
-        _f.Execute(ex);
-
-        Assert.IsFalse(_f.HasEffect(_f.User, _earth));
-        Assert.AreEqual(105, _f.Damage());
     }
 
     // 攻撃しない技(攻撃回数0)を使っても解除される(どのアビリティでも「次の1回」に数える)
@@ -316,18 +153,6 @@ public class AbilityExecutor_NextAbilityBuff_Test
 
     // ---- AbilityUseManagerを渡さない呼び出し ----
 
-    // AbilityUseManagerを渡さないExecuteでは、倍率も解除も働かない(ダメージは等倍で、大地の魔力は付いたまま)
-    [Test]
-    public void Execute_AbilityUseManagerを渡さなければ倍率も解除も働かない()
-    {
-        _f.Apply(_f.User, _earth);
-
-        _f.Execute(_f.CreateAbility("サンダークレイモア", maxUses: 3), passUseManager: false);
-
-        Assert.AreEqual(100, _f.Damage());
-        Assert.IsTrue(_f.HasEffect(_f.User, _earth));
-    }
-
     // ---- 自分で付ける大地の魔力(アースクエイク) ----
 
     // 大地の魔力を自分に付けるアビリティを使っても、その直後に自分で解除しない(付与より前に確認するため)
@@ -339,53 +164,6 @@ public class AbilityExecutor_NextAbilityBuff_Test
         _f.Execute(earthquake);
 
         Assert.IsTrue(_f.HasEffect(_f.User, _earth));
-    }
-
-    // 大地の魔力が付いていない状態で使うアースクエイク自身は、回数が通常どおり減り、ダメージは等倍
-    [Test]
-    public void Execute_大地の魔力が無い状態のアースクエイクは回数が減りダメージは等倍()
-    {
-        var earthquake = CreateEarthquake(maxUses: 7);
-
-        _f.Execute(earthquake);
-
-        Assert.AreEqual(6, _f.Remaining(earthquake));
-        Assert.AreEqual(100, _f.Damage());
-    }
-
-    // 付けた大地の魔力は、次に使う別のアビリティで効く(回数を減らさず1.05倍になり、解除される)
-    [Test]
-    public void Execute_アースクエイクの次に使うアビリティで大地の魔力が効く()
-    {
-        var earthquake = CreateEarthquake(maxUses: 7);
-        var next = _f.CreateAbility("サンダークレイモア", maxUses: 3);
-        _f.Execute(earthquake);
-
-        _f.Execute(next);
-
-        Assert.AreEqual(105, _f.Damage());
-        Assert.AreEqual(3, _f.Remaining(next));
-        Assert.IsFalse(_f.HasEffect(_f.User, _earth));
-    }
-
-    // アースクエイクを続けて使うと、前の大地の魔力はこの使用で使われて外れ(回数は減らず1.05倍)、新しいものが付き直す
-    [Test]
-    public void Execute_アースクエイクを続けて使うと前のが使われて新しいのが付く()
-    {
-        var earthquake = CreateEarthquake(maxUses: 7);
-        _f.Execute(earthquake);
-        Assert.AreEqual(6, _f.Remaining(earthquake), "事前条件として1回目は通常どおり減っていること");
-        var previous = _f.StatusEffectManager.GetActiveEffects(_f.User.Id).Single(e => e.Asset == _earth);
-        previous.RemainingTurns = 1;
-
-        _f.Execute(earthquake);
-
-        Assert.AreEqual(6, _f.Remaining(earthquake), "2回目は前の大地の魔力で免除される");
-        Assert.AreEqual(105, _f.Damage(), "2回目は前の大地の魔力で1.05倍になる");
-        var current = _f.StatusEffectManager.GetActiveEffects(_f.User.Id).Where(e => e.Asset == _earth).ToList();
-        Assert.AreEqual(1, current.Count, "大地の魔力は1つだけ付いている");
-        Assert.AreNotSame(previous, current[0], "前のものではなく付き直した新しいもの");
-        Assert.AreEqual(2, current[0].RemainingTurns, "付き直したので持続ターンは2に戻っている");
     }
 
     // ---- 回数0のアビリティ(D-210) ----

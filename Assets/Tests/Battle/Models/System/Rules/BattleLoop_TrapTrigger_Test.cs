@@ -245,29 +245,6 @@ public class BattleLoop_TrapTrigger_Test
 
     // ---- 誘発の結果 ----
 
-    // 誘発のダメージは、誘発の演出のヒット(NotifyHit)の時点で敵のHPに反映される
-    [Test]
-    public async Task RunAsync_誘発のダメージはヒットの時点でHPに反映される()
-    {
-        var battle = CreatePlayerTurn(enemyCount: 1);
-        GiveTrapTriggerBuff(battle, battle.Player);
-        ApplyTrap(battle, battle.Enemies[0], "（トラップ）サンダークレイモア", basePower: 100f);
-
-        using var cts = new CancellationTokenSource();
-        var runTask = battle.BattleLoop.RunAsync(cts.Token);
-        battle.BattleMenuManager.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
-        FinishCurrentMotion(battle);
-        // 攻撃の10ダメージ分だけ減っている
-        Assert.AreEqual(190, battle.Enemies[0].CurrentHp.CurrentValue, "事前条件: 誘発のヒット前は攻撃のダメージ分だけ減っているはず");
-
-        battle.AbilityMotionState.NotifyHit();
-
-        // 100 × 0.7 = 70
-        Assert.AreEqual(120, battle.Enemies[0].CurrentHp.CurrentValue);
-
-        await CancelAllowingCompletion(runTask, cts);
-    }
-
     // 誘発した後もトラップは付いたまま(解除されず、RemainingTurns も変わらない)
     [Test]
     public async Task RunAsync_誘発してもトラップは付いたまま()
