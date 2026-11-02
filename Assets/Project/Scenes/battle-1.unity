@@ -1780,13 +1780,13 @@ MonoBehaviour:
   _nodeRoot: {fileID: 705517943}
   _nodePrefab: {fileID: 8817182284471627091, guid: 968dd960b71d2e84988ce519da8bda33, type: 3}
   _slotPositions:
-  - {x: -340, y: -65}
-  - {x: -270, y: -65}
-  - {x: -200, y: -65}
-  - {x: -130, y: -65}
-  - {x: -60, y: -65}
-  - {x: 10, y: -65}
-  _spawnPosition: {x: 80, y: -65}
+  - {x: -350, y: -65}
+  - {x: -294, y: -65}
+  - {x: -238, y: -65}
+  - {x: -182, y: -65}
+  - {x: -126, y: -65}
+  - {x: -70, y: -65}
+  _spawnPosition: {x: -14, y: -65}
   _shiftDuration: 1.2
   _shiftEase: 6
   _exitScale: 1.5
