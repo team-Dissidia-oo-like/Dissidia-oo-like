@@ -34,6 +34,12 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<SpecialParameterManager>(Lifetime.Singleton);
         builder.Register<AbilityUseManager>(Lifetime.Singleton);
         builder.Register<SpecialParameterTriggerSystem>(Lifetime.Singleton);
+        // SpecialParameterTriggerSystemは、コンストラクタで特殊パラメータの登録とTurnEnded・HPの購読を行うだけで
+        // 他クラスから依存注入されないため、明示的にResolveして構築を強制する。
+        // 頭上のボルテージ表示(StatusEffectOverhead_ParentView)が値を購読するより先に登録を済ませる必要がある。
+        // RegisterComponentInHierarchyは呼んだ時点で自身を構築するコールバックを積むので、その登録(下の3.)より前のここで積む
+        // (未登録のまま購読すると初期値が1回流れるだけで、その後の増加が表示に届かない)
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<SpecialParameterTriggerSystem>());
         builder.Register<BattleInput>(Lifetime.Singleton);
         builder.Register<BattleMenuManager>(Lifetime.Singleton);
         builder.Register<BattleCursorSystem>(Lifetime.Singleton);
@@ -103,11 +109,6 @@ public class BattleLifetimeScope : LifetimeScope
         // QuestName_Viewも他のクラスから依存注入されない(Constructでテキストを流し込むだけの)ため、
         // 明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<QuestName_View>());
-        // SpecialParameterTriggerSystemも同様に、コンストラクタで特殊パラメータの登録と
-        // TurnEnded・HPの購読を行うだけで他クラスから依存注入されないため、明示的にResolveして構築を強制する。
-        // 頭上のボルテージ表示(StatusEffectOverhead_ParentView)が値を購読するより先に登録を済ませる必要があるので、それより前に置く
-        // (未登録のまま購読すると初期値が1回流れるだけで、その後の増加が表示に届かない)
-        builder.RegisterBuildCallback(resolver => resolver.Resolve<SpecialParameterTriggerSystem>());
         // StatusEffectOverhead_ParentViewも他のクラスから依存注入されない(Constructで頭上のアイコン列を生成するだけの)ため、
         // 明示的にResolveして構築を強制する
         builder.RegisterBuildCallback(resolver => resolver.Resolve<StatusEffectOverhead_ParentView>());
