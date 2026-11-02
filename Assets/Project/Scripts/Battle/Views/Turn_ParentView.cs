@@ -26,7 +26,7 @@ public class Turn_ParentView : MonoBehaviour
     [SerializeField] Vector2 _spawnPosition; // 新規ノードが末尾スロットへスライドインしてくる開始位置
     [SerializeField] float _shiftDuration;
     [SerializeField] Ease _shiftEase = Ease.OutQuad;
-    [SerializeField] float _exitScale; // 消化ノードが拡大していく目標スケール
+    [SerializeField] float _exitScale; // 消化ノードが拡大していく目標スケール(ノードの基準の大きさ(プレハブのスケール)に対する倍率)
     [SerializeField] float _exitDuration;
     [SerializeField] CanvasGroup _canvasGroup; // 戦闘開始演出が完了するまで非表示にしておくためのCanvasGroup(初期値はalpha:0)
     [SerializeField] float _totalDamagePopupExitDelay = 1.5f; // 合計ダメージポップアップが消滅してから退場アニメーションを開始するまでの追加待機秒数
@@ -204,7 +204,7 @@ public class Turn_ParentView : MonoBehaviour
     // OnActorDied(戦闘不能による即時退場)の両方から、同じ見た目を再生するために共有する
     Sequence BuildExitSequence(TurnNode_ChildView view)
     {
-        var sequence = DOTween.Sequence().Join(view.RectTransform.DOScale(_exitScale, _exitDuration));
+        var sequence = DOTween.Sequence().Join(view.RectTransform.DOScale(view.BaseScale * _exitScale, _exitDuration));
         view.JoinFadeOut(sequence, _exitDuration);
         return sequence;
     }

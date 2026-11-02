@@ -41,6 +41,9 @@ public class TurnNode_ChildView : MonoBehaviour
 
     public RectTransform RectTransform => (RectTransform)transform;
 
+    // 表示の基準になるスケール(プレハブに設定した大きさ)。使い回し時はこの大きさへ戻し、退場の拡大もこれを基準にする
+    public Vector3 BaseScale { get; private set; } = Vector3.one;
+
     // 今このノードが表しているキャラ(Setupで更新する)。行動順の並び替えで、同じキャラのノードを対応づけるのに使う
     public CharacterStatus Actor { get; private set; }
 
@@ -53,6 +56,7 @@ public class TurnNode_ChildView : MonoBehaviour
     void Awake()
     {
         _rootImage = GetComponent<Image>();
+        BaseScale = RectTransform.localScale;
     }
 
     public void Setup(TurnNode node)
@@ -83,7 +87,7 @@ public class TurnNode_ChildView : MonoBehaviour
     // スケール・不透明度を初期状態へ戻す
     void ResetVisualState()
     {
-        RectTransform.localScale = Vector3.one;
+        RectTransform.localScale = BaseScale;
         SetAlpha(_iconImage, 1f);
         SetAlpha(_rootImage, 1f);
         SetAlpha(_playerIconImage, 1f);

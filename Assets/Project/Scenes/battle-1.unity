@@ -1481,6 +1481,8 @@ MonoBehaviour:
   _coverStandDistance: 4
   _coverMoveSeconds: 0.3
   _coverReturnSeconds: 0.5
+  _enemyDefeatEffectPrefab: {fileID: 3126728776885778194, guid: b34acfd2a36a78f4ebf12c3403f7366f, type: 3}
+  _enemyHideDelaySeconds: 0.3
 --- !u!1001 &599547426
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1778,13 +1780,13 @@ MonoBehaviour:
   _nodeRoot: {fileID: 705517943}
   _nodePrefab: {fileID: 8817182284471627091, guid: 968dd960b71d2e84988ce519da8bda33, type: 3}
   _slotPositions:
-  - {x: -340, y: -65}
-  - {x: -270, y: -65}
-  - {x: -200, y: -65}
-  - {x: -130, y: -65}
-  - {x: -60, y: -65}
-  - {x: 10, y: -65}
-  _spawnPosition: {x: 80, y: -65}
+  - {x: -305, y: -65}
+  - {x: -249, y: -65}
+  - {x: -193, y: -65}
+  - {x: -137, y: -65}
+  - {x: -81, y: -65}
+  - {x: -25, y: -65}
+  _spawnPosition: {x: 31, y: -65}
   _shiftDuration: 1.2
   _shiftEase: 6
   _exitScale: 1.5
