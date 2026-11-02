@@ -22,7 +22,8 @@ public class StatusEffectOverhead_ParentView : MonoBehaviour
     FieldCharacter_ParentView _fieldCharacterParentView;
 
     [Inject]
-    public void Construct(AllyStatus_ViewModel allyStatusViewModel, EnemyStatus_ViewModel enemyStatusViewModel, StatusEffectDisplay_ViewModel statusEffectDisplayViewModel, BattleIntro_ViewModel battleIntroViewModel, FieldCharacter_ParentView fieldCharacterParentView)
+    public void Construct(AllyStatus_ViewModel allyStatusViewModel, EnemyStatus_ViewModel enemyStatusViewModel, StatusEffectDisplay_ViewModel statusEffectDisplayViewModel, BattleIntro_ViewModel battleIntroViewModel, FieldCharacter_ParentView fieldCharacterParentView,
+        SpecialParameterDisplay_ViewModel specialParameterDisplayViewModel)
     {
         _fieldCharacterParentView = fieldCharacterParentView;
 
@@ -30,6 +31,8 @@ public class StatusEffectOverhead_ParentView : MonoBehaviour
         {
             var view = Instantiate(_nodePrefab, _nodeRoot);
             view.Bind(statusEffectDisplayViewModel.ObserveEffects(character.Id));
+            // 特殊パラメータ(ボルテージ)を持つキャラは、アイコン列の横に値を出す
+            view.BindSpecialParameter(specialParameterDisplayViewModel.ObserveText(character));
             _nodes.Add((character, view));
         }
 

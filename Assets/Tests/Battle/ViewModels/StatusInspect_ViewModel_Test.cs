@@ -301,6 +301,198 @@ public class StatusInspect_ViewModel_Test : InputTestFixture
         CollectionAssert.AreEqual(new[] { "加速", "毒", "気合" }, new[] { rows[1].Name, rows[2].Name, rows[3].Name });
     }
 
+    // ---- 特殊パラメータ(ボルテージ)の行(ticket-364) ----
+
+    // 特殊パラメータの行は、キャラの行ではない(効果の行と同じ見た目で出す)
+    [Test]
+    public void 特殊パラメータの行はキャラの行ではない()
+    {
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { CreateSpecialParameter("ボルテージ", 0, 5, "説明") };
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.IsFalse(_viewModel.Rows.CurrentValue[1].IsCharacter);
+    }
+
+    // SpecialParameterManagerを渡さないとき、特殊パラメータの行の名前は「<名前> <初期値>/<最大値>」
+    [Test]
+    public void 管理を渡さないとき特殊パラメータの行の名前は名前と初期値と最大値()
+    {
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { CreateSpecialParameter("ボルテージ", 2, 10, "説明") };
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual("ボルテージ 2/10", _viewModel.Rows.CurrentValue[1].Name);
+    }
+
+    // SpecialParameterManagerを渡すと、特殊パラメータの行の名前は「<名前> <今の値>/<最大値>」
+    [Test]
+    public void 特殊パラメータの行の名前は名前と今の値と最大値()
+    {
+        var voltage = CreateSpecialParameter("ボルテージ", 0, 10, "説明");
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { voltage };
+        var manager = new SpecialParameterManager();
+        manager.Register(_ally.Id, voltage);
+        manager.Increment(_ally.Id, voltage, 3);
+        var viewModel = new StatusInspect_ViewModel(_cursorSystem, _displayViewModel, manager);
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual("ボルテージ 3/10", viewModel.Rows.CurrentValue[1].Name);
+    }
+
+    // 今の値が最大値に達しているとき、特殊パラメータの行の名前は「<名前> <最大値>/<最大値>」
+    [Test]
+    public void 今の値が最大値のとき特殊パラメータの行の名前は最大値同士()
+    {
+        var voltage = CreateSpecialParameter("ボルテージ", 0, 5, "説明");
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { voltage };
+        var manager = new SpecialParameterManager();
+        manager.Register(_ally.Id, voltage);
+        manager.Increment(_ally.Id, voltage, 5);
+        var viewModel = new StatusInspect_ViewModel(_cursorSystem, _displayViewModel, manager);
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual("ボルテージ 5/5", viewModel.Rows.CurrentValue[1].Name);
+    }
+
+    // SpecialParameterManagerを渡しても、そのキャラに特殊パラメータが登録されていなければ初期値を出す
+    [Test]
+    public void 管理に未登録の特殊パラメータは初期値を出す()
+    {
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { CreateSpecialParameter("ボルテージ", 1, 10, "説明") };
+        var viewModel = new StatusInspect_ViewModel(_cursorSystem, _displayViewModel, new SpecialParameterManager());
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual("ボルテージ 1/10", viewModel.Rows.CurrentValue[1].Name);
+    }
+
+    // 特殊パラメータの行の説明文は、特殊パラメータのアセットに書いたDescriptionそのまま
+    [Test]
+    public void 特殊パラメータの行の説明文はアセットのDescriptionそのまま()
+    {
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset>
+        {
+            CreateSpecialParameter("ボルテージ", 0, 5, "自身の行動が終わるたびに1上がる。"),
+        };
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual("自身の行動が終わるたびに1上がる。", _viewModel.Rows.CurrentValue[1].Description);
+    }
+
+    // 特殊パラメータのアセットのDescriptionがnullのとき、行の説明文は空文字になる(表示側で「説明なし」を出せるように)
+    [Test]
+    public void 特殊パラメータのDescriptionがnullなら説明文は空文字()
+    {
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { CreateSpecialParameter("ボルテージ", 0, 5, null) };
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual(string.Empty, _viewModel.Rows.CurrentValue[1].Description);
+    }
+
+    // SpecialParameterManagerを渡すと、特殊パラメータの行のアイコンの数字(残りターンの位置)には今の値が出る
+    [Test]
+    public void 特殊パラメータの行のアイコンの数字は今の値()
+    {
+        var voltage = CreateSpecialParameter("ボルテージ", 0, 10, "説明");
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { voltage };
+        var manager = new SpecialParameterManager();
+        manager.Register(_ally.Id, voltage);
+        manager.Increment(_ally.Id, voltage, 4);
+        var viewModel = new StatusInspect_ViewModel(_cursorSystem, _displayViewModel, manager);
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual(4, viewModel.Rows.CurrentValue[1].EffectIcon.RemainingTurns);
+    }
+
+    // SpecialParameterManagerを渡さないとき、特殊パラメータの行のアイコンの数字には初期値が出る
+    [Test]
+    public void 管理を渡さないとき特殊パラメータの行のアイコンの数字は初期値()
+    {
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { CreateSpecialParameter("ボルテージ", 3, 10, "説明") };
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual(3, _viewModel.Rows.CurrentValue[1].EffectIcon.RemainingTurns);
+    }
+
+    // 特殊パラメータの行のアイコンの仮表示の文字は、特殊パラメータ名の1文字目
+    [Test]
+    public void 特殊パラメータの行のアイコンの文字は名前の1文字目()
+    {
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { CreateSpecialParameter("ボルテージ", 0, 5, "説明") };
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.AreEqual("ボ", _viewModel.Rows.CurrentValue[1].EffectIcon.PlaceholderLetter);
+    }
+
+    // 特殊パラメータの行のアイコンは、バフの地の色で出す
+    [Test]
+    public void 特殊パラメータの行のアイコンはバフの地の色()
+    {
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { CreateSpecialParameter("ボルテージ", 0, 5, "説明") };
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        Assert.IsTrue(_viewModel.Rows.CurrentValue[1].EffectIcon.IsBuff);
+    }
+
+    // 特殊パラメータの行の開閉状態は、Model側の特殊パラメータの行の開閉状態と一致する(Enterで説明文を開いたとき)
+    [Test]
+    public void 特殊パラメータの行の開閉状態はModel側と一致する()
+    {
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { CreateSpecialParameter("ボルテージ", 0, 5, "説明") };
+        Press(_keyboard.dKey);
+        PressAndRelease(_keyboard.enterKey); // 勇者を開く
+        PressAndRelease(_keyboard.sKey);
+
+        PressAndRelease(_keyboard.enterKey); // ボルテージの説明文を開く
+
+        Assert.IsTrue(_viewModel.Rows.CurrentValue[1].IsExpanded);
+    }
+
+    // 特殊パラメータと効果の両方を持つキャラを開くと、ViewModelでも特殊パラメータの行が効果の行より上に並ぶ
+    [Test]
+    public void 特殊パラメータの行は効果の行より上に並ぶ()
+    {
+        _ally.SpecialParameters = new List<SpecialParameterDataAsset> { CreateSpecialParameter("ボルテージ", 0, 5, "説明") };
+        Apply(_ally, CreateBuff("加速", "a"));
+        Press(_keyboard.dKey);
+
+        PressAndRelease(_keyboard.enterKey);
+
+        var rows = _viewModel.Rows.CurrentValue;
+        CollectionAssert.AreEqual(new[] { "ボルテージ 0/5", "加速" }, new[] { rows[1].Name, rows[2].Name });
+    }
+
+    SpecialParameterDataAsset CreateSpecialParameter(string name, int initialValue, int maxValue, string description)
+    {
+        var asset = ScriptableObject.CreateInstance<SpecialParameterDataAsset>();
+        asset.Name = name;
+        asset.InitialValue = initialValue;
+        asset.MaxValue = maxValue;
+        asset.Description = description;
+        _created.Add(asset);
+        return asset;
+    }
+
     void Apply(CharacterStatus target, StatusEffectDataAsset effect)
     {
         Assert.IsTrue(_statusEffectManager.TryApply(target.Id, effect), "事前条件として効果が付与できていないとこのテストの意味がないため");

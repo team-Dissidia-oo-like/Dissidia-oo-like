@@ -93,8 +93,10 @@ public static class AbilityExecutor
             }
         }
 
+        // 使用者の攻撃力の倍率(加速)は、上のTriggeredBuffs付与の後に読む(薙ぎ払いが自分で付ける加速をその技から効かせる)
+        var attackMultiplier = context.GetAttackMultiplier(user.Id);
         var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager, random, damageMultiplier,
-            randomCandidates: isRandomOpponent ? targets : null, pickRandom: random ?? DefaultRandom);
+            randomCandidates: isRandomOpponent ? targets : null, pickRandom: random ?? DefaultRandom, attackMultiplier: attackMultiplier);
         if (isRandomOpponent)
         {
             // 以降のデバフ付与・追加効果・狙う相手・予約は、実際に当たった相手(重複なし、1発目に選んだ相手が先頭)で決める(D-201)
@@ -167,7 +169,8 @@ public static class AbilityExecutor
         var attackCount = counterAbility.CalculateAttackCount(context);
         var motionStateName = counterAbility.ResolveMotionStateName(context);
         var powerPerHit = counterAbility.CalculatePower(context);
-        var hits = CreateHits(counterAbility, powerPerHit, attackCount, counterer, new List<CharacterStatus> { attacker }, statusEffectManager, random); // 反撃にもクリティカルが乗る(D-230)。大地の魔力の倍率は掛けない
+        var hits = CreateHits(counterAbility, powerPerHit, attackCount, counterer, new List<CharacterStatus> { attacker }, statusEffectManager, random, // 反撃にもクリティカルが乗る(D-230)。大地の魔力の倍率は掛けない
+            attackMultiplier: context.GetAttackMultiplier(counterer.Id));
         abilityMotionState.RequestMotion(new AbilityMotionRequest(counterer.Id, counterAbility.Name, motionStateName, hits, counterAbility.Attribute, counterAbility.AttackType, attacker));
     }
 
@@ -180,7 +183,7 @@ public static class AbilityExecutor
     // damageMultiplier: 大地の魔力のような、守備・耐性・軽減を掛けた後のダメージに掛ける倍率(D-208)。回復量には掛けない
     // 使用者の与ダメージ倍率(D-244)も、技を選んだこの時点で読んでダメージに掛ける。回復量には掛けない
     static List<AbilityHit> CreateHits(AbilityDataAsset ability, float powerPerHit, int attackCount, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager, IRandomSource random = null, float damageMultiplier = 1f,
-        IReadOnlyList<CharacterStatus> randomCandidates = null, IRandomSource pickRandom = null)
+        IReadOnlyList<CharacterStatus> randomCandidates = null, IRandomSource pickRandom = null, float attackMultiplier = 1f)
     {
         // 1発ごとに相手を選び直す技(RandomOpponent)用。候補ごとの残りHPを発動時のダメージで積算して見積もり(実際のHPは見ない。D-202)、
         // 0以下になった相手を以降の発の候補から外す
@@ -191,6 +194,8 @@ public static class AbilityExecutor
         for (var hitIndex = 0; hitIndex < attackCount; hitIndex++)
         {
             var targetDamages = new List<AbilityHitTargetDamage>();
+            // 使用者の効果による、何発目かで変わる倍率(アドレナリン)。回復量には掛けない
+            var hitMultiplier = statusEffectManager?.GetHitDamageMultiplier(user.Id, hitIndex) ?? 1f;
             var hitTargets = targets;
             if (remainingHp != null)
             {
@@ -207,7 +212,7 @@ public static class AbilityExecutor
                 }
                 var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
                 var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
-                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier * dealtMultiplier * damageMultiplier, isCritical);
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier * dealtMultiplier * damageMultiplier * hitMultiplier, isCritical, attackMultiplier);
                 if (remainingHp != null) remainingHp[target] -= hitDamage;
                 // 弱点の印は、ダメージ計算と同じ時点の耐性で決める(D-225)。相手チームの対象だけで、味方への技は数えない
                 var isWeakness = target.Team != user.Team && target.IsWeakTo(ability.Attribute);
@@ -262,7 +267,7 @@ public static class AbilityExecutor
     // 使用者の与ダメージ倍率も掛ける(D-245)
     public static int PredictDamagePerHit(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context) =>
         CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute,
-            context.GetDamageTakenMultiplier(target.Id, includeOneHit: false) * context.GetDamageDealtMultiplier(user.Id));
+            context.GetDamageTakenMultiplier(target.Id, includeOneHit: false) * context.GetDamageDealtMultiplier(user.Id), attackMultiplier: context.GetAttackMultiplier(user.Id));
 
     // 全ヒットの合計の予測。1ヒットで解除される軽減(気合)は最初の1ヒットだけに掛ける。敵AIの「倒せる」判定が使う(D-196)。
     // 予測のために軽減の効果は使わない(外さない)
@@ -273,12 +278,12 @@ public static class AbilityExecutor
 
         var power = ability.CalculatePower(context);
         var firstHit = CalculateRoundedDamagePerHit(power, user, target, ability.AttackType, ability.Attribute,
-            context.GetDamageTakenMultiplier(target.Id, includeOneHit: true) * context.GetDamageDealtMultiplier(user.Id));
+            context.GetDamageTakenMultiplier(target.Id, includeOneHit: true) * context.GetDamageDealtMultiplier(user.Id), attackMultiplier: context.GetAttackMultiplier(user.Id));
         return firstHit + PredictDamagePerHit(ability, user, target, context) * (attackCount - 1);
     }
 
-    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false) =>
-        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical));
+    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f) =>
+        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical, attackMultiplier));
 
     // そのヒットで使う、1ヒットで解除される軽減を外す処理。使う軽減が無ければnull
     internal static Action CreateConsumeAction(StatusEffectManager statusEffectManager, CharacterStatus target, DamageTaken taken)
@@ -302,9 +307,10 @@ public static class AbilityExecutor
     // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
     // damageTakenMultiplierには、呼び出し側が使用者の与ダメージ倍率(D-244)も掛けて渡す
     // トラップ(TrapExecutor)も同じ式を使う(D-160)。乱数は引かず、クリティカルかは判定済みの値を受け取る(予測・トラップは常にfalse。D-214)
-    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false)
+    // attackMultiplierは使用者の攻撃力に掛ける倍率(加速)。トラップは掛けない(既定の1)
+    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f)
     {
-        var rawDamage = power + (user.Attack - target.Defense);
+        var rawDamage = power + (user.Attack * attackMultiplier - target.Defense);
         var attributeMultiplier = 1f - target.GetAttributeResistance(attribute);
         var attackTypeMultiplier = 1f - target.GetAttackTypeResistance(attackType);
         var criticalMultiplier = isCritical ? CriticalRule.Multiplier : 1f;
