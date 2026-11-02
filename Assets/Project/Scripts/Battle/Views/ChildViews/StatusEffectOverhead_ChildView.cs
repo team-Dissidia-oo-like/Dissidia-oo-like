@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using R3;
+using TMPro;
 using UnityEngine;
 
 // キャラクター1体ぶんの状態効果アイコン列を、そのキャラクターの3Dモデルの頭上に追従表示する。
@@ -8,6 +9,7 @@ using UnityEngine;
 public class StatusEffectOverhead_ChildView : MonoBehaviour
 {
     [SerializeField] StatusEffectList_View _statusEffectList; // 頭上に並べる状態効果アイコン列
+    [SerializeField] TMP_Text _specialParameterText; // 頭上に出す特殊パラメータ(ボルテージ)の値。持たないキャラでは非表示にする
 
     Transform _target; // 追従先(キャラクターの3Dモデルのtransform)。未設定の間は追従しない
     RectTransform _canvasRectTransform; // 自身が属するCanvas(のRoot)のRectTransform。ScreenPointToLocalPointInRectangle用
@@ -25,6 +27,19 @@ public class StatusEffectOverhead_ChildView : MonoBehaviour
             return;
         }
         _statusEffectList.Bind(effects);
+    }
+
+    // 特殊パラメータの表示を流れに合わせて書き換える。textがnull(特殊パラメータを持たないキャラ)なら表示を消す
+    public void BindSpecialParameter(Observable<string> text)
+    {
+        if (_specialParameterText == null) return;
+        if (text == null)
+        {
+            _specialParameterText.gameObject.SetActive(false);
+            return;
+        }
+        _specialParameterText.gameObject.SetActive(true);
+        text.Subscribe(value => _specialParameterText.text = value).AddTo(this);
     }
 
     // 追従先を設定し、その場で1回位置を合わせる。キャラクターの3Dモデル配置(戦闘開始演出)の完了後に呼ばれる
