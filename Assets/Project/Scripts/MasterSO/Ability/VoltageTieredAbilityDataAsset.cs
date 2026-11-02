@@ -10,6 +10,8 @@ public class VoltageTieredAbilityDataAsset : AbilityDataAsset
     {
         public int MinVoltage;
         public int AttackCount;
+        // この段階で再生するstate名。AttackCountと同じ数のOnHitを置いたstateを指定する
+        public string MotionStateName;
         // この段階のアビリティ選択での表示名(例: 薙ぎ払い+)。空ならパネルを裏返さない
         public string EnhancedName;
     }
@@ -20,6 +22,20 @@ public class VoltageTieredAbilityDataAsset : AbilityDataAsset
     public override int CalculateAttackCount(IAbilityContext context)
     {
         return TryFindTier(context, out var tier) ? tier.AttackCount : AttackCount;
+    }
+
+    // 選ばれた段階のstate名。どの段階も満たさなければ土台のMotionStateName
+    public override string ResolveMotionStateName(IAbilityContext context)
+    {
+        if (!TryFindTier(context, out var tier)) return MotionStateName;
+
+        if (string.IsNullOrEmpty(tier.MotionStateName))
+        {
+            // 攻撃回数だけ段階の値になり、OnHitの数が合わない土台のstateを再生することになる
+            Debug.LogWarning($"{nameof(VoltageTieredAbilityDataAsset)}({name}): MinVoltage {tier.MinVoltage}の段階のMotionStateNameが未設定です。土台のMotionStateName({MotionStateName})を使います。");
+            return MotionStateName;
+        }
+        return tier.MotionStateName;
     }
 
     // 選ばれた段階のEnhancedName。どの段階も満たさない、または段階のEnhancedNameが空なら変化なし(null)
