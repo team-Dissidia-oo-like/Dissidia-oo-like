@@ -13,6 +13,9 @@ public class AbilityDataAsset : ScriptableObject
     // 戦闘中に使える最大回数。0以下は無制限(EXのアビリティ・敵のアビリティ)。Notionのアビリティの「使用可能回数」と同じ値を入れる(D-207)
     [Min(0)] public int MaxUses;
 
+    // 持ち主が素のAttackで、Defense 100の相手に1発当てたときのダメージ(回復技なら1発の回復量)。
+    // 実際の値はAttackの増減・相手のDefense・耐性などで変わる(AbilityExecutor.CalculateDamagePerHit)
+    [Tooltip("持ち主が素のAttackで、Defense 100の相手に1発当てたときのダメージ(回復技は回復量)")]
     public float Power;
     public int AttackCount;
     public AttackType AttackType;
