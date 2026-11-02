@@ -61,6 +61,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<EnemyStatus_ViewModel>(Lifetime.Singleton);
         // 対応表はInspectorで設定するアセットで未設定(null)もありうるため、型登録ではなく生成関数で渡す
         builder.Register(resolver => new StatusEffectDisplay_ViewModel(resolver.Resolve<StatusEffectManager>(), _statusEffectIconTable), Lifetime.Singleton);
+        builder.Register<SpecialParameterDisplay_ViewModel>(Lifetime.Singleton);
         builder.Register<StatusInspect_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleIntro_ViewModel>(Lifetime.Singleton);
         builder.Register<BattlePause_ViewModel>(Lifetime.Singleton);
