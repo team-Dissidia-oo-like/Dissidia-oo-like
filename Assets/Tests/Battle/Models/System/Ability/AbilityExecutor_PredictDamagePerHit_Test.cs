@@ -25,15 +25,15 @@ public class AbilityExecutor_PredictDamagePerHit_Test
 
     // 威力・攻撃力・防御力・属性耐性・攻撃属性耐性・丸め方の組み合わせで、予測値が実行時の1発のダメージと一致する
     // (power, attack, defense, fireResistance, meleeResistance)
-    [TestCase(10f, 0f, 0f, 0f, 0f)]          // 基本: 10
-    [TestCase(10f, 5f, 3f, 0f, 0f)]          // 攻撃力加算・防御力減算: 12
-    [TestCase(20f, 0f, 0f, 0.5f, 0f)]        // 属性耐性: 10
-    [TestCase(20f, 0f, 0f, -0.5f, 0f)]       // 属性弱点: 30
-    [TestCase(20f, 0f, 0f, 0f, 0.25f)]       // 攻撃属性耐性: 15
-    [TestCase(10.6f, 0f, 0f, 0f, 0f)]        // 丸めで切り上がる: 11
-    [TestCase(10.4f, 0f, 0f, 0f, 0f)]        // 丸めで切り捨てられる: 10
-    [TestCase(7f, 0f, 0f, 0.5f, 0f)]         // 3.5の丸め(実行時と同じ丸め方になること)
-    [TestCase(10f, 0f, 100f, 0f, 0f)]        // 防御力が上回る: 0
+    [TestCase(10f, 0f, 0f, 0f, 0f)]
+    [TestCase(10f, 5f, 3f, 0f, 0f)]
+    [TestCase(20f, 0f, 0f, 0.5f, 0f)]
+    [TestCase(20f, 0f, 0f, -0.5f, 0f)]
+    [TestCase(20f, 0f, 0f, 0f, 0.25f)]
+    [TestCase(10.6f, 0f, 0f, 0f, 0f)]
+    [TestCase(10.4f, 0f, 0f, 0f, 0f)]
+    [TestCase(7f, 0f, 0f, 0.5f, 0f)]
+    [TestCase(10f, 0f, 100f, 0f, 0f)]
     public void PredictDamagePerHit_実行時の1発のダメージと一致する(float power, float attack, float defense, float fireResistance, float meleeResistance)
     {
         var (statusEffectManager, specialParameterManager, user, target, characters) = CreateBattle();
