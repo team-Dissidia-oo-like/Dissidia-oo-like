@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using R3;
 
 // 特殊パラメータ(例: ボルテージ)は持続ターンで消えるバフ・デバフと異なり、
 // 明示的なリセット以外では消えない永続カウンタとして扱う。
@@ -29,6 +30,14 @@ public class SpecialParameterManager
     {
         var entry = GetOrCreateList(characterId).FirstOrDefault(p => p.Asset == parameter);
         return entry?.Value ?? parameter.InitialValue;
+    }
+
+    // 値の変化を購読する(頭上のボルテージの表示など)。購読した瞬間に今の値を流し、その後は値が変わるたびに流す(同じ値なら流さない)。
+    // 未登録なら初期値を1回だけ流す
+    public Observable<int> ObserveValue(string characterId, SpecialParameterDataAsset parameter)
+    {
+        var entry = GetOrCreateList(characterId).FirstOrDefault(p => p.Asset == parameter);
+        return entry != null ? entry.ObservableValue : Observable.Return(parameter.InitialValue);
     }
 
     // 登録済みの特殊パラメータの値をamount分増減する(0〜MaxValueの範囲でクランプ)。未登録なら何もしない。

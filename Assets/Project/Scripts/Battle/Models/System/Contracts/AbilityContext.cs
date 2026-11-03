@@ -17,6 +17,9 @@ public interface IAbilityContext
 
     // characterIdが今与えるダメージにかかる倍率(敵AIの予測用。D-244・D-245)。既定は変化なし
     float GetDamageDealtMultiplier(string characterId) => 1f;
+
+    // characterIdの攻撃力に掛ける倍率(加速)。そのキャラの特殊パラメータの値で決まる。既定は変化なし
+    float GetAttackMultiplier(string characterId) => 1f;
 }
 
 public interface ICharacterBuffState
@@ -74,4 +77,6 @@ public class AbilityContext : IAbilityContext
         _statusEffectManager.GetDamageTakenMultiplier(characterId, includeOneHit);
     public float GetDamageDealtMultiplier(string characterId) =>
         _statusEffectManager.GetDamageDealtMultiplier(characterId);
+    public float GetAttackMultiplier(string characterId) =>
+        _statusEffectManager.GetAttackMultiplier(characterId, parameter => _specialParameterManager.GetValue(characterId, parameter));
 }

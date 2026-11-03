@@ -34,6 +34,12 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<SpecialParameterManager>(Lifetime.Singleton);
         builder.Register<AbilityUseManager>(Lifetime.Singleton);
         builder.Register<SpecialParameterTriggerSystem>(Lifetime.Singleton);
+        // SpecialParameterTriggerSystemは、コンストラクタで特殊パラメータの登録とTurnEnded・HPの購読を行うだけで
+        // 他クラスから依存注入されないため、明示的にResolveして構築を強制する。
+        // 頭上のボルテージ表示(StatusEffectOverhead_ParentView)が値を購読するより先に登録を済ませる必要がある。
+        // RegisterComponentInHierarchyは呼んだ時点で自身を構築するコールバックを積むので、その登録(下の3.)より前のここで積む
+        // (未登録のまま購読すると初期値が1回流れるだけで、その後の増加が表示に届かない)
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<SpecialParameterTriggerSystem>());
         builder.Register<BattleInput>(Lifetime.Singleton);
         builder.Register<BattleMenuManager>(Lifetime.Singleton);
         builder.Register<BattleCursorSystem>(Lifetime.Singleton);
@@ -61,6 +67,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<EnemyStatus_ViewModel>(Lifetime.Singleton);
         // 対応表はInspectorで設定するアセットで未設定(null)もありうるため、型登録ではなく生成関数で渡す
         builder.Register(resolver => new StatusEffectDisplay_ViewModel(resolver.Resolve<StatusEffectManager>(), _statusEffectIconTable), Lifetime.Singleton);
+        builder.Register<SpecialParameterDisplay_ViewModel>(Lifetime.Singleton);
         builder.Register<StatusInspect_ViewModel>(Lifetime.Singleton);
         builder.Register<BattleIntro_ViewModel>(Lifetime.Singleton);
         builder.Register<BattlePause_ViewModel>(Lifetime.Singleton);
@@ -108,9 +115,6 @@ public class BattleLifetimeScope : LifetimeScope
         // StatusInspect_ParentView(バフ・デバフ確認画面)も他のクラスから依存注入されないため、明示的にResolveして構築を強制する。
         // StatusInspectCursorSystemはこのViewが注入するStatusInspect_ViewModel経由で構築される
         builder.RegisterBuildCallback(resolver => resolver.Resolve<StatusInspect_ParentView>());
-        // SpecialParameterTriggerSystemも同様に、コンストラクタで特殊パラメータの登録と
-        // TurnEnded・HPの購読を行うだけで他クラスから依存注入されないため、明示的にResolveして構築を強制する
-        builder.RegisterBuildCallback(resolver => resolver.Resolve<SpecialParameterTriggerSystem>());
     }
 
     // Edit画面のSubmitを経由していない(BattleSetupDataが空の)場合のみ、Inspectorで指定した仮データで埋める。

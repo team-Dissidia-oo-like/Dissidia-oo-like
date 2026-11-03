@@ -120,6 +120,8 @@ public class BattleLoop
                 isExtraTurn = true;
             }
 
+            // 加速を持っていれば、次の行動順を1つ上げる。EndTurn(持続ターンの消化)より前に行い、付いている最後の手番でも上げる
+            TurnEndHastenExecutor.Apply(actor, _statusEffectManager, _turnOrderCalculator, _characters);
             _turnManager.EndTurn(actor);
 
             await UniTask.Yield(cancellation);

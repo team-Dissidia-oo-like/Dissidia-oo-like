@@ -7,9 +7,12 @@ using UnityEngine;
 // 効果のアイコンは頭上の列と同じ見た目にするため、StatusEffectDisplay_ViewModelの写し方(ToIconData)を使う。
 public class StatusInspect_ViewModel
 {
-    public StatusInspect_ViewModel(StatusInspectCursorSystem cursorSystem, StatusEffectDisplay_ViewModel statusEffectDisplayViewModel)
+    // specialParameterManager: 特殊パラメータの行に出す今の値を読む。nullなら初期値を出す
+    public StatusInspect_ViewModel(StatusInspectCursorSystem cursorSystem, StatusEffectDisplay_ViewModel statusEffectDisplayViewModel,
+        SpecialParameterManager specialParameterManager = null)
     {
         _statusEffectDisplayViewModel = statusEffectDisplayViewModel;
+        _specialParameterManager = specialParameterManager;
 
         Rows = cursorSystem.Rows
             .Select(rows => (IReadOnlyList<StatusInspectRowData>)rows.Select(ToRowData).ToList())
@@ -18,6 +21,7 @@ public class StatusInspect_ViewModel
     }
 
     readonly StatusEffectDisplay_ViewModel _statusEffectDisplayViewModel;
+    readonly SpecialParameterManager _specialParameterManager;
 
     // 表示する行(上から順)。確認中でなければ空
     public ReadOnlyReactiveProperty<IReadOnlyList<StatusInspectRowData>> Rows { get; }
@@ -30,9 +34,26 @@ public class StatusInspect_ViewModel
         {
             return StatusInspectRowData.ForCharacter(ResolveCharacterName(row.Character), row.Character.Icon, row.IsExpanded);
         }
+        if (row.IsSpecialParameter)
+        {
+            return ToSpecialParameterRowData(row);
+        }
         var effect = row.Effect;
         return StatusInspectRowData.ForEffect(effect.Name, _statusEffectDisplayViewModel.ToIconData(effect), effect.Asset.Description, row.IsExpanded);
     }
+
+    // 特殊パラメータの行は効果の行と同じ見た目で出す。名前の後ろに「今の値/最大値」を付け、アイコンはバフの地の色に名前の1文字目、
+    // 右下の数字(効果では残りターン)には今の値を出す
+    StatusInspectRowData ToSpecialParameterRowData(StatusInspectRow row)
+    {
+        var parameter = row.SpecialParameter;
+        int value = _specialParameterManager?.GetValue(row.Character.Id, parameter) ?? parameter.InitialValue;
+        var icon = new StatusEffectIconData(null, FirstLetter(parameter.Name), true, EffectFrame.None, value, 0);
+        return StatusInspectRowData.ForEffect($"{parameter.Name} {value}/{parameter.MaxValue}", icon, parameter.Description, row.IsExpanded);
+    }
+
+    static string FirstLetter(string name) =>
+        string.IsNullOrEmpty(name) ? string.Empty : System.Globalization.StringInfo.GetNextTextElement(name);
 
     // 敵は同じ名前の個体を見分けるため、名前の後ろにPartyIndex由来のA/B/Cを付ける(頭上パネルのアルファベットIDと同じ対応)
     static string ResolveCharacterName(CharacterStatus character) =>

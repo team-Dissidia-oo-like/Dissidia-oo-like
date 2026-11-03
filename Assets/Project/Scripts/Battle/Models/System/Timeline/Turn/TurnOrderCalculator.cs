@@ -28,6 +28,9 @@ public class TurnOrderCalculator
     // Delayが対象のゲージを実際に書き換えた直後に発火する(行動順が変わったことをViewへ知らせるため)。何も変えずに戻ったときは発火しない
     public event Action Delayed;
 
+    // Hastenが対象のゲージを実際に書き換えた直後に発火する(行動順が変わったことをViewへ知らせるため)。何も変えずに戻ったときは発火しない
+    public event Action Hastened;
+
     // characters のゲージを書き換えずに、今後 turnCount ターン分の行動順を予測する
     public IReadOnlyList<TurnNode> Simulate(IReadOnlyList<CharacterStatus> characters, int turnCount)
     {
@@ -106,6 +109,41 @@ public class TurnOrderCalculator
             + (nextActorTurnCount - 1) * ActionThreshold / nextActor.Speed;
         target.NextTurnCount = ActionThreshold - target.Speed * (ticksForNext + DelayEpsilon);
         Delayed?.Invoke();
+    }
+
+    // targetの次の行動予定を、現在の行動順予測(Simulate)で1つ前(直前に控える別キャラのその出番の直前)にずらす。Delayの逆(加速)。
+    // targetが既に次に行動する(予測の先頭)なら何もしない。
+    // 直前の別キャラがすでにしきい値に達している(待ち0)ときは、同時到達になり素早さの比べ合いで決まるので、追い越せないことがある
+    public void Hasten(CharacterStatus target, IReadOnlyList<CharacterStatus> characters)
+    {
+        int previewSize = characters.Count * 4 + 4;
+        var preview = Simulate(characters, previewSize);
+
+        int targetIndex = -1;
+        for (int i = 0; i < preview.Count; i++)
+        {
+            if (preview[i].Actor == target)
+            {
+                targetIndex = i;
+                break;
+            }
+        }
+        if (targetIndex <= 0)
+        {
+            return;
+        }
+
+        // 直前の別キャラが、それより前にも出番を持つ(素早い)場合、追い越すのはその何回目かの出番(Delayと同じ数え方)
+        var previousActor = preview[targetIndex - 1].Actor;
+        int previousActorTurnCount = 0;
+        for (int i = 0; i < targetIndex; i++)
+        {
+            if (preview[i].Actor == previousActor) previousActorTurnCount++;
+        }
+        float ticksForPrevious = TicksToThreshold(previousActor.Speed, previousActor.NextTurnCount)
+            + (previousActorTurnCount - 1) * ActionThreshold / previousActor.Speed;
+        target.NextTurnCount = ActionThreshold - target.Speed * Math.Max(0f, ticksForPrevious - DelayEpsilon);
+        Hastened?.Invoke();
     }
 
     static float[] CaptureGauges(IReadOnlyList<CharacterStatus> characters)

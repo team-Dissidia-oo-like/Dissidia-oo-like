@@ -36,6 +36,16 @@ public abstract class StatusEffectDataAsset : ScriptableObject
     // 持ち主が攻撃を受けたときに撃つ反撃のアビリティ。既定はnull(反撃しない)。反撃の構えが上書きして返す(D-233)
     public virtual AbilityDataAsset CounterAbility => null;
 
+    // 付与中、持ち主の攻撃力に掛ける倍率(1=変化なし)。ダメージを計算する時点で読む。特殊パラメータの値で変わる効果(加速)のために、
+    // 持ち主の特殊パラメータの値を引く関数を受け取る。複数の効果の倍率は掛け合わせる
+    public virtual float GetAttackMultiplier(System.Func<SpecialParameterDataAsset, int> getSpecialParameterValue) => 1f;
+
+    // 付与中、持ち主が与えるダメージに、技の何発目か(hitIndex。0始まり)に応じて掛ける倍率(1=変化なし)。回復量には掛けない(アドレナリン)
+    public virtual float GetHitDamageMultiplier(int hitIndex) => 1f;
+
+    // trueなら、持ち主の手番の終わりに、持ち主の次の行動順を1つ上げる(加速)。複数付いていても上げるのは1つだけ
+    public virtual bool HastensOnOwnTurnEnd => false;
+
     private void OnValidate()
     {
         if (string.IsNullOrEmpty(id))

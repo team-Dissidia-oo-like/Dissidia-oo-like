@@ -49,6 +49,9 @@ public class StatusInspectCursorSystem
     // 説明文を開いている効果(null=どれも開いていない)
     ActiveStatusEffect _expandedEffect;
 
+    // 説明文を開いている特殊パラメータ(null=どれも開いていない)。効果と同じく、開けるのは説明文1つだけ
+    SpecialParameterDataAsset _expandedSpecialParameter;
+
     // 前回のMove入力での上下方向(-1=上, 1=下, 0=なし)。上下が新たに押されたときだけカーソルを動かすために使う。
     // 確認中でなくても更新し続け、Sを押したままDを押した瞬間にカーソルが動かないようにする
     int _previousVertical;
@@ -78,6 +81,7 @@ public class StatusInspectCursorSystem
         _expandedCharacter = null;
         _expandedEffects.Clear();
         _expandedEffect = null;
+        _expandedSpecialParameter = null;
     }
 
     void OnMove(Dictionary<Vector, bool> moveVector)
@@ -110,10 +114,19 @@ public class StatusInspectCursorSystem
         {
             ToggleCharacter(row.Character);
         }
-        else
+        else if (row.IsSpecialParameter)
         {
             // 説明文は行にならないので、開閉しても行の並びは変わらずカーソルもそのまま
-            _expandedEffect = _expandedEffect == row.Effect ? null : row.Effect;
+            bool isOpening = _expandedSpecialParameter != row.SpecialParameter;
+            _expandedEffect = null;
+            _expandedSpecialParameter = isOpening ? row.SpecialParameter : null;
+            PublishRows();
+        }
+        else
+        {
+            bool isOpening = _expandedEffect != row.Effect;
+            _expandedSpecialParameter = null;
+            _expandedEffect = isOpening ? row.Effect : null;
             PublishRows();
         }
     }
@@ -134,11 +147,13 @@ public class StatusInspectCursorSystem
         PublishRows();
     }
 
-    // characterより上に並ぶ効果の行の数(開いているキャラがcharacterより上にあるときだけその効果数)
+    // characterより上に並ぶ特殊パラメータ・効果の行の数(開いているキャラがcharacterより上にあるときだけその数)
     int RowCountBefore(CharacterStatus character)
     {
         if (_expandedCharacter == null) return 0;
-        return _characters.IndexOf(_expandedCharacter) < _characters.IndexOf(character) ? _expandedEffects.Count : 0;
+        return _characters.IndexOf(_expandedCharacter) < _characters.IndexOf(character)
+            ? _expandedCharacter.SpecialParameters.Count + _expandedEffects.Count
+            : 0;
     }
 
     void PublishRows()
@@ -149,6 +164,11 @@ public class StatusInspectCursorSystem
             bool isExpanded = character == _expandedCharacter;
             rows.Add(new StatusInspectRow(character, null, isExpanded));
             if (!isExpanded) continue;
+            // 特殊パラメータ(ボルテージ)は効果より上に並べる。値は行に持たせず、表示側が開いた時点の値を読む
+            foreach (var parameter in character.SpecialParameters)
+            {
+                rows.Add(StatusInspectRow.ForSpecialParameter(character, parameter, parameter == _expandedSpecialParameter));
+            }
             foreach (var effect in _expandedEffects)
             {
                 rows.Add(new StatusInspectRow(character, effect, effect == _expandedEffect));
