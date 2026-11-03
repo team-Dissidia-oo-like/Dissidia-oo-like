@@ -22,7 +22,7 @@ public class TurnStartHealBuffDataAsset : BuffDataAsset
         target.Speed -= SpeedUpAmount;
     }
 
-    // 1回の回復量。付与者のAttack × HealAttackMultiplierを丸める(既存のダメージ・回復と同じ偶数丸め)。負にはならない。付与者がいなければ0
+    // 1回の回復量。付与者のAttack × HealAttackMultiplierを偶数丸め(Math.Roundの既定)で整数にする。アビリティのダメージ・回復量(切り捨て)とは丸め方が違う。負にはならない。付与者がいなければ0
     public int CalculateHealAmount(CharacterStatus source)
     {
         if (source == null) return 0;

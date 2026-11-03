@@ -283,7 +283,13 @@ public static class AbilityExecutor
     }
 
     static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f) =>
-        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical, attackMultiplier));
+        ToWholeAmount(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical, attackMultiplier));
+
+    // floatの掛け算の誤差で、ちょうどの値(50など)が49.99999になっても切り捨てで1減らないよう、切り捨ての前に足す値
+    const float FloorTolerance = 1e-4f;
+
+    // ダメージ・回復量を整数にする。端数は切り捨てる(トラップも同じ)
+    internal static int ToWholeAmount(float amount) => (int)Math.Floor(amount + FloorTolerance);
 
     // そのヒットで使う、1ヒットで解除される軽減を外す処理。使う軽減が無ければnull
     internal static Action CreateConsumeAction(StatusEffectManager statusEffectManager, CharacterStatus target, DamageTaken taken)
@@ -312,7 +318,7 @@ public static class AbilityExecutor
     // 1発あたりの回復量 = max(0, Power × 使用者Attack / 使用者の素のAttack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
     // 最大HPでの頭打ちはHPへ反映するとき(CharacterStatus.ApplyHeal)に行い、ここでは掛けない(表示は計算値のまま)
     static int CalculateRoundedHealPerHit(float power, CharacterStatus user) =>
-        (int)Math.Round(Math.Max(0f, power * AttackRatio(user)));
+        ToWholeAmount(Math.Max(0f, power * AttackRatio(user)));
 
     // 1発あたりのダメージ = max(0, Power × (使用者Attack / 使用者の素のAttack) × 加速の倍率 × (DefenseCap - 対象Defense) / (DefenseCap - BenchmarkDefense)
     //                          × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
