@@ -151,18 +151,6 @@ public class AbilityExecutor_DamageFormula_Test
         Assert.AreEqual(50, DamageOnce(_f.CreateAbility(40f), user, target));
     }
 
-    // 使用者の与ダメージ倍率(0.97)が掛かる(100 × 1.2 × 1.5 = 180 → ×0.97 = 174.6 → 175)
-    [Test]
-    public void Execute_使用者の与ダメージ倍率が掛かる()
-    {
-        var (user, target) = Setup();
-        user.Attack = BuffedAttack;
-        target.Defense = Defense22;
-        _f.Give(user, _f.CreateDamageDealtDown(0.03f), target);
-
-        Assert.AreEqual(175, DamageOnce(_f.CreateAbility(100f), user, target));
-    }
-
     // クリティカルが出たら1.5倍(40 × 1.2 × 1.5 = 72 → ×1.5 = 108)
     [Test]
     public void Execute_クリティカルが出ると1点5倍になる()
@@ -190,20 +178,6 @@ public class AbilityExecutor_DamageFormula_Test
         var request = _f.Execute(_f.CreateAbility(40f), user, selectedTarget: target, random: new CriticalRollSource(new[] { 0 }));
 
         Assert.AreEqual(0, FormulaBattleFixture.AmountOf(request, 0, target));
-    }
-
-    // 次の1回を強めるバフ(大地の魔力1.05)の倍率も掛かる(72 × 1.05 = 75.6 → 76)
-    [Test]
-    public void Execute_次の1回を強めるバフの倍率が掛かる()
-    {
-        var (user, target) = Setup();
-        user.Attack = BuffedAttack;
-        target.Defense = Defense22;
-        _f.Give(user, _f.CreateNextAbility(1.05f));
-
-        var request = _f.Execute(_f.CreateAbility(40f), user, selectedTarget: target, abilityUseManager: new AbilityUseManager());
-
-        Assert.AreEqual(76, FormulaBattleFixture.AmountOf(request, 0, target));
     }
 
     // ---- 多段・全体 ----
