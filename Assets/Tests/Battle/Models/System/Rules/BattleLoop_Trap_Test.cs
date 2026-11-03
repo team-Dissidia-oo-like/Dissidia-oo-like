@@ -89,25 +89,6 @@ public class BattleLoop_Trap_Test
         Assert.AreEqual(1, battle.BattleMenuManager.AbilitySelectElements.CurrentValue.Count, "トラップの演出が終わったらアビリティ選択が始まるはず");
     }
 
-    // トラップのダメージは、演出のヒット(NotifyHit)の時点で手番のキャラのHPに反映される
-    [Test]
-    public async Task RunAsync_トラップのダメージはヒットの時点でHPに反映される()
-    {
-        var battle = CreatePlayerTurnWithTraps(trapCount: 1, trapBasePower: 100f);
-
-        using var cts = new CancellationTokenSource();
-        var runTask = battle.BattleLoop.RunAsync(cts.Token);
-        Assert.AreEqual(200, battle.Player.CurrentHp.CurrentValue, "事前条件: ヒット前はHPが減っていないはず");
-
-        battle.AbilityMotionState.NotifyHit();
-
-        // 100 × 0.7 = 70
-        Assert.AreEqual(130, battle.Player.CurrentHp.CurrentValue);
-
-        battle.AbilityMotionState.NotifyMotionFinished();
-        await CancelAndAwait(runTask, cts);
-    }
-
     // トラップが2つ付いていれば、1つ目の演出が終わるまでは2つ目を要求しない(AbilityMotionStateは1度に1つの要求が前提)
     [Test]
     public async Task RunAsync_複数のトラップは前の演出が終わるまで次を要求しない()

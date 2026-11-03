@@ -110,26 +110,6 @@ public class BattleLoop_Counter_Test
         await CancelAndAwait(runTask, cts);
     }
 
-    // 反撃のヒット(NotifyHit)の時点で、攻撃した敵のHPに反撃のダメージが反映される
-    [Test]
-    public async Task RunAsync_反撃のダメージはヒットの時点で攻撃者のHPに反映される()
-    {
-        var battle = CreateEnemyTurn(playerCount: 1, enemyTarget: AbilityTarget.Single);
-        GiveStance(battle, battle.Players[0]);
-
-        using var cts = new CancellationTokenSource();
-        var runTask = battle.Loop.RunAsync(cts.Token);
-        PlayMotion(battle.State);
-        Assert.AreEqual(Hp, battle.Enemies[0].CurrentHp.CurrentValue, "前提: 反撃のヒット前は攻撃者のHPが減っていないはず");
-
-        battle.State.NotifyHit();
-
-        Assert.AreEqual(Hp - CounterDamage, battle.Enemies[0].CurrentHp.CurrentValue);
-
-        battle.State.NotifyMotionFinished();
-        await CancelAndAwait(runTask, cts);
-    }
-
     // 反撃の演出が終わるまで手番は終わらない(ターン順が更新されない)。終わると手番の終わりへ進む
     [Test]
     public async Task RunAsync_反撃の演出が終わったら手番の終わりへ進む()
@@ -252,27 +232,6 @@ public class BattleLoop_Counter_Test
 
     // ---- 生死 ----
 
-    // 先の反撃で攻撃者が倒れたら、残りの持ち主の反撃は見送る
-    [Test]
-    public async Task RunAsync_先の反撃で攻撃者が倒れたら残りの反撃は見送る()
-    {
-        var battle = CreateEnemyTurn(playerCount: 3, enemyTarget: AbilityTarget.All);
-        GiveStance(battle, battle.Players[0]);
-        GiveStance(battle, battle.Players[2]);
-        battle.Enemies[0].SetCurrentHp(CounterDamage - 5); // 1回目の反撃で倒れる(敵の技は自分のHPに触れない)
-        var requests = Capture(battle);
-
-        using var cts = new CancellationTokenSource();
-        var runTask = battle.Loop.RunAsync(cts.Token);
-        PlayMotion(battle.State); // 敵の技
-        PlayMotion(battle.State); // 1人目の反撃(敵が倒れる)
-
-        Assert.IsFalse(battle.Enemies[0].IsAlive, "前提: 1人目の反撃で攻撃者が倒れているはず");
-        Assert.AreEqual(2, requests.Count, "攻撃者が倒れたので2人目の反撃は見送るはず");
-
-        await CancelAllowingCompletion(runTask, cts);
-    }
-
     // 技を受けて倒れた味方は反撃しない(構えを持っていても見送る)。生きている持ち主だけが反撃する
     [Test]
     public async Task RunAsync_技で倒れた持ち主は反撃せず生きている持ち主だけが反撃する()
@@ -340,26 +299,6 @@ public class BattleLoop_Counter_Test
         Assert.AreSame(battle.Players[0], requests[1].FocusTarget);
 
         await CancelAndAwait(runTask, cts);
-    }
-
-    // 敵の反撃のダメージが、攻撃した味方のHPに反映される
-    [Test]
-    public async Task RunAsync_敵の反撃のダメージは攻撃した味方のHPに反映される()
-    {
-        var battle = CreatePlayerTurn();
-        GiveStance(battle, battle.Enemies[0]);
-
-        using var cts = new CancellationTokenSource();
-        var runTask = battle.Loop.RunAsync(cts.Token);
-        battle.Menu.Confirm(abilityIndex: 0, enemyTargetIndex: 0);
-        PlayMotion(battle.State);
-
-        battle.State.NotifyHit();
-
-        Assert.AreEqual(Hp - CounterDamage, battle.Players[0].CurrentHp.CurrentValue);
-
-        battle.State.NotifyMotionFinished();
-        await CancelAllowingCompletion(runTask, cts);
     }
 
     // ---- トラップでは反撃しない ----

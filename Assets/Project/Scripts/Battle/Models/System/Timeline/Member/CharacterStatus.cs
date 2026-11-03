@@ -14,6 +14,7 @@ public class CharacterStatus
         Team = team;
         Speed = speed;
         Attack = attack;
+        BaseAttack = attack;
         Defense = defense;
         MaxHp = maxHp;
         _currentHp = new ReactiveProperty<int>(maxHp);
@@ -33,6 +34,9 @@ public class CharacterStatus
     public float NextTurnCount { get; set; }
     public float Speed { get; set; }
     public float Attack { get; set; }
+    // キャラクターデータから引き継いだ素のAttack。バフ・デバフで変わらない。
+    // アビリティのPowerは「持ち主が素のAttackで撃ったときの値」なので、ダメージ・回復量の式がAttackの増減の割合を求めるのに使う
+    public float BaseAttack { get; }
     public float Defense { get; set; }
     public int MaxHp { get; }
 

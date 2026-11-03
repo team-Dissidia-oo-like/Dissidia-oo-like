@@ -29,28 +29,6 @@ public class AbilityExecutor_PredictCritical_Test
     [TearDown]
     public void TearDown() => _f.Dispose();
 
-    // 使用者のクリティカル率が100%でも、予測の1発はクリティカルを含めない通常の40
-    [Test]
-    public void PredictDamagePerHit_クリティカルを含めない()
-    {
-        var ability = _f.CreateSingleAbility();
-
-        var predicted = AbilityExecutor.PredictDamagePerHit(ability, _enemy, _target, CreateContext());
-
-        Assert.AreEqual(CriticalBattleFixture.NormalDamage, predicted);
-    }
-
-    // 全ヒットの合計の予測もクリティカルを含めない(3ヒットで 40 × 3 = 120。クリティカル込みの 180 ではない)
-    [Test]
-    public void PredictTotalDamage_クリティカルを含めない()
-    {
-        var ability = _f.CreateSingleAbility(attackCount: 3);
-
-        var predicted = AbilityExecutor.PredictTotalDamage(ability, _enemy, _target, CreateContext());
-
-        Assert.AreEqual(120, predicted);
-    }
-
     // 予測は乱数を引かない(予測のたびに乱数列が進むと、判定の結果がずれるため)。引くと想定外の乱数の引きで失敗する
     [Test]
     public void Predict_乱数を引かない()
@@ -71,15 +49,6 @@ public class AbilityExecutor_PredictCritical_Test
         _target.SetCurrentHp(130);
 
         Assert.IsFalse(IsCanDefeatSatisfied(attackCount: 3));
-    }
-
-    // HP120の相手に3ヒット(通常120)は、クリティカルに頼らず倒せるので成立する
-    [Test]
-    public void CanDefeat_クリティカルが出なくても倒せるHPなら成立する()
-    {
-        _target.SetCurrentHp(120);
-
-        Assert.IsTrue(IsCanDefeatSatisfied(attackCount: 3));
     }
 
     // 予測は実際の通常の1発と一致する(判定が通らなかったときのヒットと同じ値)

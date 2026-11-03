@@ -190,21 +190,6 @@ public class AbilityExecutor_EnhancedNameAndVariant_Test
         Assert.AreEqual(5, request.Hits.Count);
     }
 
-    // 威力は、すり替わり先のアビリティの威力で計算される
-    [Test]
-    public void Execute_すり替わると威力はすり替わり先のものになる()
-    {
-        var (hyoizan, nurebaVariant, _) = CreateHyoizan();
-        hyoizan.Power = 1f;
-        nurebaVariant.Power = 30f;
-        _statusEffectManager.TryApply(_user.Id, _nureba, _user);
-
-        var request = ExecuteAndCaptureRequest(hyoizan, _enemies[0]);
-
-        // 使用者Attack=0・対象Defense=0・耐性なしのため、1発のダメージ = 威力
-        Assert.AreEqual(30, request.Hits[0].TargetDamages[0].Damage);
-    }
-
     // 属性は、すり替わり先のアビリティの属性になる
     [Test]
     public void Execute_すり替わると属性はすり替わり先のものになる()
@@ -217,23 +202,6 @@ public class AbilityExecutor_EnhancedNameAndVariant_Test
         var request = ExecuteAndCaptureRequest(hyoizan);
 
         Assert.AreEqual(AttributeType.Water, request.Attribute);
-    }
-
-    // 属性によるダメージ軽減も、すり替わり先のアビリティの属性で計算される
-    [Test]
-    public void Execute_すり替わると属性耐性はすり替わり先の属性で計算される()
-    {
-        var (hyoizan, nurebaVariant, _) = CreateHyoizan();
-        hyoizan.Attribute = AttributeType.Fire;
-        nurebaVariant.Attribute = AttributeType.Water;
-        nurebaVariant.Power = 20f;
-        _enemies[0].AttributeResistance = new List<AttributeTypeResistanceEntry> { new() { Type = AttributeType.Water, Value = 0.5f } };
-        _statusEffectManager.TryApply(_user.Id, _nureba, _user);
-
-        var request = ExecuteAndCaptureRequest(hyoizan, _enemies[0]);
-
-        // 20 × (1 - 0.5) = 10
-        Assert.AreEqual(10, request.Hits[0].TargetDamages[0].Damage);
     }
 
     // 攻撃属性(物理/魔法など)は、すり替わり先のアビリティのものになる

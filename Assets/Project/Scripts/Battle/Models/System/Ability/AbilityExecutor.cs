@@ -283,7 +283,13 @@ public static class AbilityExecutor
     }
 
     static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f) =>
-        (int)Math.Round(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical, attackMultiplier));
+        ToWholeAmount(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical, attackMultiplier));
+
+    // floatの掛け算の誤差で、ちょうどの値(50など)が49.99999になっても切り捨てで1減らないよう、切り捨ての前に足す値
+    const float FloorTolerance = 1e-4f;
+
+    // ダメージ・回復量を整数にする。端数は切り捨てる(トラップも同じ)
+    internal static int ToWholeAmount(float amount) => (int)Math.Floor(amount + FloorTolerance);
 
     // そのヒットで使う、1ヒットで解除される軽減を外す処理。使う軽減が無ければnull
     internal static Action CreateConsumeAction(StatusEffectManager statusEffectManager, CharacterStatus target, DamageTaken taken)
@@ -299,18 +305,31 @@ public static class AbilityExecutor
         };
     }
 
-    // 1発あたりの回復量 = max(0, Power + 使用者Attack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
+    // Powerは「技の持ち主が素のAttackで、DefenseがBenchmarkDefenseの相手に1発当てたときのダメージ」(回復技は回復量)。
+    // 実際の値は、使用者のAttackが素の値から増減した割合と、対象のDefenseが基準から離れた分だけ増減する
+    const float BenchmarkDefense = 100f;
+    // 防御の効き方を決める上限。Defenseがこの値に近づくほどダメージが0に近づく(FF系の (256 - 防御) / 256 にならった形)
+    const float DefenseCap = 256f;
+
+    // 使用者のAttackが素の値の何倍か。素のAttackが0以下なら比を取れないので1倍とする
+    static float AttackRatio(CharacterStatus user) =>
+        user.BaseAttack > 0f ? user.Attack / user.BaseAttack : 1f;
+
+    // 1発あたりの回復量 = max(0, Power × 使用者Attack / 使用者の素のAttack)。対象の防御・属性耐性・攻撃属性耐性は見ない。
     // 最大HPでの頭打ちはHPへ反映するとき(CharacterStatus.ApplyHeal)に行い、ここでは掛けない(表示は計算値のまま)
     static int CalculateRoundedHealPerHit(float power, CharacterStatus user) =>
-        (int)Math.Round(Math.Max(0f, power + user.Attack));
+        ToWholeAmount(Math.Max(0f, power * AttackRatio(user)));
 
-    // 1発あたりのダメージ = max(0, (Power + 使用者Attack - 対象Defense) × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
+    // 1発あたりのダメージ = max(0, Power × (使用者Attack / 使用者の素のAttack) × 加速の倍率 × (DefenseCap - 対象Defense) / (DefenseCap - BenchmarkDefense)
+    //                          × (1 - 属性耐性) × (1 - 攻撃属性耐性) × 対象の被ダメージ軽減の倍率) × クリティカル倍率(出たとき1.5。D-213)
     // damageTakenMultiplierには、呼び出し側が使用者の与ダメージ倍率(D-244)も掛けて渡す
     // トラップ(TrapExecutor)も同じ式を使う(D-160)。乱数は引かず、クリティカルかは判定済みの値を受け取る(予測・トラップは常にfalse。D-214)
     // attackMultiplierは使用者の攻撃力に掛ける倍率(加速)。トラップは掛けない(既定の1)
     internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f)
     {
-        var rawDamage = power + (user.Attack * attackMultiplier - target.Defense);
+        // Defenseが上限を超えても負にしない(Attackが負のときに掛け合わせて正のダメージに戻らないように)
+        var defenseMultiplier = Math.Max(0f, (DefenseCap - target.Defense) / (DefenseCap - BenchmarkDefense));
+        var rawDamage = power * AttackRatio(user) * attackMultiplier * defenseMultiplier;
         var attributeMultiplier = 1f - target.GetAttributeResistance(attribute);
         var attackTypeMultiplier = 1f - target.GetAttackTypeResistance(attackType);
         var criticalMultiplier = isCritical ? CriticalRule.Multiplier : 1f;

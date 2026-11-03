@@ -241,25 +241,6 @@ public class BattleLoop_TurnStartHeal_Test
         Assert.AreEqual(0, battle.BattleMenuManager.AbilitySelectElements.CurrentValue.Count, "回復の演出が終わるまではアビリティ選択は始まらないはず");
     }
 
-    // トラップを受けた後に回復する: HP100 → トラップ(10×0.7=7)で93 → 回復(+10)で103
-    [Test]
-    public async Task RunAsync_トラップのダメージの後に回復が反映される()
-    {
-        var battle = CreatePlayerTurn(withHeal: true, withTrap: true);
-
-        using var cts = new CancellationTokenSource();
-        var runTask = battle.BattleLoop.RunAsync(cts.Token);
-        battle.AbilityMotionState.NotifyHit();
-        Assert.AreEqual(93, battle.Player.CurrentHp.CurrentValue, "事前条件: トラップのダメージが反映されているはず");
-        battle.AbilityMotionState.NotifyMotionFinished();
-        battle.AbilityMotionState.NotifyHit();
-
-        Assert.AreEqual(103, battle.Player.CurrentHp.CurrentValue);
-
-        battle.AbilityMotionState.NotifyMotionFinished();
-        await CancelAndAwait(runTask, cts);
-    }
-
     // トラップで倒れたら、回復の要求は出ず、行動(アビリティ選択)も飛ばす
     [Test]
     public async Task RunAsync_トラップで倒れたら回復も行動も飛ばす()

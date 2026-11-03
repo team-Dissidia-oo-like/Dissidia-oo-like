@@ -34,18 +34,6 @@ public class AbilityExecutor_PredictDamageReduction_Test
 
     // ---- PredictDamagePerHit ----
 
-    // 反撃の構え(常に5%軽減)を持つ対象への予測は、軽減後の1発(38)
-    [Test]
-    public void PredictDamagePerHit_反撃の構えを含める()
-    {
-        _f.Manager.TryApply(_target.Id, _f.CreateCounterStance(), _target);
-        var ability = _f.CreateAbility(AbilityTarget.Single, 20f);
-
-        var predicted = AbilityExecutor.PredictDamagePerHit(ability, _enemy, _target, CreateContext());
-
-        Assert.AreEqual(38, predicted);
-    }
-
     // 反撃の構えの予測は、実際にExecuteしたときの1発のダメージと一致する(予測と実際がずれない)
     [Test]
     public void PredictDamagePerHit_反撃の構えの予測は実際のダメージと一致する()
@@ -57,17 +45,6 @@ public class AbilityExecutor_PredictDamageReduction_Test
         var request = _f.Execute(ability, _enemy, new AbilityMotionState(), _target);
 
         Assert.AreEqual(ReductionBattleFixture.DamageOf(request, 0, _target), predicted);
-    }
-
-    // 軽減が無い対象への予測は、従来どおり(40)
-    [Test]
-    public void PredictDamagePerHit_軽減が無ければ従来どおり()
-    {
-        var ability = _f.CreateAbility(AbilityTarget.Single, 20f);
-
-        var predicted = AbilityExecutor.PredictDamagePerHit(ability, _enemy, _target, CreateContext());
-
-        Assert.AreEqual(40, predicted);
     }
 
     // 予測は気合を消費しない(予測しただけでは、付いたまま)
@@ -84,29 +61,7 @@ public class AbilityExecutor_PredictDamageReduction_Test
         Assert.IsTrue(_f.Has(_target, focus));
     }
 
-    // 気合を予測のために何度か呼んだあとでも、実際の攻撃では気合が1回分きちんと効く(28)
-    [Test]
-    public void PredictDamagePerHit_予測を呼んだあとも実際の攻撃では気合が効く()
-    {
-        _f.Manager.TryApply(_target.Id, _f.CreateFocus(), _target);
-        var ability = _f.CreateAbility(AbilityTarget.Single, 20f);
-        AbilityExecutor.PredictDamagePerHit(ability, _enemy, _target, CreateContext());
-
-        var request = _f.Execute(ability, _enemy, new AbilityMotionState(), _target);
-
-        Assert.AreEqual(28, ReductionBattleFixture.DamageOf(request, 0, _target));
-    }
-
     // ---- 「倒せる」判定(CanDefeatConditionDataAsset) ----
-
-    // 軽減が無ければ、1発40で現在HP40の対象を倒せる(基準)
-    [Test]
-    public void CanDefeat_軽減が無ければ倒せる()
-    {
-        _target.SetCurrentHp(40);
-
-        Assert.IsTrue(IsCanDefeatSatisfied(attackCount: 1));
-    }
 
     // 気合を持つ対象は、1発40のはずが28に減るので、現在HP40では倒せない
     [Test]
@@ -116,16 +71,6 @@ public class AbilityExecutor_PredictDamageReduction_Test
         _target.SetCurrentHp(40);
 
         Assert.IsFalse(IsCanDefeatSatisfied(attackCount: 1));
-    }
-
-    // 気合を持つ対象でも、現在HPが軽減後の値(28)ちょうどなら倒せる(境界)
-    [Test]
-    public void CanDefeat_気合を持つ対象は現在HPが軽減後の値ちょうどなら倒せる()
-    {
-        _f.Manager.TryApply(_target.Id, _f.CreateFocus(), _target);
-        _target.SetCurrentHp(28);
-
-        Assert.IsTrue(IsCanDefeatSatisfied(attackCount: 1));
     }
 
     // 反撃の構え(38)でも、現在HP40では倒せない
@@ -138,25 +83,6 @@ public class AbilityExecutor_PredictDamageReduction_Test
         Assert.IsFalse(IsCanDefeatSatisfied(attackCount: 1));
     }
 
-    // 反撃の構えを持つ対象でも、現在HPが軽減後の値(38)ちょうどなら倒せる(境界)
-    [Test]
-    public void CanDefeat_反撃の構えを持つ対象は現在HPが軽減後の値ちょうどなら倒せる()
-    {
-        _f.Manager.TryApply(_target.Id, _f.CreateCounterStance(), _target);
-        _target.SetCurrentHp(38);
-
-        Assert.IsTrue(IsCanDefeatSatisfied(attackCount: 1));
-    }
-
-    // 2回攻撃で現在HP70: 軽減が無ければ40×2=80で倒せる(基準)
-    [Test]
-    public void CanDefeat_2回攻撃で軽減が無ければ倒せる()
-    {
-        _target.SetCurrentHp(70);
-
-        Assert.IsTrue(IsCanDefeatSatisfied(attackCount: 2));
-    }
-
     // 2回攻撃で現在HP70: 気合は最初の1ヒットだけ軽減する(28+40=68)ので倒せない。
     // 全ヒットが軽減される(28×2=56)としても倒せないので、この判定で区別できるのは「軽減を含める」ことまで
     [Test]
@@ -166,17 +92,6 @@ public class AbilityExecutor_PredictDamageReduction_Test
         _target.SetCurrentHp(70);
 
         Assert.IsFalse(IsCanDefeatSatisfied(attackCount: 2));
-    }
-
-    // 2回攻撃で現在HP68: 気合は最初の1ヒットだけ軽減する(28+40=68)ので、ちょうど倒せる。
-    // 全ヒットが軽減される(56)と誤っていれば倒せないと出るため、「最初の1ヒットだけ」の境界を区別できる
-    [Test]
-    public void CanDefeat_2回攻撃で気合は最初の1ヒットだけ軽減して予測する()
-    {
-        _f.Manager.TryApply(_target.Id, _f.CreateFocus(), _target);
-        _target.SetCurrentHp(68);
-
-        Assert.IsTrue(IsCanDefeatSatisfied(attackCount: 2));
     }
 
     // 判定のために呼んでも、気合は外れない

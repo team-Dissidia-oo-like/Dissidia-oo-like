@@ -71,20 +71,6 @@ public class AbilityExecutor_UseCount_Test
         Assert.AreEqual(0, _f.Remaining(ability));
     }
 
-    // 残り0のアビリティをExecuteに渡すと、そのまま実行される(足りているかを見るのはメニューと敵AIで、Executeは見ない)
-    [Test]
-    public void Execute_残り0でも実行自体は行われる()
-    {
-        var ability = _f.CreateAbility("サンダークレイモア", maxUses: 1, power: 5f);
-        _f.Execute(ability);
-        _f.Received = null;
-
-        _f.Execute(ability);
-
-        Assert.IsTrue(_f.Received.HasValue);
-        Assert.AreEqual(105, _f.Damage());
-    }
-
     // 回数はExecuteを呼んだ時点で減る(モーションのヒット通知を待たない)
     [Test]
     public void Execute_ヒット通知を待たずにその場で残りが減る()

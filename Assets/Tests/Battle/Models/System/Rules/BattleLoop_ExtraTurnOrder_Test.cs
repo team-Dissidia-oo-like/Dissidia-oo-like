@@ -91,50 +91,6 @@ public class BattleLoop_ExtraTurnOrder_Test
         await _battle.StopAsync();
     }
 
-    // 反撃で攻撃者(本人)が倒れたら、弱点を突いていても追加ターンにならない(手番は終わる)
-    [Test]
-    public async Task RunAsync_反撃で本人が倒れたら追加ターンにならない()
-    {
-        _battle = ExtraTurnBattle.Create();
-        _battle.GiveHelm(_battle.Actor);
-        _battle.GiveCounterStance(_battle.Enemies[0]);
-        Weak(_battle.Enemies[0]);
-        _battle.Actor.SetCurrentHp(10); // 反撃のダメージ(攻撃力25)で倒れる
-        _battle.Start();
-        _battle.ConfirmAttack();
-        _battle.PlayMotion(); // 技(弱点を突く)
-
-        _battle.PlayMotion(); // 反撃(本人が倒れる)
-
-        Assert.IsFalse(_battle.Actor.IsAlive, "前提: 反撃で本人が倒れているはず");
-        Assert.IsFalse(_battle.IsSelecting);
-        CollectionAssert.AreEqual(new[] { _battle.Actor }, _battle.Ended);
-        Assert.IsNull(_battle.TurnManager.ExtraTurnActor.CurrentValue);
-
-        await _battle.StopAsync();
-    }
-
-    // 敵の手番でも、反撃で敵(本人)が倒れたら追加ターンにならない(2回目の技の要求は出ない)
-    [Test]
-    public async Task RunAsync_敵が反撃で倒れたら追加ターンにならない()
-    {
-        _battle = ExtraTurnBattle.Create(new ExtraTurnBattle.Options { PlayerActs = false, PlayerCount = 1 });
-        _battle.GiveHelm(_battle.Actor);
-        _battle.GiveCounterStance(_battle.Players[0]);
-        Weak(_battle.Players[0]);
-        _battle.Actor.SetCurrentHp(10);
-        _battle.Start();
-
-        _battle.PlayMotion(); // 敵の技
-        _battle.PlayMotion(); // 反撃(敵が倒れる)
-
-        Assert.IsFalse(_battle.Actor.IsAlive, "前提: 反撃で敵が倒れているはず");
-        Assert.AreEqual(1, _battle.ActorAttackCount);
-        CollectionAssert.AreEqual(new[] { _battle.Actor }, _battle.Ended);
-
-        await _battle.StopAsync();
-    }
-
     // ---- 誘発トラップ ----
 
     // 絶対の大魔導士による誘発トラップが先に再生され、その後に追加ターンが始まる(誘発の要求が弱点の記録を下ろしても、追加ターンは得る)

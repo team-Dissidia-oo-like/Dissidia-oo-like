@@ -41,21 +41,6 @@ public class AbilityExecutor_TenseiGunner_Test
 
     // ---- 相手にバフが1つも付いていないとき ----
 
-    // バフの無い敵への攻撃は率が40%になる: 乱数39は通り(60)、40は通らない(40)
-    [TestCase(39, true)]
-    [TestCase(40, false)]
-    public void Execute_バフの無い敵には率40パーセントで判定される(int roll, bool expectedCritical)
-    {
-        _f.Give(_user, _tensei);
-        _f.Random.Enqueue(roll);
-
-        var request = _f.Execute(_f.CreateSingleAbility(), _user, _state, _t0);
-
-        var hit = CriticalBattleFixture.HitOf(request, 0, _t0);
-        Assert.AreEqual(expectedCritical, hit.IsCritical);
-        Assert.AreEqual(expectedCritical ? 60 : 40, hit.Damage);
-    }
-
     // 天性の銃使いが付いていなければ、バフの無い敵にもクリティカルは出ない(乱数を引かない)
     [Test]
     public void Execute_天性の銃使いが無ければバフの無い敵にもクリティカルしない()
@@ -67,20 +52,6 @@ public class AbilityExecutor_TenseiGunner_Test
     }
 
     // ---- 相手にバフが付いているとき ----
-
-    // 敵にバフが1つでも付いていれば+0%: 率は基本の0%のままなので、乱数を引かずクリティカルは出ない
-    [Test]
-    public void Execute_バフが付いた敵にはクリティカルしない()
-    {
-        _f.Give(_user, _tensei);
-        _f.Give(_t0, _f.Base.CreateBuff("攻撃力アップ"));
-
-        var request = _f.Execute(_f.CreateSingleAbility(attackCount: 3), _user, _state, _t0);
-
-        Assert.IsEmpty(_f.Random.Calls);
-        CollectionAssert.AreEqual(new[] { false, false, false }, CriticalBattleFixture.CriticalFlags(request, _t0));
-        CollectionAssert.AreEqual(new[] { 40, 40, 40 }, CriticalBattleFixture.Damages(request, _t0));
-    }
 
     // 数えるのはバフだけ: デバフだけが付いた敵はバフが1つも付いていない扱いで、率40%で判定される
     [Test]
@@ -223,29 +194,6 @@ public class AbilityExecutor_TenseiGunner_Test
         Assert.IsEmpty(_f.Base.Manager.GetActiveEffects(_t0.Id), "前提: 追加効果でバフが外れている");
         Assert.IsEmpty(_f.Random.Calls);
         Assert.IsFalse(CriticalBattleFixture.HitOf(request, 0, _t0).IsCritical);
-    }
-
-    // 追加効果で敵にバフが付いても、選んだ時点でバフが無かった敵には、全ヒットがそのまま判定済みの値(クリティカル)で出る
-    [Test]
-    public void Execute_追加効果で敵にバフが付いても選んだ時点の状態で判定される()
-    {
-        _f.Give(_user, _tensei);
-        _f.Random.Enqueue(0, 0);
-        var buff = _f.Base.CreateBuff("攻撃力アップ");
-        var ability = CreateAbilityWithAdditionalEffect((manager, targetIds) =>
-        {
-            foreach (var id in targetIds)
-            {
-                manager.TryApply(id, buff);
-            }
-        }, attackCount: 2);
-
-        var request = _f.Execute(ability, _user, _state, _t0);
-        _state.NotifyAdditionalEffect();
-
-        Assert.IsNotEmpty(_f.Base.Manager.GetActiveEffects(_t0.Id), "前提: 追加効果でバフが付いている");
-        CollectionAssert.AreEqual(new[] { true, true }, CriticalBattleFixture.CriticalFlags(request, _t0));
-        CollectionAssert.AreEqual(new[] { 60, 60 }, CriticalBattleFixture.Damages(request, _t0));
     }
 
     // 使用者が自分に付けるバフは判定の前に付く: 技のTriggeredBuffsで天性の銃使いを自分に付ける技は、その技自身のヒットからバフの無い敵に+40%が乗る

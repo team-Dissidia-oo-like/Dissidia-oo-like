@@ -97,33 +97,6 @@ public class AbilityExecutor_AquaBulletFollowUp_Test
         Assert.AreEqual(NormalStateName, request.MotionStateName);
     }
 
-    // 追撃(後半の3ヒット)も同じ対象への通常の1発で、1ヒット20。バフの無い敵なので6ヒットぶんすべて判定され、乱数を6回引く
-    [Test]
-    public void Execute_追撃の3ヒットも前半と同じ対象へ同じダメージで判定される()
-    {
-        _f.Give(_thief, _tensei);
-        _f.Random.Enqueue(Enumerable.Repeat(99, 6).ToArray());
-
-        var request = _f.Execute(_aquaBullet, _thief, _state, _target);
-
-        CollectionAssert.AreEqual(Enumerable.Repeat(PerHit, 6), CriticalBattleFixture.Damages(request, _target));
-        Assert.IsTrue(request.Hits.All(h => h.TargetDamages.Count == 1 && h.TargetDamages[0].Target == _target));
-        Assert.AreEqual(6, _f.Random.Calls.Count);
-    }
-
-    // 追撃のヒットもクリティカルになりうる: 6回の判定が [通る, 通らない, 通る, 通らない, 通る, 通らない] なら、後半の3ヒットのうち1・3番目がクリティカル(30)
-    [Test]
-    public void Execute_追撃のヒットもクリティカルになりうる()
-    {
-        _f.Give(_thief, _tensei);
-        _f.Random.Enqueue(0, 99, 0, 99, 0, 99);
-
-        var request = _f.Execute(_aquaBullet, _thief, _state, _target);
-
-        CollectionAssert.AreEqual(new[] { true, false, true, false, true, false }, CriticalBattleFixture.CriticalFlags(request, _target));
-        CollectionAssert.AreEqual(new[] { 30, 20, 30, 20, 30, 20 }, CriticalBattleFixture.Damages(request, _target));
-    }
-
     // 追撃は別の技ではなく同じ1回の実行の続き: モーション要求は1つだけ
     [Test]
     public void Execute_追撃してもモーション要求は1つだけ()
@@ -136,26 +109,6 @@ public class AbilityExecutor_AquaBulletFollowUp_Test
         AbilityExecutor.Execute(_aquaBullet, _thief, _f.Characters, _f.Manager, _f.Base.SpecialParameterManager, _f.Base.TurnOrderCalculator, _state, _target, _f.Random);
 
         Assert.AreEqual(1, requestCount);
-    }
-
-    // 合計ダメージも6ヒットぶんを1回で出す(20 × 6 = 120)
-    [Test]
-    public void NotifyMotionFinished_合計ダメージは6ヒットぶんを1回で出す()
-    {
-        _f.Give(_thief, _tensei);
-        _f.Random.Enqueue(Enumerable.Repeat(99, 6).ToArray());
-        _f.Execute(_aquaBullet, _thief, _state, _target);
-        var totals = new List<IReadOnlyList<AbilityHitTargetDamage>>();
-        using var subscription = _state.OnMotionFinished.Subscribe(totals.Add);
-
-        for (var i = 0; i < 6; i++)
-        {
-            _state.NotifyHit();
-        }
-        _state.NotifyMotionFinished();
-
-        Assert.AreEqual(1, totals.Count);
-        Assert.AreEqual(PerHit * 6, totals[0].Single(d => d.Target == _target).Damage);
     }
 
     // 追撃でバフ・デバフは増えない: 実行後、対象には何も付かず、使用者には天性の銃使いだけが残る

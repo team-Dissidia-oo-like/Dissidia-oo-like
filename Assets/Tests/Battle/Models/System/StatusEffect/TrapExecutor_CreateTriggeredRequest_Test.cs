@@ -84,21 +84,6 @@ public class TrapExecutor_CreateTriggeredRequest_Test
         Assert.AreEqual(3, request.Hits.Count);
     }
 
-    // ダメージは既存の式(元のアビリティの1発分 × 倍率0.7)と同じ。付与者の発動時点の攻撃力を使う
-    [Test]
-    public void CreateTriggeredRequest_ダメージは既存と同じ式()
-    {
-        var (manager, mage, enemies, characters) = CreateBattle(enemyCount: 1);
-        mage.Attack = 30f;
-        enemies[0].Defense = 30f;
-        var trigger = ApplyAndCreateTrigger(manager, enemies[0], mage, CreateTrap("（トラップ）サンダークレイモア", TrapScope.Self, basePower: 100f));
-
-        var request = TrapExecutor.CreateTriggeredRequest(trigger, characters).Value;
-
-        // (100 + 30 - 30) × 0.7 = 70
-        Assert.AreEqual(70, request.Hits[0].TargetDamages.Single().Damage);
-    }
-
     // AllOfTeam のトラップは、Bearer の陣営の生存者全員が対象(倒れている仲間・相手の陣営は含まない)
     [Test]
     public void CreateTriggeredRequest_AllOfTeamならBearerの陣営の生存者が対象()

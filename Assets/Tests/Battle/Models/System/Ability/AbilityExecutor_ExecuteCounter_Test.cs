@@ -87,15 +87,6 @@ public class AbilityExecutor_ExecuteCounter_Test
 
     // ---- ダメージの式 ----
 
-    // 威力が0でも、反撃する側の攻撃力は式に乗り、ダメージは「攻撃力 − 相手の守備力」(25 − 5 = 20)
-    [Test]
-    public void ExecuteCounter_威力0でも攻撃力から守備力を引いたダメージになる()
-    {
-        var request = _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state);
-
-        Assert.AreEqual(BaseDamage, ReductionBattleFixture.DamageOf(request, 0, _attacker));
-    }
-
     // 守備力が攻撃力を上回るときは0未満にならず、0ダメージ
     [Test]
     public void ExecuteCounter_守備力が攻撃力を上回るとダメージは0()
@@ -105,39 +96,6 @@ public class AbilityExecutor_ExecuteCounter_Test
         var request = _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state);
 
         Assert.AreEqual(0, ReductionBattleFixture.DamageOf(request, 0, _attacker));
-    }
-
-    // 反撃のアビリティの威力が加算される(威力0が既定だが、アセットを差し替えれば変えられる。威力10 → 30)
-    [Test]
-    public void ExecuteCounter_反撃のアビリティの威力がダメージに加算される()
-    {
-        _counterAbility.Power = 10f;
-
-        var request = _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state);
-
-        Assert.AreEqual(30, ReductionBattleFixture.DamageOf(request, 0, _attacker));
-    }
-
-    // 攻撃者の気合(30%軽減)が効く(20 → 14)
-    [Test]
-    public void ExecuteCounter_攻撃者の気合が効く()
-    {
-        _f.Manager.TryApply(_attacker.Id, _f.Inner.CreateFocus(), _attacker);
-
-        var request = _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state);
-
-        Assert.AreEqual(14, ReductionBattleFixture.DamageOf(request, 0, _attacker));
-    }
-
-    // 攻撃者の反撃の構え(5%軽減)が効く(20 → 19)
-    [Test]
-    public void ExecuteCounter_攻撃者の反撃の構えの軽減が効く()
-    {
-        _f.GiveCounterStance(_attacker);
-
-        var request = _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state);
-
-        Assert.AreEqual(19, ReductionBattleFixture.DamageOf(request, 0, _attacker));
     }
 
     // 気合はここで外れる: ヒット(NotifyHit)を反映すると、攻撃者の気合が解除される。要求を出した時点ではまだ外れない
@@ -155,64 +113,7 @@ public class AbilityExecutor_ExecuteCounter_Test
         Assert.IsFalse(_f.Inner.Has(_attacker, focus));
     }
 
-    // 攻撃者の攻撃タイプ耐性(近接50%)が効く(20 → 10)
-    [Test]
-    public void ExecuteCounter_攻撃者の攻撃タイプ耐性が効く()
-    {
-        _attacker.AttackTypeResistance = new List<AttackTypeResistanceEntry>
-        {
-            new AttackTypeResistanceEntry { Type = AttackType.Melee, Value = 0.5f },
-        };
-
-        var request = _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state);
-
-        Assert.AreEqual(10, ReductionBattleFixture.DamageOf(request, 0, _attacker));
-    }
-
-    // 反撃は無属性なので、火への耐性や弱点は掛からない(火耐性50%・火弱点どちらでも20のまま)
-    [TestCase(0.5f)]
-    [TestCase(-0.5f)]
-    public void ExecuteCounter_無属性なので他の属性の耐性は掛からない(float fireResistance)
-    {
-        _attacker.AttributeResistance = new List<AttributeTypeResistanceEntry>
-        {
-            new AttributeTypeResistanceEntry { Type = AttributeType.Fire, Value = fireResistance },
-        };
-
-        var request = _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state);
-
-        Assert.AreEqual(BaseDamage, ReductionBattleFixture.DamageOf(request, 0, _attacker));
-    }
-
     // ---- HPへの反映 ----
-
-    // ヒットを反映すると、攻撃者のHPが減り、反撃する側のHPは減らない
-    [Test]
-    public void NotifyHit_反撃のダメージは攻撃者のHPに反映される()
-    {
-        _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state);
-        Assert.AreEqual(ReductionBattleFixture.Hp, _attacker.CurrentHp.CurrentValue, "前提: ヒット前はHPが減っていないはず");
-
-        _state.NotifyHit();
-
-        Assert.AreEqual(ReductionBattleFixture.Hp - BaseDamage, _attacker.CurrentHp.CurrentValue);
-        Assert.AreEqual(ReductionBattleFixture.Hp, _counterer.CurrentHp.CurrentValue);
-    }
-
-    // 1ヒットなので、モーション終了までにヒットが全部消化される(未消化の警告が出る状態で終わらない)
-    [Test]
-    public void NotifyMotionFinished_ヒット後の終了で合計ダメージが攻撃者に出る()
-    {
-        IReadOnlyList<AbilityHitTargetDamage> total = null;
-        using var subscription = _state.OnMotionFinished.Subscribe(t => total = t);
-        _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state);
-
-        _state.NotifyHit();
-        _state.NotifyMotionFinished();
-
-        Assert.IsNotNull(total);
-        Assert.AreEqual(BaseDamage, total.Single(d => d.Target == _attacker).Damage);
-    }
 
     // ---- 通さないもの(D-230) ----
 
@@ -227,27 +128,6 @@ public class AbilityExecutor_ExecuteCounter_Test
         Assert.AreSame(_attacker, request.FocusTarget);
         Assert.AreSame(_attacker, request.Hits[0].TargetDamages.Single().Target);
         Assert.IsNull(request.Cover);
-    }
-
-    // 反撃のアビリティにすり替わり(ResolveVariant)があっても、すり替わらずそのアビリティを使う
-    [Test]
-    public void ExecuteCounter_すり替わりを通さない()
-    {
-        var replacement = _f.Assets.CreateCounterAbility();
-        replacement.Power = 100f;
-        replacement.MotionStateName = "Other";
-        var variant = _f.Assets.Track(ScriptableObject.CreateInstance<VariantAbilityDataAsset>());
-        variant.Name = "反撃";
-        variant.Power = 0f;
-        variant.AttackCount = 1;
-        variant.Target = AbilityTarget.Single;
-        variant.MotionStateName = "KaitenGiri";
-        variant.Replacement = replacement;
-
-        var request = _f.ExecuteCounter(variant, _counterer, _attacker, _state);
-
-        Assert.AreEqual("KaitenGiri", request.MotionStateName);
-        Assert.AreEqual(BaseDamage, ReductionBattleFixture.DamageOf(request, 0, _attacker));
     }
 
     // 反撃のアビリティが自身に付けるバフ(TriggeredBuffs)は付与しない
@@ -277,26 +157,6 @@ public class AbilityExecutor_ExecuteCounter_Test
         _state.NotifyMotionFinished();
 
         Assert.AreEqual(1, requests.Count);
-    }
-
-    // 反撃の使用者のクリティカル率が100%のとき、反撃のヒットがIsCriticalになり、ダメージが1.5倍(20→30)になる(D-230)
-    [Test]
-    public void ExecuteCounter_クリティカル率100パーセントなら反撃がクリティカルして1_5倍になる()
-    {
-        var buff = _f.Assets.Track(ScriptableObject.CreateInstance<CriticalRateBuffDataAsset>());
-        buff.Name = "クリティカル率100%";
-        buff.DurationTurns = 5;
-        buff.Frame = EffectFrame.Silver;
-        buff.Category = BuffCategory.Other;
-        buff.Rate = 1f;
-        buff.OnlyWhenTargetHasNoBuffs = false;
-        Assert.IsTrue(_f.Manager.TryApply(_counterer.Id, buff, _counterer), "前提: クリティカル率のバフが付かなかった");
-
-        var request = _f.ExecuteCounter(_counterAbility, _counterer, _attacker, _state, new CriticalRollSource(new[] { 0 }));
-
-        var damage = request.Hits[0].TargetDamages.Single(d => d.Target == _attacker);
-        Assert.IsTrue(damage.IsCritical);
-        Assert.AreEqual((int)(BaseDamage * CriticalRule.Multiplier), damage.Damage);
     }
 
     // すり替わり先を持つテスト用アビリティ

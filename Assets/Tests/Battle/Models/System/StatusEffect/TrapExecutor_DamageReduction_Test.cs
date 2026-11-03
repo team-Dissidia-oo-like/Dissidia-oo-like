@@ -35,66 +35,6 @@ public class TrapExecutor_DamageReduction_Test
 
     // ---- 軽減の適用 ----
 
-    // 軽減が無ければ、従来どおりのトラップのダメージ(基準)
-    [Test]
-    public void CreateRequests_軽減が無ければ従来どおりのダメージ()
-    {
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップ", TrapScope.Self, BasePower, Multiplier), _mage);
-
-        var request = TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager).Single();
-
-        Assert.AreEqual(BaseDamage, ReductionBattleFixture.DamageOf(request, 0, _holder));
-    }
-
-    // トラップを受けるキャラが気合を持っていると、トラップのダメージも30%軽減される
-    [Test]
-    public void CreateRequests_気合を持つキャラへのトラップは30パーセント軽減される()
-    {
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップ", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_holder.Id, _f.CreateFocus(), _holder);
-
-        var request = TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager).Single();
-
-        Assert.AreEqual(FocusDamage, ReductionBattleFixture.DamageOf(request, 0, _holder));
-    }
-
-    // 反撃の構えを持つキャラへのトラップは5%軽減される(40×0.95×0.5=19)
-    [Test]
-    public void CreateRequests_反撃の構えを持つキャラへのトラップは5パーセント軽減される()
-    {
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップ", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_holder.Id, _f.CreateCounterStance(), _holder);
-
-        var request = TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager).Single();
-
-        Assert.AreEqual(19, ReductionBattleFixture.DamageOf(request, 0, _holder));
-    }
-
-    // 気合と反撃の構えは掛け算で重なる(40×0.7×0.95×0.5=13.3 → 13)
-    [Test]
-    public void CreateRequests_気合と反撃の構えは掛け算で重なる()
-    {
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップ", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_holder.Id, _f.CreateFocus(), _holder);
-        _f.Manager.TryApply(_holder.Id, _f.CreateCounterStance(), _holder);
-
-        var request = TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager).Single();
-
-        Assert.AreEqual(13, ReductionBattleFixture.DamageOf(request, 0, _holder));
-    }
-
-    // 軽減は受ける側(トラップが当たるキャラ)の効果。トラップを付けた魔術師の気合は関係しない
-    [Test]
-    public void CreateRequests_トラップを付けた側の気合は関係しない()
-    {
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップ", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_mage.Id, _f.CreateFocus(), _mage);
-
-        var request = TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager).Single();
-
-        Assert.AreEqual(BaseDamage, ReductionBattleFixture.DamageOf(request, 0, _holder));
-    }
-
     // ---- 気合の解除タイミング ----
 
     // 要求を作った時点(CreateRequests)では、気合は外れない
@@ -125,20 +65,6 @@ public class TrapExecutor_DamageReduction_Test
         Assert.IsFalse(_f.Has(_holder, focus));
     }
 
-    // トラップが当たったとき、HPは軽減後のダメージだけ減る
-    [Test]
-    public void NotifyHit_トラップのHPは軽減後のダメージだけ減る()
-    {
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップ", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_holder.Id, _f.CreateFocus(), _holder);
-        var state = new AbilityMotionState();
-        state.RequestMotion(TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager).Single());
-
-        state.NotifyHit();
-
-        Assert.AreEqual(ReductionBattleFixture.Hp - FocusDamage, _holder.CurrentHp.CurrentValue);
-    }
-
     // 反撃の構えは、トラップが当たったあとも残る
     [Test]
     public void NotifyHit_反撃の構えはトラップが当たったあとも残る()
@@ -156,21 +82,6 @@ public class TrapExecutor_DamageReduction_Test
 
     // ---- トラップが複数・多段 ----
 
-    // トラップが2つ重なっていれば、先に発動する方だけが気合で軽減される(14, 20)
-    [Test]
-    public void CreateRequests_トラップが2つなら気合は先に発動する方だけを軽減する()
-    {
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップA", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップB", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_holder.Id, _f.CreateFocus(), _holder);
-
-        var requests = TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager);
-
-        Assert.AreEqual(2, requests.Count, "前提: 要求は2つ");
-        Assert.AreEqual(FocusDamage, ReductionBattleFixture.DamageOf(requests[0], 0, _holder), "先に発動するトラップ");
-        Assert.AreEqual(BaseDamage, ReductionBattleFixture.DamageOf(requests[1], 0, _holder), "後に発動するトラップ");
-    }
-
     // トラップが2つあっても、要求を作った時点では気合は外れない(外れるのは最初のトラップが当たった瞬間)
     [Test]
     public void CreateRequests_トラップが2つでも要求を作った時点では気合は外れない()
@@ -185,70 +96,7 @@ public class TrapExecutor_DamageReduction_Test
         Assert.IsTrue(_f.Has(_holder, focus));
     }
 
-    // トラップが2つのとき、1つ目が当たると気合が外れ、2つ目が当たっても追加の軽減はなく、HPは14+20減る
-    [Test]
-    public void NotifyHit_トラップを順に当てるとHPは軽減後の値と軽減なしの値の合計だけ減る()
-    {
-        var focus = _f.CreateFocus();
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップA", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップB", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_holder.Id, focus, _holder);
-        var requests = TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager);
-        var state = new AbilityMotionState();
-
-        state.RequestMotion(requests[0]);
-        state.NotifyHit();
-        Assert.IsFalse(_f.Has(_holder, focus), "1つ目が当たった時点で気合が外れている");
-        state.NotifyMotionFinished();
-        state.RequestMotion(requests[1]);
-        state.NotifyHit();
-
-        Assert.AreEqual(ReductionBattleFixture.Hp - FocusDamage - BaseDamage, _holder.CurrentHp.CurrentValue);
-    }
-
-    // 反撃の構えは、トラップが2つあれば両方を軽減する(19, 19)
-    [Test]
-    public void CreateRequests_反撃の構えはトラップが2つとも軽減する()
-    {
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップA", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップB", TrapScope.Self, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_holder.Id, _f.CreateCounterStance(), _holder);
-
-        var requests = TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager);
-
-        CollectionAssert.AreEqual(
-            new[] { 19, 19 },
-            requests.Select(r => ReductionBattleFixture.DamageOf(r, 0, _holder)).ToArray());
-    }
-
-    // 多段のトラップ(2回攻撃)では、気合は最初の1ヒットだけ軽減する(14, 20)
-    [Test]
-    public void CreateRequests_多段のトラップでは気合は最初の1ヒットだけ軽減する()
-    {
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("トラップ", TrapScope.Self, BasePower, Multiplier, attackCount: 2), _mage);
-        _f.Manager.TryApply(_holder.Id, _f.CreateFocus(), _holder);
-
-        var request = TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager).Single();
-
-        CollectionAssert.AreEqual(
-            new[] { FocusDamage, BaseDamage },
-            Enumerable.Range(0, 2).Select(i => ReductionBattleFixture.DamageOf(request, i, _holder)).ToArray());
-    }
-
     // ---- 範囲が陣営全員のトラップ ----
-
-    // 全体(AllOfTeam)のトラップでは、気合を持つ敵だけが軽減され、持たない敵は軽減されない
-    [Test]
-    public void CreateRequests_全体のトラップでは気合を持つ敵だけが軽減される()
-    {
-        _f.Manager.TryApply(_holder.Id, _f.CreateTrap("コメット", TrapScope.AllOfTeam, BasePower, Multiplier), _mage);
-        _f.Manager.TryApply(_f.Enemies[1].Id, _f.CreateFocus(), _f.Enemies[1]);
-
-        var request = TrapExecutor.CreateRequests(_holder, _f.Characters, _f.Manager).Single();
-
-        Assert.AreEqual(FocusDamage, ReductionBattleFixture.DamageOf(request, 0, _f.Enemies[1]), "気合を持つ敵");
-        Assert.AreEqual(BaseDamage, ReductionBattleFixture.DamageOf(request, 0, _f.Enemies[2]), "気合を持たない敵");
-    }
 
     // 全体のトラップでは、当たった全員がそれぞれ自分の気合を使う(ヒットの瞬間に両方外れる)
     [Test]

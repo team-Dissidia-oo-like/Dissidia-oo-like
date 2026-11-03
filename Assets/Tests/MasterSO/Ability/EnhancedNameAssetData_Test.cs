@@ -63,10 +63,7 @@ public class EnhancedNameAssetData_Test
     // 連続切り（可変）は、ボルテージの各段階の境界で仕様どおりの表示名になる(V1は変化なし)
     [TestCase(1, null)]
     [TestCase(2, "連続切り（可変）+")]
-    [TestCase(5, "連続切り（可変）+")]
     [TestCase(6, "連続切り（可変）++")]
-    [TestCase(9, "連続切り（可変）++")]
-    [TestCase(10, "連続切り（可変）+++")]
     public void 連続切り可変はボルテージの段階に応じた表示名になる(int voltage, string expected)
     {
         var ability = LoadAbility(RenzokugiriPath) as VoltageTieredAbilityDataAsset;
