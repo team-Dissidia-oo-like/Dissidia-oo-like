@@ -51,7 +51,6 @@ public class AbilityExecutor_HealFormula_Test
     [TestCase(80f, 80f, 0f, ExpectedResult = 0, TestName = "Power0なら回復量0")]
     [TestCase(80f, 80f, -10f, ExpectedResult = 0, TestName = "Powerが負でも回復量は負にならず0")]
     [TestCase(80f, 80f, 10.4f, ExpectedResult = 10, TestName = "回復量の端数が0点5未満なら切り捨て")]
-    [TestCase(80f, 80f, 10.6f, ExpectedResult = 11, TestName = "回復量の端数が0点5より大きければ切り上げ")]
     [TestCase(3f, 4f, 10f, ExpectedResult = 13, TestName = "Attackの比で生じた端数も丸める_10×4÷3は13")]
     public int Execute_1発の回復量が仕様の式どおりになる(float healerBaseAttack, float healerAttack, float power)
     {

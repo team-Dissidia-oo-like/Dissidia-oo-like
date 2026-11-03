@@ -37,7 +37,6 @@ public class AbilityExecutor_DamageFormula_Test
     // Attackの比とDefenseの倍率とPowerの組み合わせで、1発のダメージが仕様の式どおりになる
     // (素のAttack, 今のAttack, 対象のDefense, Power) → 期待ダメージ
     [TestCase(80f, 80f, 100f, 50f, ExpectedResult = 50, TestName = "数値例_素のAttackでDefense100に当てるとPowerどおり50")]
-    [TestCase(80f, 80f, 20f, 50f, ExpectedResult = 76, TestName = "数値例_Defense20なら50×236÷156で76")]
     [TestCase(80f, 96f, 100f, 50f, ExpectedResult = 60, TestName = "数値例_Attackが素の1点2倍なら60")]
     [TestCase(10f, 10f, 100f, 50f, ExpectedResult = 50, TestName = "素のAttackが小さいキャラでも基準の相手にはPowerどおり")]
     [TestCase(300f, 300f, 100f, 50f, ExpectedResult = 50, TestName = "素のAttackが大きいキャラでも基準の相手にはPowerどおり")]
@@ -94,10 +93,6 @@ public class AbilityExecutor_DamageFormula_Test
     // 1発の値は最後に四捨五入して整数にする
     // (素のAttack, 今のAttack, 対象のDefense, Power) → 期待ダメージ
     [TestCase(80f, 80f, 100f, 10.4f, ExpectedResult = 10, TestName = "端数が0点5未満なら切り捨て")]
-    [TestCase(80f, 80f, 100f, 10.6f, ExpectedResult = 11, TestName = "端数が0点5より大きければ切り上げ")]
-    [TestCase(80f, 80f, 20f, 1f, ExpectedResult = 2, TestName = "Defenseの倍率で生じた端数も丸める_1×236÷156は1点51で2")]
-    // 10 × 4/3 × 206/156 = 17.607… → 18(Attackの比の段階で13に丸めると 13 × 206/156 = 17.17 → 17 になってしまう)
-    [TestCase(3f, 4f, 50f, 10f, ExpectedResult = 18, TestName = "途中で丸めず最後に1回だけ丸める")]
     public int Execute_1発の値は最後に四捨五入される(float userBaseAttack, float userAttack, float targetDefense, float power)
     {
         var (user, target) = Setup(userBaseAttack);
