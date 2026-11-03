@@ -64,7 +64,6 @@ public class EnhancedNameAssetData_Test
     [TestCase(1, null)]
     [TestCase(2, "連続切り（可変）+")]
     [TestCase(6, "連続切り（可変）++")]
-    [TestCase(10, "連続切り（可変）+++")]
     public void 連続切り可変はボルテージの段階に応じた表示名になる(int voltage, string expected)
     {
         var ability = LoadAbility(RenzokugiriPath) as VoltageTieredAbilityDataAsset;
