@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -5,6 +6,7 @@ using TMPro;
 // アビリティ選択リストの1項目。選択中/非選択で背景フレーム(ability_on_icon/ability_off_icon)を切り替える。
 // 使えないアビリティ(IsUsable=false)は枠と名前と残り回数を_unusableColorで乗算してグレーにする(D-146)。
 // 内容が変化しているアビリティを裏返した後の変化用パネル(AbilitySelectEnhancedObject)も、このクラスで変化後の表示名を出す。
+// EX(チャージのあるアビリティ)は、残り回数と同じ位置に「EX」入りの円形ゲージを出し、溜まった割合だけ上から時計回りに塗る。満タンなら光らせる
 public class AbilitySelect_ChildView : MonoBehaviour
 {
     [SerializeField] Image _frameImage;
@@ -12,6 +14,9 @@ public class AbilitySelect_ChildView : MonoBehaviour
     [SerializeField] Sprite _offImage;
     [SerializeField] TMP_Text _nameText;
     [SerializeField] TMP_Text _usesText; // 残り使用回数を「残り/最大」(例: 3/6)で出すテキスト。無制限のアビリティでは隠す
+    [SerializeField] GameObject _exGaugeRoot; // EXの円形ゲージ一式の親(下地・塗り・「EX」の文字・光)。チャージの要らないアビリティでは隠す
+    [SerializeField] Image _exGaugeFill; // ゲージの塗り。Image TypeをFilled・Radial360・上から時計回りにしておき、fillAmountにチャージの割合を入れる
+    [SerializeField] GameObject _exGaugeFullGlow; // 満タンのときだけ出す光(_exGaugeRootの子)
     [SerializeField] Color _unusableColor = new(0.5f, 0.5f, 0.5f, 1f); // 使えないアビリティの枠・名前に乗算する色(グレーアウト用)
 
     public RectTransform RectTransform => (RectTransform)transform;
@@ -28,6 +33,8 @@ public class AbilitySelect_ChildView : MonoBehaviour
     Color _frameDefaultColor;
     Color _nameDefaultColor;
     Color _usesDefaultColor;
+    // 使えないときにグレーにする、ゲージの光以外のGraphic(下地・塗り・文字)と元の色
+    (Graphic graphic, Color defaultColor)[] _exGaugeGraphics = System.Array.Empty<(Graphic, Color)>();
 
     void Awake()
     {
@@ -35,6 +42,15 @@ public class AbilitySelect_ChildView : MonoBehaviour
         _frameDefaultColor = _frameImage.color;
         _nameDefaultColor = _nameText.color;
         _usesDefaultColor = _usesText.color;
+        // ゲージは子のGraphicをまとめて集める(部品ごとにフィールドを持たない)。光は満タン=使えるときしか出ないので除く。
+        // ゲージを置いていないパネル(未設定)ではゲージを扱わない
+        if (_exGaugeRoot != null)
+        {
+            _exGaugeGraphics = _exGaugeRoot.GetComponentsInChildren<Graphic>(true)
+                .Where(g => _exGaugeFullGlow == null || !g.transform.IsChildOf(_exGaugeFullGlow.transform))
+                .Select(g => (g, g.color))
+                .ToArray();
+        }
     }
 
     // showEnhancedNameがtrueなら、アビリティ名の代わりに変化後の表示名を出す(裏返した後の変化用パネル向け)
@@ -53,6 +69,19 @@ public class AbilitySelect_ChildView : MonoBehaviour
         _usesText.gameObject.SetActive(element.RemainingUses.HasValue);
         _usesText.text = element.RemainingUses.HasValue ? $"{element.RemainingUses.Value}/{element.MaxUses}" : "";
         _usesText.color = _usesDefaultColor * tint;
+
+        // チャージのあるアビリティ(EX)だけゲージを出す。溜まっていなければ使えないので、残り回数と同じくグレーで出す
+        if (_exGaugeRoot != null)
+        {
+            _exGaugeRoot.SetActive(element.ChargeRatio.HasValue);
+            var chargeRatio = element.ChargeRatio ?? 0f;
+            if (_exGaugeFill != null) _exGaugeFill.fillAmount = chargeRatio;
+            if (_exGaugeFullGlow != null) _exGaugeFullGlow.SetActive(chargeRatio >= 1f);
+            foreach (var (graphic, defaultColor) in _exGaugeGraphics)
+            {
+                graphic.color = defaultColor * tint;
+            }
+        }
     }
 
     public void SetSelected(bool isSelected)
