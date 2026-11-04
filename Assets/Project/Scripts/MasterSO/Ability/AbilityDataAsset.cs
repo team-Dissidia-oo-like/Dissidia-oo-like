@@ -75,6 +75,10 @@ public class AbilityDataAsset : ScriptableObject
     // 既定はすり替わらず自分自身
     public virtual AbilityDataAsset ResolveVariant(IAbilityContext context) => this;
 
+    // 使用者の状態で、撃ち終わった後にもう一度発動するか(追撃。D-256)を決める。既定は追撃しない。
+    // AbilityExecutor.Executeがすり替わり先について、TriggeredBuffsの付与より前に1回だけ読む(D-257)
+    public virtual bool HasFollowUp(IAbilityContext context) => false;
+
     // ダメージ計算に収まらない追加効果(バフ奪取・デバフ付与・行動順操作など)を発動する。デフォルトは何もしない。
     // アビリティ1回につき1回だけ、対象全員のIDを渡して呼ぶ(D-169)。呼ばれるのはモーションの決まった瞬間で、
     // 使った直後ではない(D-168)。その間にヒットで倒れた対象がいるので、生きているかは派生側がcharactersで確かめる
