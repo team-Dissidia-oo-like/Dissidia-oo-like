@@ -6,7 +6,8 @@ using VContainer.Unity;
 
 public class BattleLifetimeScope : LifetimeScope
 {
-    [SerializeField] StatusEffectIconTableDataAsset _statusEffectIconTable; // 状態効果の分類 → アイコン画像の対応表。未設定なら効果アセットのIconだけで表示する(無ければ仮表示)
+    [SerializeField] StatusEffectIconTableDataAsset _statusEffectIconTable;
+    [SerializeField] ExChargeSettingsDataAsset _exChargeSettings; // EXチャージの溜まり方の数値(全キャラ共通)。未設定なら既定値のアセットを作って使う // 状態効果の分類 → アイコン画像の対応表。未設定なら効果アセットのIconだけで表示する(無ければ仮表示)
 
     [Header("デバッグ用: BattleSetupDataが空の場合のみ使う仮データ(Edit画面を経由せずbattle系シーン単体Playで動作確認するため)")]
     [SerializeField] List<PlayerDataAsset> _debugPlayers = new();
@@ -33,6 +34,9 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<StatusEffectManager>(Lifetime.Singleton);
         builder.Register<SpecialParameterManager>(Lifetime.Singleton);
         builder.Register<AbilityUseManager>(Lifetime.Singleton);
+        // 設定はInspectorで設定するアセットで未設定(null)もありうるため、型登録ではなく生成関数で渡す。
+        // BattleLoopに注入されるので、構築の強制(RegisterBuildCallback)は要らない
+        builder.Register(resolver => new ExChargeManager(ResolveExChargeSettings(), resolver.Resolve<AbilityMotionState>()), Lifetime.Singleton);
         builder.Register<SpecialParameterTriggerSystem>(Lifetime.Singleton);
         // SpecialParameterTriggerSystemは、コンストラクタで特殊パラメータの登録とTurnEnded・HPの購読を行うだけで
         // 他クラスから依存注入されないため、明示的にResolveして構築を強制する。
@@ -115,6 +119,14 @@ public class BattleLifetimeScope : LifetimeScope
         // StatusInspect_ParentView(バフ・デバフ確認画面)も他のクラスから依存注入されないため、明示的にResolveして構築を強制する。
         // StatusInspectCursorSystemはこのViewが注入するStatusInspect_ViewModel経由で構築される
         builder.RegisterBuildCallback(resolver => resolver.Resolve<StatusInspect_ParentView>());
+    }
+
+    // Inspectorの設定が無ければ、既定値(ExChargeSettingsDataAssetのフィールドの初期値)のアセットを作って使う
+    ExChargeSettingsDataAsset ResolveExChargeSettings()
+    {
+        if (_exChargeSettings != null) return _exChargeSettings;
+        Debug.LogWarning($"{nameof(BattleLifetimeScope)}: {nameof(_exChargeSettings)}が未設定のため、EXチャージは既定値で動かします。");
+        return ScriptableObject.CreateInstance<ExChargeSettingsDataAsset>();
     }
 
     // Edit画面のSubmitを経由していない(BattleSetupDataが空の)場合のみ、Inspectorで指定した仮データで埋める。

@@ -33,7 +33,9 @@ public class BattleLoop
         // クリティカルの判定に使う乱数(D-214)。省略時はSystemRandomSourceを使う(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
         IRandomSource random = null,
         // 省略時は使用回数を数えない(BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
-        AbilityUseManager abilityUseManager = null)
+        AbilityUseManager abilityUseManager = null,
+        // 省略時はEXのチャージを数えない(EXはいつでも使える。BattleLoopを直接作る既存テストのため。本番はVContainerから注入する)
+        ExChargeManager exChargeManager = null)
     {
         _turnManager = turnManager;
         _characters = battleMemberManager.Characters;
@@ -48,6 +50,7 @@ public class BattleLoop
         _totalDamagePopupState = totalDamagePopupState;
         _enemyAbilitySelector = enemyAbilitySelector ?? new EnemyAbilitySelector(new SystemRandomSource());
         _abilityUseManager = abilityUseManager;
+        _exChargeManager = exChargeManager;
         _random = random ?? new SystemRandomSource();
     }
 
@@ -64,6 +67,7 @@ public class BattleLoop
     readonly TotalDamagePopupState _totalDamagePopupState;
     readonly EnemyAbilitySelector _enemyAbilitySelector;
     readonly AbilityUseManager _abilityUseManager;
+    readonly ExChargeManager _exChargeManager;
     readonly IRandomSource _random;
 
     public async UniTask<BattleResult> RunAsync(CancellationToken cancellation)
@@ -156,7 +160,7 @@ public class BattleLoop
     async UniTask<bool> ExecutePlayerTurnAsync(CharacterStatus actor, bool canEarnExtraTurn, CancellationToken cancellation)
     {
         // 使用可否の判定に使う状態はBattleLoopが持つManager群から組み立てて渡す(BattleMenuManagerに状態効果を知らせないため)
-        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager, _exChargeManager);
         _battleMenuManager.StartSelection(actor, _characters, context);
         var selection = await WaitForSelectionAsync(cancellation);
 
@@ -171,6 +175,8 @@ public class BattleLoop
         // 兜の有無は、Executeが自分に付けるバフの付与より前に確かめる(憑依斬自身では追加ターンにならない。D-226)
         var hasHelm = canEarnExtraTurn && _statusEffectManager.HasExtraTurnOnWeakness(actor.Id);
         var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random, _abilityUseManager);
+        // EXのチャージは、すり替わる前の選んだアビリティで増減させる(D-262・D-263)
+        _exChargeManager?.NotifyAbilityUsed(actor, selection.Ability);
         await WaitForMotionFinishedAsync(cancellation);
         // 弱点を突いたかは、続く誘発トラップ・反撃の要求がHasHitWeaknessを下ろす前に、技のモーション終了直後に読む(D-225・D-229)
         var earnedExtraTurn = hasHelm && _abilityMotionState.HasHitWeakness;
@@ -228,12 +234,13 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
-        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager);
+        var context = new AbilityContext(actor, _characters, _statusEffectManager, _specialParameterManager, _abilityUseManager, _exChargeManager);
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
         if (action == null) return false;
 
         var hasHelm = canEarnExtraTurn && _statusEffectManager.HasExtraTurnOnWeakness(actor.Id);
         var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _random, _abilityUseManager);
+        _exChargeManager?.NotifyAbilityUsed(actor, action.Ability);
         await WaitForMotionFinishedAsync(cancellation);
         var earnedExtraTurn = hasHelm && _abilityMotionState.HasHitWeakness;
         await PlayReservationsAsync(reservations, cancellation);
