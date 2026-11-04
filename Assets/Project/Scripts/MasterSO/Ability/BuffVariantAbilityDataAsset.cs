@@ -29,7 +29,8 @@ public class BuffVariantAbilityDataAsset : AbilityDataAsset
     // すり替わり先があり、かつそのアビリティが使えるときだけ使える
     public override bool IsUsable(IAbilityContext context)
     {
-        return TryFindVariant(context, out var variant) && variant.Ability.IsUsable(context);
+        // チャージは一覧に並ぶこのアビリティで数える(すり替わり先は0。D-263)
+        return IsCharged(context) && TryFindVariant(context, out var variant) && variant.Ability.IsUsable(context);
     }
 
     // すり替わり先の名前を、パネルを裏返した後の表示名にする
