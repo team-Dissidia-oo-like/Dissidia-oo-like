@@ -18,6 +18,9 @@ using System.Linq;
 // クリティカルは、技を選んだ時点でヒット→対象の順に全部判定する(D-212・D-214)。randomがnullなら判定しない。
 // 使用者が絶対の大魔導士(TrapTriggerBuffDataAsset)を持つときは、バフ・デバフの付与より前に、攻撃した相手に付いているトラップを
 // 誘発の予約(TrapTrigger)として戻り値のTrapTriggersに入れる。発動はせず、BattleLoopが攻撃の演出の後に、反撃より先に再生する(ticket-324)。
+// 撃ち終わった後にもう一度発動するか(HasFollowUp)も、すり替わり先について付与より前に決めて戻り値に入れる(D-257)。
+// isFollowUpは、BattleLoopが追撃の2回目として呼ぶとき。行動負荷の戻し・使用回数の消費・大地の魔力・予約・追撃の判定を通さない(D-258)。
+// かばう・クリティカル・弱点・バフ/デバフの付与・追加効果は通常どおり2回目の時点で決まる
 public static class AbilityExecutor
 {
     // 追加効果の確率判定に使う乱数。Executeのrandomが省略(null)のときだけ、全アビリティで共有するこの本番用を使う。
@@ -34,14 +37,21 @@ public static class AbilityExecutor
         AbilityMotionState abilityMotionState,
         CharacterStatus selectedTarget = null,
         IRandomSource random = null,
-        AbilityUseManager abilityUseManager = null)
+        AbilityUseManager abilityUseManager = null,
+        bool isFollowUp = false)
     {
         var context = new AbilityContext(user, characters, statusEffectManager, specialParameterManager, abilityUseManager);
         // 加護などで別のアビリティにすり替わる場合(BuffVariantAbilityDataAsset)、以降はすべてすり替わり先で決める
         ability = ability.ResolveVariant(context);
-        // 行動負荷が軽ければ、使った時点で使用者のゲージを戻して次の手番を早める(ターンアイコンの先読みは手番の終わりに更新される)
-        if (turnOrderCalculator != null) turnOrderCalculator.ApplyGaugeRefund(user, ability.ActionLoad);
-        else user.NextTurnCount += TurnOrderCalculator.GaugeRefund(ability.ActionLoad);
+        // 追撃するかは、下のTriggeredBuffs付与より前に決める(技が自分で付けるバフで、その技自身は追撃しない)。追撃からは追撃しない(D-257)
+        var hasFollowUp = !isFollowUp && ability.HasFollowUp(context);
+        // 行動負荷が軽ければ、使った時点で使用者のゲージを戻して次の手番を早める(ターンアイコンの先読みは手番の終わりに更新される)。
+        // 追撃の2回目は同じ1回の行動なので戻さない(D-258)
+        if (!isFollowUp)
+        {
+            if (turnOrderCalculator != null) turnOrderCalculator.ApplyGaugeRefund(user, ability.ActionLoad);
+            else user.NextTurnCount += TurnOrderCalculator.GaugeRefund(ability.ActionLoad);
+        }
         var targets = ResolveTargets(ability.Target, user, characters, selectedTarget);
         var cover = ResolveCover(ability.Target, user, targets, statusEffectManager);
         if (cover != null)
@@ -58,9 +68,9 @@ public static class AbilityExecutor
         var enhancedName = ability.ResolveEnhancedName(context);
         var abilityName = string.IsNullOrEmpty(enhancedName) ? ability.Name : enhancedName;
         // 使用回数の消費と大地の魔力の確認・解除は、下のTriggeredBuffs付与より前に行う。
-        // 後だと、アースクエイクが自分で付ける大地の魔力をその場で解除してしまう
+        // 後だと、アースクエイクが自分で付ける大地の魔力をその場で解除してしまう。追撃の2回目では消費も確認もしない(D-258)
         var damageMultiplier = 1f;
-        if (abilityUseManager != null)
+        if (abilityUseManager != null && !isFollowUp)
         {
             var nextBuff = statusEffectManager.GetActiveEffects(user.Id).FirstOrDefault(e => e.Asset is NextAbilityBuffDataAsset);
             var skipUseCost = false;
@@ -125,7 +135,9 @@ public static class AbilityExecutor
         var focusTarget = cover != null ? cover.Coverer : selectedTarget ?? targets.FirstOrDefault();
         abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, abilityName, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
             additionalEffect: additionalEffect, cover: cover));
-        return new AbilityReservations(counters.Counters, trapTriggers);
+        // 追撃の2回目では予約を取り直さない。反撃・誘発は1回目の予約だけを、2回目の後に再生する(D-258)
+        if (isFollowUp) return AbilityReservations.Empty;
+        return new AbilityReservations(counters.Counters, trapTriggers, hasFollowUp);
     }
 
     // 使用者が絶対の大魔導士を持っているとき、相手陣営の対象に付いているトラップを、対象の並び順→付いた順(AppliedOrder)で予約する。
