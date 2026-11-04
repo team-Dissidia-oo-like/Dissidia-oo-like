@@ -67,17 +67,20 @@ public class BattleMenuManager
             .ToList();
     }
 
-    // 残り回数は実際に使うアビリティ(すり替わり先)の分を、使用可否などと同じくこの時点で1回だけ引く
+    // 残り回数は実際に使うアビリティ(すり替わり先)の分を、使用可否などと同じくこの時点で1回だけ引く。
+    // チャージは一覧に並ぶアビリティ(すり替わる前)の分を引く(D-263)
     static System.Func<AbilityDataAsset, int, AbilitySelectElement> CreateAbilityElement(IAbilityContext context) => (ability, index) =>
     {
         var resolved = context == null ? ability : ability.ResolveVariant(context);
+        int? charge = context == null || ability.ChargeRequired <= 0 ? null : context.GetSelfCharge(ability);
         return new AbilitySelectElement(
             ability,
             index,
             context == null || ability.IsUsable(context),
             context == null ? null : ability.ResolveEnhancedName(context),
             resolved,
-            context == null || resolved.MaxUses <= 0 ? null : context.GetSelfRemainingUses(resolved));
+            context == null || resolved.MaxUses <= 0 ? null : context.GetSelfRemainingUses(resolved),
+            charge.HasValue ? (float?)charge.Value / ability.ChargeRequired : null);
     };
 
     // State AでFire時、その瞬間の両カーソル位置を渡して確定を試みる。
