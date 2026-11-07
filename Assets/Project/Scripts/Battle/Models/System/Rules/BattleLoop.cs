@@ -183,11 +183,16 @@ public class BattleLoop
         var hitWeakness = _abilityMotionState.HasHitWeakness;
 
         // 追撃(D-256): 合計ダメージが消えてから、同じアビリティ・同じ選んだ相手でもう一度実行する。
-        // 選んだ相手か本人が倒れていれば撃たない。2回目の予約は空で、1回目の予約を2回目の後に再生する(D-258)
+        // 選んだ相手か本人が倒れていれば撃たない。2回目の予約は空で、1回目の予約を2回目の後に再生する(D-258)。
+        // 1回目の合計ダメージは出さずに持ち越され、2回目の終わりに両方を足した合計が出る。撃たなかったときは1回目の合計をここで出す
         if (reservations.HasFollowUp)
         {
             await WaitForTotalDamagePopupGoneAsync(cancellation);
-            if (actor.IsAlive && (selectedTarget == null || selectedTarget.IsAlive))
+            if (!actor.IsAlive || (selectedTarget != null && !selectedTarget.IsAlive))
+            {
+                _abilityMotionState.ReleaseHeldTotalDamage();
+            }
+            else
             {
                 // 待ち受けは要求より先に始める(演出が同じフレームで終わっても終了通知を取りこぼさないため)
                 var finished = WaitForMotionFinishedAsync(cancellation);

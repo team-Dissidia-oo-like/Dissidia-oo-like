@@ -134,7 +134,9 @@ public static class AbilityExecutor
         // かばったときはかばうキャラ(行為者はそのキャラの方へ向き直り、そのキャラの手前まで寄る)
         var focusTarget = cover != null ? cover.Coverer : selectedTarget ?? targets.FirstOrDefault();
         abilityMotionState.RequestMotion(new AbilityMotionRequest(user.Id, abilityName, motionStateName, hits, ability.Attribute, ability.AttackType, focusTarget,
-            additionalEffect: additionalEffect, cover: cover));
+            additionalEffect: additionalEffect, cover: cover,
+            // 追撃するときは1回目の合計ダメージを出さず、2回目で両方を足した合計を出す
+            holdsTotalDamage: hasFollowUp, continuesTotalDamage: isFollowUp));
         // 追撃の2回目では予約を取り直さない。反撃・誘発は1回目の予約だけを、2回目の後に再生する(D-258)
         if (isFollowUp) return AbilityReservations.Empty;
         return new AbilityReservations(counters.Counters, trapTriggers, hasFollowUp);
