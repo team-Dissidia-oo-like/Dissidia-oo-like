@@ -13,6 +13,10 @@ public class AbilityDataAsset : ScriptableObject
     // 戦闘中に使える最大回数。0以下は無制限(EXのアビリティ・敵のアビリティ)。Notionのアビリティの「使用可能回数」と同じ値を入れる(D-207)
     [Min(0)] public int MaxUses;
 
+    // EXのチャージの必要量。0はチャージ無し(いつでも使える)。1以上なら、この量が溜まるまで使えない(D-260)。
+    // すり替わるEX(憑依斬)は一覧に並ぶ元のアビリティにだけ入れ、すり替わり先は0のままにする(D-263)。MaxUsesと両方は設定しない(表示が重なる)
+    [Min(0)] public int ChargeRequired;
+
     // 持ち主が素のAttackで、Defense 100の相手に1発当てたときのダメージ(回復技なら1発の回復量)。
     // 実際の値はAttackの増減・相手のDefense・耐性などで変わる(AbilityExecutor.CalculateDamagePerHit)
     [Tooltip("持ち主が素のAttackで、Defense 100の相手に1発当てたときのダメージ(回復技は回復量)")]
@@ -42,10 +46,11 @@ public class AbilityDataAsset : ScriptableObject
     // 空(またはnull)なら条件なし。使用可否(RequiredBuffs)とは別物で、プレイヤーのメニューには影響しない
     public AbilityActivationConditionDataAsset[] ActivationConditions;
 
-    // 使用者の状態から、このアビリティを今使えるかを判定する。既定はRequiredBuffsをすべてまとっているか、かつ回数が残っているか。
-    // バフ以外の条件が必要な派生はこれを上書きする
+    // 使用者の状態から、このアビリティを今使えるかを判定する。既定はRequiredBuffsをすべてまとっているか、かつ回数が残っているか、かつチャージが溜まっているか。
+    // バフ以外の条件が必要な派生はこれを上書きする(チャージの判定はIsChargedで残すこと)
     public virtual bool IsUsable(IAbilityContext context)
     {
+        if (!IsCharged(context)) return false;
         foreach (var buff in RequiredBuffs ?? System.Array.Empty<BuffDataAsset>())
         {
             if (buff == null)
@@ -58,6 +63,14 @@ public class AbilityDataAsset : ScriptableObject
         // 回数制限があり、残りが0なら使えない。残りを数えていない(null)なら制限しない
         if (MaxUses > 0 && context.GetSelfRemainingUses(this) <= 0) return false;
         return true;
+    }
+
+    // チャージが溜まっているか。チャージ無し、または残量を数えていない(null)なら制限しない
+    protected bool IsCharged(IAbilityContext context)
+    {
+        if (ChargeRequired <= 0) return true;
+        var charge = context.GetSelfCharge(this);
+        return charge == null || charge.Value >= ChargeRequired;
     }
 
     public virtual int CalculateAttackCount(IAbilityContext context) => AttackCount;
