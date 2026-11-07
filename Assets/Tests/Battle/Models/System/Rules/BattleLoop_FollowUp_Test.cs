@@ -222,7 +222,7 @@ public class BattleLoop_FollowUp_Test
     {
         Create(enemyCount: 2);
         GiveGunner(_battle.Actor);
-        _battle.Enemies[0].SetCurrentHp(10); // 1回目の1発(40)で倒れる
+        _battle.Enemies[0].SetCurrentHp(1); // 1回目の1発で倒れる(倒れたことは下の前提で確かめる)
         _battle.Start();
         _battle.ConfirmAttack();
 
