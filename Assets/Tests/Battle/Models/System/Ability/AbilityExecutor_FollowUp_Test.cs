@@ -15,12 +15,11 @@ using UnityEngine;
 // - Execute は isFollowUp という名前の省略可能な bool 引数を持つ(省略=false=通常の実行)。ここでは名前付き引数で渡す
 // - AbilityReservations.HasFollowUp は bool のプロパティ(またはフィールド)
 // - FollowUpAbilityDataAsset.RequiredBuff は BuffDataAsset 型の public フィールド
-// キャラは CriticalBattleFixture(本物の CharacterStatus。HP1000・守備0・耐性なし)。使用者の攻撃力20・威力20 → 1発40。
+// キャラは CriticalBattleFixture(本物の CharacterStatus。HP1000・守備0・耐性なし)。使用者の攻撃力20・威力20。
+// ダメージの値はダメージ式(D-254・D-255など)に左右されるため、リテラルでは比べず、同じ条件で実際に計算された値と比べる。
 // クリティカル率を上げる効果を付けないテストでは乱数を引かない(引いたら CriticalRollSource がテストを失敗させる)。
 public class AbilityExecutor_FollowUp_Test
 {
-    const int NormalDamage = 40;
-
     CriticalBattleFixture _f;
     CounterAssets _counters;
     AbilityMotionState _state;
@@ -208,17 +207,22 @@ public class AbilityExecutor_FollowUp_Test
         Assert.IsTrue(_f.Base.Has(_user, earth));
     }
 
-    // 大地の魔力の倍率も isFollowUp の実行には掛からない: 1発は通常の40のまま(1.05倍の42にならない)
+    // 大地の魔力の倍率も isFollowUp の実行には掛からない: 1発のダメージは、同じ条件で大地の魔力が無いときの isFollowUp の1発と等しい
+    // (倍率は差がはっきり出るよう2倍にしている。掛かっていれば2倍前後になり等しくならない)
     [Test]
     public void Execute_isFollowUpでは大地の魔力の倍率が掛からない()
     {
         var ability = CreateFollowUp(attackCount: 1);
         _f.Give(_user, _gunner);
-        _f.Give(_user, CreateEarthPower());
+        var (_, baseline) = Run(ability, _user, _target, isFollowUp: true, useManager: new AbilityUseManager());
+        var baselineDamage = CriticalBattleFixture.HitOf(baseline, 0, _target).Damage;
+        Assert.That(baselineDamage, Is.GreaterThan(0), "前提: 比べる相手の1発のダメージが0では倍率の差が出ない");
+        _state = new AbilityMotionState();
+        _f.Give(_user, CreateEarthPower(multiplier: 2f));
 
         var (_, request) = Run(ability, _user, _target, isFollowUp: true, useManager: new AbilityUseManager());
 
-        Assert.AreEqual(NormalDamage, CriticalBattleFixture.HitOf(request, 0, _target).Damage);
+        Assert.AreEqual(baselineDamage, CriticalBattleFixture.HitOf(request, 0, _target).Damage);
     }
 
     // isFollowUp の実行では反撃の予約を取らない: 反撃の構えを持つ相手を撃っても、予約の Counters は空
@@ -453,14 +457,14 @@ public class AbilityExecutor_FollowUp_Test
         return buff;
     }
 
-    // 大地の魔力: 次の1回は使用回数を減らさず、1発ごとのダメージが1.05倍になる(持続2ターン)
-    NextAbilityBuffDataAsset CreateEarthPower()
+    // 大地の魔力: 次の1回は使用回数を減らさず、1発ごとのダメージが multiplier 倍(既定は実際と同じ1.05倍)になる(持続2ターン)
+    NextAbilityBuffDataAsset CreateEarthPower(float multiplier = 1.05f)
     {
         var buff = _f.Track(ScriptableObject.CreateInstance<NextAbilityBuffDataAsset>());
         buff.Name = "大地の魔力";
         buff.DurationTurns = 2;
         buff.Frame = EffectFrame.Silver;
-        buff.DamageMultiplier = 1.05f;
+        buff.DamageMultiplier = multiplier;
         buff.SkipUseCost = true;
         AbilityUseTestFixture.EnsureStatusEffectId(buff);
         return buff;
