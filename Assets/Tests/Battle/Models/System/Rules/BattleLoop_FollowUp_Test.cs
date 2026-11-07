@@ -9,7 +9,8 @@ using UnityEngine;
 //       設計判断/アビリティ実行.md D-256(1回目のモーションと合計ダメージポップアップの終わりを待ってから、同じアビリティ・同じ選んだ相手で Execute をもう一度呼ぶ。
 //       1回目で選んだ相手が倒れていたら撃たない)・D-257(追撃するかは技を選んだ時点で決まる。追撃からは追撃しない)・
 //       D-258(「1回目 → 2回目 → 1回目の予約(誘発トラップ → 反撃)」の順。反撃は1回だけ。三日月の兜はどちらかで弱点を突けば得る。HPストッパーの通知は行動の最後に1回)
-// 共通の前提は ExtraTurnBattle の冒頭コメントを参照(全員HP1000・攻撃力25・守備力0。技は威力15で、耐性0の1発は40、弱点なら60)。
+// 共通の前提は ExtraTurnBattle の冒頭コメントを参照(全員HP1000・攻撃力25・守備力0。技は威力15)。
+// ダメージの値はダメージ式(D-254・D-255など)に左右されるため、リテラルでは比べず、同じ戦闘で実際に減ったHPどうしを比べる。
 // 行動する側の技は FollowUpAbilityDataAsset(名前は ExtraTurnBattle.AttackName にそろえる)で、追撃に必要なバフ(天性の銃使い相当)を本人に付けて使う。
 // EditModeではUniTask.Yield(手番の終わりの次の周回)が進まないため、次の手番以降は検証しない。
 // 設計書から決めきれず、こう仮定した点:
@@ -85,7 +86,7 @@ public class BattleLoop_FollowUp_Test
         await _battle.StopAsync();
     }
 
-    // 2回目のヒットもHPに反映される: 1回目40・2回目40で、選んだ敵のHPは1000 → 920
+    // 2回目のヒットもHPに反映される: 2回目の後の選んだ敵のHPの減少量は、1回目の後の減少量(1回目の1発)の2倍
     [Test]
     public async Task RunAsync_2回目のヒットもダメージが入る()
     {
@@ -94,10 +95,14 @@ public class BattleLoop_FollowUp_Test
         _battle.Start();
         _battle.ConfirmAttack();
 
+        var hpBefore = _battle.Enemies[0].CurrentHp.CurrentValue;
+
         _battle.PlayMotion(); // 1回目
+        var firstDamage = hpBefore - _battle.Enemies[0].CurrentHp.CurrentValue;
+        Assert.That(firstDamage, Is.GreaterThan(0), "前提: 1回目でダメージが入っているはず");
         _battle.PlayMotion(); // 2回目
 
-        Assert.AreEqual(ExtraTurnBattle.Hp - ExtraTurnBattle.NormalDamage * 2, _battle.Enemies[0].CurrentHp.CurrentValue);
+        Assert.AreEqual(firstDamage * 2, hpBefore - _battle.Enemies[0].CurrentHp.CurrentValue);
 
         await _battle.StopAsync();
     }
