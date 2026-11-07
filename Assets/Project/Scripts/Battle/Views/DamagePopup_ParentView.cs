@@ -4,7 +4,7 @@ using R3;
 using UnityEngine;
 using VContainer;
 
-// AbilityMotionState.OnHit/OnMotionFinishedを購読し、対象キャラクターごとにDamagePopup_Viewを生成する。
+// AbilityMotionState.OnHit/OnTotalDamageを購読し、対象キャラクターごとにDamagePopup_Viewを生成する。
 // 表示位置は対象キャラクターのフィールド上ワールド座標(FieldCharacter_ParentView.TryGetTransform)を
 // 生成する瞬間に1回だけWorldToCanvasUtilityでCanvasのローカル座標に変換して決める(味方・敵とも同じロジック)。
 // ポップアップは短命な表示のため、EnemyStatus_ChildViewのような毎フレーム追従は行わない。
@@ -33,7 +33,6 @@ public class DamagePopup_ParentView : MonoBehaviour
 
     FieldCharacter_ParentView _fieldCharacterParentView;
     TotalDamagePopupState _totalDamagePopupState;
-    int _pendingHitCount; // 直近のRequestMotionのヒット数。2以上の場合のみ終了時合計を表示する判定に使う
 
     [Inject]
     public void Construct(AbilityMotionState abilityMotionState, FieldCharacter_ParentView fieldCharacterParentView, TotalDamagePopupState totalDamagePopupState)
@@ -41,9 +40,8 @@ public class DamagePopup_ParentView : MonoBehaviour
         _fieldCharacterParentView = fieldCharacterParentView;
         _totalDamagePopupState = totalDamagePopupState;
 
-        abilityMotionState.OnMotionRequested.Subscribe(r => _pendingHitCount = r.Hits.Count).AddTo(this);
         abilityMotionState.OnHit.Subscribe(OnHit).AddTo(this);
-        abilityMotionState.OnMotionFinished.Subscribe(OnMotionFinished).AddTo(this);
+        abilityMotionState.OnTotalDamage.Subscribe(OnTotalDamage).AddTo(this);
     }
 
     void OnHit(IReadOnlyList<AbilityHitTargetDamage> targetDamages)
@@ -76,10 +74,9 @@ public class DamagePopup_ParentView : MonoBehaviour
         }
     }
 
-    void OnMotionFinished(IReadOnlyList<AbilityHitTargetDamage> totalByTarget)
+    // 出すかどうか(単発は出さない・追撃の1回目は持ち越す)はAbilityMotionStateが決めて、出すときだけ流してくる
+    void OnTotalDamage(IReadOnlyList<AbilityHitTargetDamage> totalByTarget)
     {
-        if (_pendingHitCount < 2) return; // 単発は終了時合計を表示しない
-
         foreach (var targetDamage in totalByTarget)
         {
             _totalDamagePopupState.NotifySpawned();
