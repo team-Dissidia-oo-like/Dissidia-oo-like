@@ -12,6 +12,13 @@ Notion側の各ページ/DBの実際の構造(URL・プロパティ一覧・テ�
 
 @PROMPT_CLARITY.md
 
+## URLの書き方
+
+- URLを書くときは、URLの直後に必ず半角スペースを入れる(チャットの応答・PR本文・PRコメント・Notion・Markdownファイルなど、書く場所を問わない)。URLの直後に句読点・括弧・文章を続けて書くと、その文字までURLの一部として認識され、リンク先が404になるため(2026-11-08、ユーザー指示)。
+  - 悪い例: `https://github.com/OzuAkira/claude-skillsを参照` / `(https://example.com)`
+  - 良い例: `https://github.com/OzuAkira/claude-skills を参照` / `( https://example.com )`
+- Markdownリンク`[テキスト](URL)`の形で書く場合は、URLの範囲が括弧で区切られるためこの限りではない。
+
 ## Unity/C#実装時の注意
 
 - これまでそのファイルの属するアセンブリ(`.asmdef`)で使っていなかった名前空間を`using`する場合、対象アセンブリに参照先アセンブリを追加しないとコンパイルエラーになる。新しい`using`を書いたら、その名前空間を提供するアセンブリが`.asmdef`の`references`に含まれているか確認し、無ければ追加する。
