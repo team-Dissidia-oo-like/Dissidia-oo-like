@@ -289,9 +289,14 @@ public static class AbilityExecutor
     // 実行時(Execute)と同じ式・同じ丸めを通すので、予測と実際がずれない
     // 対象が今持っている被ダメージ軽減のうち、1ヒットで解除されるもの(気合)は含めない(最初の1ヒットだけに掛かるため。PredictTotalDamageが数える)
     // 使用者の与ダメージ倍率も掛ける(D-245)
+    // その技が付けるデバフは、付けた後の対象の写しで計算する(実際にもその技自身のヒットから効くため。D-267・D-269)
     public static int PredictDamagePerHit(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context) =>
-        CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute,
-            context.GetDamageTakenMultiplier(target.Id, includeOneHit: false) * context.GetDamageDealtMultiplier(user.Id), attackMultiplier: context.GetAttackMultiplier(user.Id));
+        PredictHit(ability, ability.CalculatePower(context), user, context.PredictTarget(ability, target, includeOneHit: false), context);
+
+    // 予測の1発。対象と被ダメージの倍率は、PredictTargetで得たデバフ後のもの
+    static int PredictHit(AbilityDataAsset ability, float power, CharacterStatus user, PredictedTarget predicted, IAbilityContext context) =>
+        CalculateRoundedDamagePerHit(power, user, predicted.Target, ability.AttackType, ability.Attribute,
+            predicted.DamageTakenMultiplier * context.GetDamageDealtMultiplier(user.Id), attackMultiplier: context.GetAttackMultiplier(user.Id));
 
     // 全ヒットの合計の予測。1ヒットで解除される軽減(気合)は最初の1ヒットだけに掛ける。敵AIの「倒せる」判定が使う(D-196)。
     // 予測のために軽減の効果は使わない(外さない)
@@ -301,9 +306,8 @@ public static class AbilityExecutor
         if (attackCount <= 0) return 0;
 
         var power = ability.CalculatePower(context);
-        var firstHit = CalculateRoundedDamagePerHit(power, user, target, ability.AttackType, ability.Attribute,
-            context.GetDamageTakenMultiplier(target.Id, includeOneHit: true) * context.GetDamageDealtMultiplier(user.Id), attackMultiplier: context.GetAttackMultiplier(user.Id));
-        return firstHit + PredictDamagePerHit(ability, user, target, context) * (attackCount - 1);
+        var firstHit = PredictHit(ability, power, user, context.PredictTarget(ability, target, includeOneHit: true), context);
+        return firstHit + PredictHit(ability, power, user, context.PredictTarget(ability, target, includeOneHit: false), context) * (attackCount - 1);
     }
 
     static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f) =>
