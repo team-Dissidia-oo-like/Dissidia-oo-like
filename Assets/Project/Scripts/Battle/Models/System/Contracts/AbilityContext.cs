@@ -10,6 +10,8 @@ public interface IAbilityContext
     int GetSelfCurrentHp();
     // 使用者の、このアビリティの残り使用回数。無制限(または数えていない)ならnull
     int? GetSelfRemainingUses(AbilityDataAsset ability);
+    // 使用者の、このアビリティ(EX)のチャージ残量。チャージ無し(または数えていない)ならnull。既定は数えていない
+    int? GetSelfCharge(AbilityDataAsset ability) => null;
 
     // characterIdが今受けるダメージにかかる軽減の倍率(敵AIの予測用)。includeOneHitがfalseなら最初の1ヒットで解除される軽減を含めない。
     // 既定は軽減なし
@@ -32,7 +34,7 @@ public interface ICharacterBuffState
     int CountDebuffsByCategory(DebuffCategory category);
 }
 
-// StatusEffectManager/SpecialParameterManager/AbilityUseManagerが保持する状態から、アビリティ計算用のIAbilityContextを組み立てる
+// StatusEffectManager/SpecialParameterManager/AbilityUseManager/ExChargeManagerが保持する状態から、アビリティ計算用のIAbilityContextを組み立てる
 public class AbilityContext : IAbilityContext
 {
     public AbilityContext(
@@ -41,8 +43,11 @@ public class AbilityContext : IAbilityContext
         StatusEffectManager statusEffectManager,
         SpecialParameterManager specialParameterManager,
         // 省略(null)なら残り回数を数えていない扱い(GetSelfRemainingUsesは常にnull)
-        AbilityUseManager abilityUseManager = null)
+        AbilityUseManager abilityUseManager = null,
+        // 省略(null)ならチャージを数えていない扱い(GetSelfChargeは常にnull)
+        ExChargeManager exChargeManager = null)
     {
+        _exChargeManager = exChargeManager;
         _self = self;
         _specialParameterManager = specialParameterManager;
         _abilityUseManager = abilityUseManager;
@@ -61,6 +66,7 @@ public class AbilityContext : IAbilityContext
     readonly CharacterStatus _self;
     readonly SpecialParameterManager _specialParameterManager;
     readonly AbilityUseManager _abilityUseManager;
+    readonly ExChargeManager _exChargeManager;
     readonly StatusEffectManager _statusEffectManager;
 
     public ICharacterBuffState Self { get; }
@@ -73,6 +79,7 @@ public class AbilityContext : IAbilityContext
     public int GetSelfCurrentHp() => _self.CurrentHp.CurrentValue;
 
     public int? GetSelfRemainingUses(AbilityDataAsset ability) => _abilityUseManager?.GetRemaining(_self.Id, ability);
+    public int? GetSelfCharge(AbilityDataAsset ability) => _exChargeManager?.GetCharge(_self.Id, ability);
     public float GetDamageTakenMultiplier(string characterId, bool includeOneHit) =>
         _statusEffectManager.GetDamageTakenMultiplier(characterId, includeOneHit);
     public float GetDamageDealtMultiplier(string characterId) =>
