@@ -20,6 +20,27 @@ public class CharacterStatus
         _currentHp = new ReactiveProperty<int>(maxHp);
     }
 
+    // 敵AIの予測用の写し(CreatePreviewCopy)を作る。ダメージの式が読む値だけを写し、耐性の一覧は別のリストにする
+    CharacterStatus(CharacterStatus source)
+    {
+        Id = source.Id;
+        Name = source.Name;
+        Icon = source.Icon;
+        Team = source.Team;
+        Speed = source.Speed;
+        Attack = source.Attack;
+        BaseAttack = source.BaseAttack;
+        Defense = source.Defense;
+        MaxHp = source.MaxHp;
+        _currentHp = new ReactiveProperty<int>(source.CurrentHp.CurrentValue);
+        AttributeResistance = new List<AttributeTypeResistanceEntry>(source.AttributeResistance);
+        AttackTypeResistance = new List<AttackTypeResistanceEntry>(source.AttackTypeResistance);
+    }
+
+    // 技が付けるデバフを付けた後の状態を、本物を変えずに求めるための写し(D-269)。同じIdを持つ。
+    // ダメージの式(AbilityExecutor.CalculateDamagePerHit)が読む値を増やしたら、ここにも写すこと
+    public CharacterStatus CreatePreviewCopy() => new(this);
+
     public string Id { get; }
     public string Name { get; }
     public Sprite Icon { get; }
