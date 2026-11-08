@@ -15,10 +15,12 @@ public class StatusEffectManager
 
     public StatusEffectManager(TurnManager turnManager, BattleMemberManager battleMemberManager)
     {
+        _turnManager = turnManager;
         turnManager.TurnEnded += HandleTurnEnded;
         _characters = battleMemberManager.Characters;
     }
 
+    readonly TurnManager _turnManager;
     readonly Dictionary<string, List<ActiveStatusEffect>> _activeEffectsByCharacterId = new();
     readonly Subject<string> _effectsChanged = new();
     readonly IReadOnlyList<CharacterStatus> _characters;
@@ -28,7 +30,8 @@ public class StatusEffectManager
     // 一覧が実際に変わらなかった操作(付与失敗・取り除く対象が無い等)では流れない。1回の操作で複数回流れることがある
     public Observable<string> EffectsChanged => _effectsChanged;
 
-    // 対象キャラ自身の手番が終わるタイミングで持続ターンを1減らし、0以下になった効果を解除する
+    // 対象キャラ自身の手番が終わるタイミングで持続ターンを1減らし、0以下になった効果を解除する。
+    // この手番中に本人に付いた効果は減らさず、印を外すだけにする(D-264)
     void HandleTurnEnded(CharacterStatus actor)
     {
         if (!_activeEffectsByCharacterId.TryGetValue(actor.Id, out var list) || list.Count == 0)
@@ -38,6 +41,11 @@ public class StatusEffectManager
 
         foreach (var effect in list.ToList())
         {
+            if (effect.SkipsNextTurnEndDecrement)
+            {
+                effect.SkipsNextTurnEndDecrement = false;
+                continue;
+            }
             effect.RemainingTurns--;
             if (effect.RemainingTurns <= 0)
             {
@@ -70,7 +78,7 @@ public class StatusEffectManager
         {
             list.Remove(sameName);
             sameName.Asset.OnRemoved(target, this);
-            list.Add(CreateActive(effect, source, remainingTurns));
+            list.Add(CreateActive(characterId, effect, source, remainingTurns));
             effect.OnApplied(target, this);
             _effectsChanged.OnNext(characterId);
             return true;
@@ -78,7 +86,7 @@ public class StatusEffectManager
 
         if (list.Count < MaxSlotCount)
         {
-            list.Add(CreateActive(effect, source, remainingTurns));
+            list.Add(CreateActive(characterId, effect, source, remainingTurns));
             effect.OnApplied(target, this);
             _effectsChanged.OnNext(characterId);
             return true;
@@ -92,7 +100,7 @@ public class StatusEffectManager
         {
             list.Remove(mostRecentNoneFrame);
             mostRecentNoneFrame.Asset.OnRemoved(target, this);
-            list.Add(CreateActive(effect, source, remainingTurns));
+            list.Add(CreateActive(characterId, effect, source, remainingTurns));
             effect.OnApplied(target, this);
             _effectsChanged.OnNext(characterId);
             return true;
@@ -115,7 +123,7 @@ public class StatusEffectManager
         }
         list.Remove(evictTarget);
         evictTarget.Asset.OnRemoved(target, this);
-        list.Add(CreateActive(effect, source, remainingTurns));
+        list.Add(CreateActive(characterId, effect, source, remainingTurns));
         effect.OnApplied(target, this);
         _effectsChanged.OnNext(characterId);
         return true;
@@ -258,7 +266,7 @@ public class StatusEffectManager
                     list.Remove(sameName);
                     sameName.Asset.OnRemoved(character, this);
                 }
-                list.Add(CreateActive(effect.Asset, effect.Source, effect.RemainingTurns)); // 残りターンと付与したキャラは元のまま(D-171)
+                list.Add(CreateActive(id, effect.Asset, effect.Source, effect.RemainingTurns)); // 残りターンと付与したキャラは元のまま(D-171)
                 effect.Asset.OnApplied(character, this);
                 _effectsChanged.OnNext(id);
                 break;
@@ -395,13 +403,15 @@ public class StatusEffectManager
 
     CharacterStatus ResolveCharacter(string characterId) => _characters.FirstOrDefault(c => c.Id == characterId);
 
-    ActiveStatusEffect CreateActive(StatusEffectDataAsset effect, CharacterStatus source, int? remainingTurns = null)
+    // characterId: 効果が付くキャラ。今の行動者なら、付与・奪取・入れ替えのどの経路でも減算を飛ばす印を付ける(D-264・D-265)
+    ActiveStatusEffect CreateActive(string characterId, StatusEffectDataAsset effect, CharacterStatus source, int? remainingTurns = null)
     {
         var active = new ActiveStatusEffect(effect, _appliedOrderCounter++, source);
         if (remainingTurns.HasValue)
         {
             active.RemainingTurns = remainingTurns.Value;
         }
+        active.SkipsNextTurnEndDecrement = _turnManager.CurrentActor != null && _turnManager.CurrentActor.Id == characterId;
         return active;
     }
 }

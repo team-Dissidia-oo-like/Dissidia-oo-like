@@ -30,6 +30,9 @@ public class TurnManager
 
     // AdvanceTurnで確定した、手番の途中の行動者。EndTurnでnullに戻す
     CharacterStatus _currentActor;
+    // 今の行動者。手番の外(AdvanceTurnの前・EndTurnの後)ではnull。追加ターン中も本人のまま。
+    // 状態効果が、手番中の本人に付いた効果の持続ターンをその手番の終わりで減らさないために読む(D-265)
+    public CharacterStatus CurrentActor => _currentActor;
 
     // ターン順ストリップ(View側)のノード消化/シフト演出が完了しているかどうか。
     // Viewが演出の開始/終了に合わせてNotifyTurnDisplayReadyを呼び、BattleLoopはこれがtrueになるまで
