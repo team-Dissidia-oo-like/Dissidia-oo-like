@@ -45,7 +45,7 @@ Claude Codeがこのリポジトリで作業する際のgit worktree運用(基�
 
 ## GitHub
 
-- リポジトリ: https://github.com/team-Dissidia-oo-like/Dissidia-oo-like(2026-09-01付でOzuAkira/Dissidia-oo-likeから移動)
+- リポジトリ: https://github.com/team-Dissidia-oo-like/Dissidia-oo-like (2026-09-01付でOzuAkira/Dissidia-oo-likeから移動)
 - GitHubの操作(PR作成・コメント投稿・API呼び出しなど)は`gh` CLIで行う(2026-11-08、環境変数`GITHUB_TOKEN`+`curl`でREST APIを直接叩く運用から`gh`導入に切り替え)。
   - **PR本文やコメントなど複数行のテキストは、コマンドライン引数に直接書かない。** 本文をいったん通常のテキストファイル(実際の改行コード入り)として書き出し、`gh pr create --body-file body.md`・`gh pr comment <PR番号> --body-file body.md`、APIなら`gh api ... -F body=@body.md`のようにファイルから渡す。シェルで本文を組み立てると改行が崩れるため(2026-09-08、旧`curl`運用時に`printf`がJSON内の`\n`を実際の改行に変換してしまい、PR #168・#169・Spec-Documents PR #19でMarkdownの`##`見出しと箇条書きが直結する形で崩れた)。
 - ブランチ命名規則: 下記「Notion チケット管理」参照(`ticket/<ID>`)。
