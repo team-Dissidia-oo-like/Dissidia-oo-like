@@ -25,7 +25,9 @@ public class AbilityMotion_ChildView : MonoBehaviour
         _abilityMotionState = abilityMotionState;
         _onApproachTarget = onApproachTarget;
         _onMotionEnd = onMotionEnd;
-        _animator.Play(motionStateName);
+        // 時刻を0で指定して、同じステートを再生中でも最初から再生し直す(時刻を省くと、再生中の同じステートへのPlayは無視される)。
+        // 追撃では、1回目のOnMotionEnd(最後から1つ手前のフレーム)の直後に同じステートを要求するため
+        _animator.Play(motionStateName, 0, 0f);
     }
 
     // AnimationEventから呼ぶ(引数なし、1ヒットごとに1回)
