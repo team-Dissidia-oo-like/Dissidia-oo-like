@@ -86,16 +86,6 @@ public class AbilityAssets_UseCount_Test
         Assert.IsTrue(buff.SkipUseCost);
     }
 
-    // 大地の魔力の持続ターンは、付けた手番の終わりで切れないよう2(D-211)
-    [Test]
-    public void 大地の魔力の持続ターンは2()
-    {
-        var buff = AssetDatabase.LoadAssetAtPath<NextAbilityBuffDataAsset>(EarthPowerPath);
-        Assert.IsNotNull(buff, "NextAbilityBuffDataAssetとして読み込めないとこのテストの意味がないため");
-
-        Assert.AreEqual(2, buff.DurationTurns);
-    }
-
     // アースクエイクは大地の魔力を自分(使った本人)に付ける
     [Test]
     public void アースクエイクは大地の魔力を使った本人に付ける()

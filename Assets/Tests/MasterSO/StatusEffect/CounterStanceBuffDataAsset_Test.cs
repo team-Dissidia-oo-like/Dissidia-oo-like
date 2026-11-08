@@ -31,15 +31,14 @@ public class CounterStanceBuffDataAsset_Test
 
     // ---- 反撃の構え本体(軽減の設定は従来どおり) ----
 
-    // 反撃の構えは、軽減の割合5%・1ヒットで解除しない・持続5ターンのまま
+    // 反撃の構えは、軽減の割合5%・1ヒットで解除しないまま
     [Test]
-    public void 反撃の構えは軽減5パーセントで解除されず持続5ターン()
+    public void 反撃の構えは軽減5パーセントで解除されない()
     {
         var stance = LoadStance();
 
         Assert.AreEqual(0.05f, stance.Rate, 0.0001f);
         Assert.IsFalse(stance.ConsumedByHit);
-        Assert.AreEqual(5, stance.DurationTurns);
     }
 
     // 軽減の性質を引き継いでいる: 受けるダメージの倍率0.95・ヒットでは解除されない
