@@ -103,6 +103,9 @@ public static class AbilityExecutor
             }
         }
 
+        // デバフはヒットの計算より前に付け、その技自身のヒットから効かせる(D-267)。アイコンもこの時点で出るため、見え方と効き方をそろえる
+        if (!isRandomOpponent) ApplyTriggeredDebuffs(ability, user, targets, statusEffectManager);
+
         // 使用者の攻撃力の倍率(加速)は、上のTriggeredBuffs付与の後に読む(薙ぎ払いが自分で付ける加速をその技から効かせる)
         var attackMultiplier = context.GetAttackMultiplier(user.Id);
         var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager, random, damageMultiplier,
@@ -115,13 +118,8 @@ public static class AbilityExecutor
             trapTriggers = ReserveTrapTriggers(user, targets, attackCount, statusEffectManager);
         }
 
-        foreach (var target in targets)
-        {
-            foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
-            {
-                statusEffectManager.TryApply(target.Id, debuff, user); // 付与したキャラ(使用者)を覚えさせる。トラップの威力計算に使う(D-160)
-            }
-        }
+        // RandomOpponentは当たった相手が分かってから付けるので、その技自身のヒットには効かない(D-267)
+        if (isRandomOpponent) ApplyTriggeredDebuffs(ability, user, targets, statusEffectManager);
 
         var targetIds = targets.Select(t => t.Id).ToList();
         // 追加効果を持たない(基底のまま上書きしていない)アビリティでは要求に何も入れない。
@@ -140,6 +138,18 @@ public static class AbilityExecutor
         // 追撃の2回目では予約を取り直さない。反撃・誘発は1回目の予約だけを、2回目の後に再生する(D-258)
         if (isFollowUp) return AbilityReservations.Empty;
         return new AbilityReservations(counters.Counters, trapTriggers, hasFollowUp);
+    }
+
+    // 対象それぞれに、技のTriggeredDebuffsを付ける
+    static void ApplyTriggeredDebuffs(AbilityDataAsset ability, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager)
+    {
+        foreach (var target in targets)
+        {
+            foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
+            {
+                statusEffectManager.TryApply(target.Id, debuff, user); // 付与したキャラ(使用者)を覚えさせる。トラップの威力計算に使う(D-160)
+            }
+        }
     }
 
     // 使用者が絶対の大魔導士を持っているとき、相手陣営の対象に付いているトラップを、対象の並び順→付いた順(AppliedOrder)で予約する。
