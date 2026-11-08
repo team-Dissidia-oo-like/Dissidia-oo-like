@@ -39,8 +39,8 @@ Claude Codeがこのリポジトリで作業する際のgit worktree運用(基�
 ## GitHub
 
 - リポジトリ: https://github.com/team-Dissidia-oo-like/Dissidia-oo-like(2026-09-01付でOzuAkira/Dissidia-oo-likeから移動)
-- `gh` CLIが実行環境に存在しない場合、環境変数`GITHUB_TOKEN`が利用可能。`curl -H "Authorization: token $GITHUB_TOKEN" ...`でGitHub REST APIを直接叩き、PR作成やコメント投稿などの代替手段として使ってよい。
-  - **`body`等の複数行テキストを含むJSONペイロードは、シェルコマンド(`printf`/`echo`など)で直接組み立てない。** `printf`はフォーマット文字列内の`\n`をエスケープシーケンスとして解釈し実際の改行文字に変換してしまうため、JSON文字列値の中の`\n`(本来は「改行」を表すJSONエスケープ)が消えて前後の行がくっついてしまう(2026-09-08、PR #168・#169・Spec-Documents PR #19でMarkdownの`##`見出しと箇条書きが直結する形で崩れて発生)。正しくは、本文をいったん通常のテキストファイル(実際の改行コード入り)として書き出し、`node -e "fs.writeFileSync('payload.json', JSON.stringify({body: fs.readFileSync('body.md','utf8')}))"`のようにNode.js(または同等にJSON文字列化を行える処理系)で改行を`\n`へ正しくエスケープしたJSONファイルを生成してから、`curl --data-binary @payload.json ...`で送信する。
+- GitHubの操作(PR作成・コメント投稿・API呼び出しなど)は`gh` CLIで行う(2026-11-08、環境変数`GITHUB_TOKEN`+`curl`でREST APIを直接叩く運用から`gh`導入に切り替え)。
+  - **PR本文やコメントなど複数行のテキストは、コマンドライン引数に直接書かない。** 本文をいったん通常のテキストファイル(実際の改行コード入り)として書き出し、`gh pr create --body-file body.md`・`gh pr comment <PR番号> --body-file body.md`、APIなら`gh api ... -F body=@body.md`のようにファイルから渡す。シェルで本文を組み立てると改行が崩れるため(2026-09-08、旧`curl`運用時に`printf`がJSON内の`\n`を実際の改行に変換してしまい、PR #168・#169・Spec-Documents PR #19でMarkdownの`##`見出しと箇条書きが直結する形で崩れた)。
 - ブランチ命名規則: 下記「Notion チケット管理」参照(`ticket/<ID>`)。
   - チケットが複数の独立した機能に分割できる規模の場合は、`ticket/<ID>-<機能名>`のようなブランチ名でのハイフン分割ではなく、そのチケットを親チケットとし、機能ごとに子チケットを発行する(下記「Notion チケット管理」参照)。ブランチは各子チケットのIDを使い`ticket/<子チケットID>`とする。
   - `ticket/<ID>-<機能名>`(例: `ticket/73-di-registration`)は、子チケットを立てるほどではない軽微なコードレベルの分割(同一機能内でのコミット・PR分割)にのみ使う。
@@ -52,7 +52,7 @@ Claude Codeがこのリポジトリで作業する際のgit worktree運用(基�
 - レビュー: ユーザーはGitHubのPR上でレビューする。変更内容の補足・概要などはこのセッション(チャット)ではなく、PRのコメントとして記載する。
 - PRコメントでレビュー対応・変更概要を記載する際は、その変更を行ったコミットへのリンクを明記する。
 - レビュー指摘への対応報告は、新規のPRコメント(Conversationタブへの独立投稿)として書いてはならない。必ず指摘元のコメントへの「返信」として投稿する。
-  - 指摘がFiles changed上のインラインレビューコメント(コード行に紐づくコメント)の場合: `gh api repos/team-Dissidia-oo-like/Dissidia-oo-like/pulls/<PR番号>/comments/<コメントID>/replies -f body="..."`(`gh`が無ければ`curl -H "Authorization: token $GITHUB_TOKEN" -d '{"body":"..."}' https://api.github.com/repos/team-Dissidia-oo-like/Dissidia-oo-like/pulls/<PR番号>/comments/<コメントID>/replies`)でスレッド内に返信する。
+  - 指摘がFiles changed上のインラインレビューコメント(コード行に紐づくコメント)の場合: `gh api repos/team-Dissidia-oo-like/Dissidia-oo-like/pulls/<PR番号>/comments/<コメントID>/replies -F body=@body.md`でスレッド内に返信する。
   - Conversationタブの通常コメント(Issue形式コメント)には返信専用APIが無く、GitHub上でもスレッド化されない。レビュー(自分が行う場合・Claudeによる自動レビューを含む)は、可能な限り各指摘を個別のインラインレビューコメントとして投稿し、後から返信できる形にする。1件のコメントに複数の指摘を箇条書きでまとめて投稿しない。
 - GitHub Actions(`.github/workflows/claude-code-review.yml`)によるClaudeの自動コードレビューは、PRへのpushやPRオープンでは発火しない。PRのコメントに`@review`と書いたときのみ実行される。`.github/workflows/claude.yml`は`@claude`メンションへの汎用応答用で、レビュー専用ワークフローとは別物。
 - PRにコメントする際は、ユーザーと同一アカウントからの投稿になり見分けがつかないため、コメント本文の一番先頭に見出し1(`# `)で「Claude Codeからのコメント」と記載する。
