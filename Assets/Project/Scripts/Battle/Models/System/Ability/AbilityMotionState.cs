@@ -23,9 +23,18 @@ public class AbilityMotionState
     readonly Subject<IReadOnlyList<AbilityHitTargetDamage>> _onMotionFinished = new();
     public Observable<IReadOnlyList<AbilityHitTargetDamage>> OnMotionFinished => _onMotionFinished;
 
+    // 終了時の合計ダメージを表示すべきときに、対象ごとの合計を通知する(DamagePopup_ParentViewが購読)。
+    // 合わせたヒット数が2以上のときだけ流す(単発は合計を出さない)。追撃する1回目は流さずに持ち越し、
+    // 追撃の2回目の終わりに両方を足した合計を流す。2回目を撃たなかったときはReleaseHeldTotalDamageで1回目の合計を流す
+    readonly Subject<IReadOnlyList<AbilityHitTargetDamage>> _onTotalDamage = new();
+    public Observable<IReadOnlyList<AbilityHitTargetDamage>> OnTotalDamage => _onTotalDamage;
+
     readonly Queue<AbilityHit> _pendingHits = new();
     Action _pendingAdditionalEffect; // まだ発動していない追加効果(D-168)。発動したら、または次のRequestMotionで捨てたらnull
-    readonly Dictionary<CharacterStatus, int> _totalDamageByTarget = new(); // 対象ごとの累積ダメージ(RequestMotion時にクリア)
+    readonly Dictionary<CharacterStatus, int> _totalDamageByTarget = new(); // 対象ごとの累積ダメージ(RequestMotion時にクリア。追撃の2回目ではクリアせず足し続ける)
+    int _totalHitCount; // 合計ダメージに含めるヒット数(要求のヒット数の和)。2以上のときだけ合計を出す
+    bool _holdsTotalDamage; // 直近の要求が合計ダメージを持ち越すか(追撃する1回目)
+    bool _isHoldingTotalDamage; // 持ち越した合計ダメージをまだ流していないか
 
     // 直近の要求で、弱点を突いたヒットをHPへ反映したか(D-225)。BattleLoopが自分の技のモーション終了直後に読んで追加ターンを判定する。
     // 最後に出した要求のぶんだけで、RequestMotionのたびに下ろす(トラップ・反撃・誘発の要求も同じ窓口を通るため、読むタイミングに注意)
@@ -50,7 +59,19 @@ public class AbilityMotionState
         {
             _pendingHits.Enqueue(hit);
         }
-        _totalDamageByTarget.Clear();
+        // 追撃の2回目は、持ち越した1回目の合計に足し続ける。それ以外の要求では合計を始め直す
+        if (!(request.ContinuesTotalDamage && _isHoldingTotalDamage))
+        {
+            if (_isHoldingTotalDamage)
+            {
+                Debug.LogWarning($"{nameof(AbilityMotionState)}: 持ち越した合計ダメージを流さないまま次の{nameof(RequestMotion)}が呼ばれました。持ち越した合計は捨てます。");
+            }
+            _totalDamageByTarget.Clear();
+            _totalHitCount = 0;
+        }
+        _totalHitCount += request.Hits.Count;
+        _holdsTotalDamage = request.HoldsTotalDamage;
+        _isHoldingTotalDamage = false;
         HasHitWeakness = false;
         _onMotionRequested.OnNext(request);
     }
@@ -114,7 +135,28 @@ public class AbilityMotionState
             Debug.LogWarning($"{nameof(AbilityMotionState)}: {nameof(NotifyMotionFinished)}の時点で未消化のヒットが{_pendingHits.Count}件残っています。AnimationClip上のOnHitイベント数がAttackCountに満たず、ダメージが反映されていません。");
         }
         ApplyPendingAdditionalEffect();
-        _onMotionFinished.OnNext(_totalDamageByTarget.Select(kv => new AbilityHitTargetDamage(kv.Key, kv.Value)).ToList());
+        var totals = CreateTotals();
+        // 合計ダメージの表示は終了の通知より先に流す(BattleLoopが終了の直後に「合計ダメージが表示中か」を見るため)
+        if (_holdsTotalDamage) _isHoldingTotalDamage = true;
+        else EmitTotalDamage(totals);
+        _onMotionFinished.OnNext(totals);
+    }
+
+    // 追撃の2回目を撃たなかったとき、BattleLoopが呼ぶ。持ち越した1回目の合計ダメージをここで流す。持ち越していなければ何もしない
+    public void ReleaseHeldTotalDamage()
+    {
+        if (!_isHoldingTotalDamage) return;
+        _isHoldingTotalDamage = false;
+        EmitTotalDamage(CreateTotals());
+    }
+
+    List<AbilityHitTargetDamage> CreateTotals() =>
+        _totalDamageByTarget.Select(kv => new AbilityHitTargetDamage(kv.Key, kv.Value)).ToList();
+
+    void EmitTotalDamage(IReadOnlyList<AbilityHitTargetDamage> totals)
+    {
+        if (_totalHitCount < 2) return; // 単発は終了時合計を表示しない
+        _onTotalDamage.OnNext(totals);
     }
 }
 
@@ -136,9 +178,16 @@ public readonly struct AbilityMotionRequest
     public readonly Action AdditionalEffect;
     // かばう組(D-189)。かばったときだけ入り、Viewがかばうキャラの移動と受けの構えに使う。かばっていなければnull
     public readonly AbilityCover Cover;
+    // 終了時の合計ダメージを出さずに持ち越すか(追撃する1回目)。持ち越した合計は追撃の2回目の合計に足される
+    public readonly bool HoldsTotalDamage;
+    // 持ち越した合計ダメージに足し続けるか(追撃の2回目)
+    public readonly bool ContinuesTotalDamage;
 
-    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType, CharacterStatus focusTarget = null, GameObject effectPrefab = null, Action additionalEffect = null, AbilityCover cover = null)
+    public AbilityMotionRequest(string actorId, string abilityName, string motionStateName, IReadOnlyList<AbilityHit> hits, AttributeType attribute, AttackType attackType, CharacterStatus focusTarget = null, GameObject effectPrefab = null, Action additionalEffect = null, AbilityCover cover = null,
+        bool holdsTotalDamage = false, bool continuesTotalDamage = false)
     {
+        HoldsTotalDamage = holdsTotalDamage;
+        ContinuesTotalDamage = continuesTotalDamage;
         AdditionalEffect = additionalEffect;
         Cover = cover;
         ActorId = actorId;

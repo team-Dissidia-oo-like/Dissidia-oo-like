@@ -172,16 +172,45 @@ public class BattleLoop
         // 選択したアビリティアイコンの退場演出が完了してからモーションを再生する
         await WaitForAbilityMenuHiddenAsync(cancellation);
 
+        return await ExecuteAbilityAsync(selection.Ability, actor, selectedTarget, canEarnExtraTurn, cancellation);
+    }
+
+    // 選んだアビリティを実行し、モーション・追撃・予約の再生が終わるまで待つ。プレイヤー・敵の手番で共通。
+    // 戻り値の意味はExecutePlayerTurnAsyncと同じ
+    async UniTask<bool> ExecuteAbilityAsync(AbilityDataAsset ability, CharacterStatus actor, CharacterStatus selectedTarget, bool canEarnExtraTurn, CancellationToken cancellation)
+    {
         // 兜の有無は、Executeが自分に付けるバフの付与より前に確かめる(憑依斬自身では追加ターンにならない。D-226)
         var hasHelm = canEarnExtraTurn && _statusEffectManager.HasExtraTurnOnWeakness(actor.Id);
-        var reservations = AbilityExecutor.Execute(selection.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random, _abilityUseManager);
-        // EXのチャージは、すり替わる前の選んだアビリティで増減させる(D-262・D-263)
-        _exChargeManager?.NotifyAbilityUsed(actor, selection.Ability);
+        var reservations = AbilityExecutor.Execute(ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random, _abilityUseManager);
+        // EXのチャージは、すり替わる前の選んだアビリティで増減させる(D-262・D-263)。追撃の2回目では増減させない(1回の行動につき1回)
+        _exChargeManager?.NotifyAbilityUsed(actor, ability);
         await WaitForMotionFinishedAsync(cancellation);
         // 弱点を突いたかは、続く誘発トラップ・反撃の要求がHasHitWeaknessを下ろす前に、技のモーション終了直後に読む(D-225・D-229)
-        var earnedExtraTurn = hasHelm && _abilityMotionState.HasHitWeakness;
+        var hitWeakness = _abilityMotionState.HasHitWeakness;
+
+        // 追撃(D-256): 合計ダメージが消えてから、同じアビリティ・同じ選んだ相手でもう一度実行する。
+        // 選んだ相手か本人が倒れていれば撃たない。2回目の予約は空で、1回目の予約を2回目の後に再生する(D-258)。
+        // 1回目の合計ダメージは出さずに持ち越され、2回目の終わりに両方を足した合計が出る。撃たなかったときは1回目の合計をここで出す
+        if (reservations.HasFollowUp)
+        {
+            await WaitForTotalDamagePopupGoneAsync(cancellation);
+            if (!actor.IsAlive || (selectedTarget != null && !selectedTarget.IsAlive))
+            {
+                _abilityMotionState.ReleaseHeldTotalDamage();
+            }
+            else
+            {
+                // 待ち受けは要求より先に始める(演出が同じフレームで終わっても終了通知を取りこぼさないため)
+                var finished = WaitForMotionFinishedAsync(cancellation);
+                AbilityExecutor.Execute(ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random, _abilityUseManager, isFollowUp: true);
+                await finished;
+                // HasHitWeaknessは要求ごとに下ろされるので、2回目の直後にも読んで足し合わせる
+                hitWeakness |= _abilityMotionState.HasHitWeakness;
+            }
+        }
+
         await PlayReservationsAsync(reservations, cancellation);
-        return earnedExtraTurn;
+        return hasHelm && hitWeakness;
     }
 
     // トラップの要求を1つずつAbilityMotionStateに渡し、演出の終わりを待ってから次へ進む(AbilityMotionStateは1度に1つの要求が前提)。
@@ -238,13 +267,7 @@ public class BattleLoop
         var action = _enemyAbilitySelector.Select(actor, _characters, context);
         if (action == null) return false;
 
-        var hasHelm = canEarnExtraTurn && _statusEffectManager.HasExtraTurnOnWeakness(actor.Id);
-        var reservations = AbilityExecutor.Execute(action.Ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, action.Target, _random, _abilityUseManager);
-        _exChargeManager?.NotifyAbilityUsed(actor, action.Ability);
-        await WaitForMotionFinishedAsync(cancellation);
-        var earnedExtraTurn = hasHelm && _abilityMotionState.HasHitWeakness;
-        await PlayReservationsAsync(reservations, cancellation);
-        return earnedExtraTurn;
+        return await ExecuteAbilityAsync(action.Ability, actor, action.Target, canEarnExtraTurn, cancellation);
     }
 
     // 攻撃のモーションが終わった後の予約を「誘発トラップ → 反撃」の順で再生する(D-229)。
