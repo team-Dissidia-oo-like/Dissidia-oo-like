@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -106,4 +107,20 @@ public class AbilityContext : IAbilityContext
         _statusEffectManager.GetDamageDealtMultiplier(characterId);
     public float GetAttackMultiplier(string characterId) =>
         _statusEffectManager.GetAttackMultiplier(characterId, parameter => _specialParameterManager.GetValue(characterId, parameter));
+
+    // 対象の写しと効果一覧の写しを作り、写しへ本物のTryApplyでデバフを付けてから、写しの状態を返す(D-269)。
+    // RandomOpponentの技はデバフを計算の後に付け、その技自身のヒットには効かないので、付けない(D-267)
+    public PredictedTarget PredictTarget(AbilityDataAsset ability, CharacterStatus target, bool includeOneHit)
+    {
+        var copy = target.CreatePreviewCopy();
+        var preview = _statusEffectManager.CreatePreview(copy);
+        if (ability.Target != AbilityTarget.RandomOpponent)
+        {
+            foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
+            {
+                preview.TryApply(copy.Id, debuff, _self);
+            }
+        }
+        return new PredictedTarget(copy, preview.GetDamageTakenMultiplier(copy.Id, includeOneHit));
+    }
 }
