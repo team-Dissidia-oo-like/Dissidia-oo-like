@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using R3;
+using UnityEngine;
 
 // 戦闘中に存在する全てのHpStopperについて、解除条件をいつ評価し、いつ解除を確定させるかを担うModel。
 // 解除は予約(被弾時)と確定(モーション完了後)の2段階に分かれており、このクラスが両方の入口になる。
@@ -9,13 +10,21 @@ using R3;
 // として保たれており、そこにアビリティ実行の文脈を持ち込まずに済むよう、判定の駆動だけを別クラスへ切り出している。
 public class HpStopperManager
 {
-    public HpStopperManager(BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState)
+    // fullHealEffectPrefab: 解除時の全回復で各味方の位置に出す演出(TrapEffect_View付き)。省略時(null)は演出なしで回復だけ行う
+    public HpStopperManager(BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState, GameObject fullHealEffectPrefab = null)
     {
         _characters = battleMemberManager.Characters;
+        _fullHealEffectPrefab = fullHealEffectPrefab;
         abilityMotionState.OnMotionRequested.Subscribe(OnMotionRequested);
     }
 
+    // 解除時の全回復で味方1人あたりに与える回復量。実HPはCharacterStatus.ApplyHealが最大HPでクランプするので、
+    // 最大HPがこれ以下のキャラは必ず全回復する(全PlayerDataAssetのHPがこれ以下であることはテストで検査している)。
+    // 「最大HP − 現在HP」を計算せず一律の値にしているのは、満タンの味方にも同じ「999」の回復を見せる演出のため
+    public const int FullHealAmount = 999;
+
     readonly IReadOnlyList<CharacterStatus> _characters;
+    readonly GameObject _fullHealEffectPrefab;
 
     // アビリティの攻撃対象に含まれる敵のうち、未解除のストッパーを持つものについて解除条件を評価し、
     // 満たしていれば予約を立てる(まだ確定しない)。AbilityMotionState.OnMotionRequestedはダメージがHPへ
@@ -78,5 +87,23 @@ public class HpStopperManager
             }
         }
         return messages;
+    }
+
+    // ストッパー解除時の全回復の要求を作る(HPはまだ変えない。反映は通常のアビリティと同じくNotifyHitの時点)。
+    // 対象は生存しているプレイヤー側のキャラ全員で、1ヒットに全員分の回復(FullHealAmount)を入れる。戦闘不能の味方は蘇生しない。
+    // ステート名を空にしてトラップ・風の恵みと同じ経路(行為者のモーションを出さず、EffectPrefabを対象の位置に出す)で再生させる。
+    // 技名も空にして、Viewに技名表示を出させない(同時に出る解除通知と重ならないように)。
+    // 生存している味方が1人もいなければnullを返す
+    public AbilityMotionRequest? CreateFullHealRequest()
+    {
+        var targetDamages = _characters
+            .Where(c => c.Team == CharacterTeam.Player && c.IsAlive)
+            .Select(c => new AbilityHitTargetDamage(c, FullHealAmount, isHeal: true))
+            .ToList();
+        if (targetDamages.Count == 0) return null;
+
+        var hits = new List<AbilityHit> { new AbilityHit(targetDamages) };
+        // 属性・攻撃種別は回復の要求では参照されない(HPストッパーの解除判定は回復ヒットを見ない)
+        return new AbilityMotionRequest(string.Empty, string.Empty, string.Empty, hits, AttributeType.None, AttackType.Melee, effectPrefab: _fullHealEffectPrefab);
     }
 }
