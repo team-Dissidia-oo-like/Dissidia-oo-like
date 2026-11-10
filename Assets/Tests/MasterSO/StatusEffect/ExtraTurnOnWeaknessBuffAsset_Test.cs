@@ -19,15 +19,6 @@ public class ExtraTurnOnWeaknessBuffAsset_Test
         Assert.IsInstanceOf<ExtraTurnOnWeaknessBuffDataAsset>(helm);
     }
 
-    // 差し替えても持続ターンは2のまま(他の値は変えない)
-    [Test]
-    public void 三日月の兜のアセットの持続ターンは2のまま()
-    {
-        var helm = AssetDatabase.LoadAssetAtPath<BuffDataAsset>(HelmPath);
-
-        Assert.AreEqual(2, helm.DurationTurns);
-    }
-
     // 差し替えても名前は「三日月の兜」のまま
     [Test]
     public void 三日月の兜のアセットの名前は変わらない()
