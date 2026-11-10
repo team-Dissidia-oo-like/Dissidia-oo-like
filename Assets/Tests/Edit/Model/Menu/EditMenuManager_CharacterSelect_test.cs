@@ -187,6 +187,141 @@ public class EditMenuManager_CharacterSelect_Test
         Assert.IsTrue(GetCharacterElement(_playerA)._isAlreadySelected, "枠1のAはグレーアウトされるべき");
     }
 
+    // ---- CharacterSelect画面でキャラクターを決定したときの枠の割り当て ----
+
+    //今開いている枠に入っているキャラクターを決定すると、その枠の割り当てが解除され空になる(枠1〜3のどれでも同じ)
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void 開いた枠のキャラクターを決定するとその枠が空になる(int openFrame)
+    {
+        FillAllFrames();
+        PlayerDataAsset ownPlayer = PlayerOfFrame(openFrame);
+
+        OpenFrame(openFrame);
+        GetCharacterElement(ownPlayer).Confirmed();
+
+        Assert.IsNull(GetFrame(openFrame)._playerDataAsset);
+    }
+
+    //今開いている枠のキャラクターを決定して外しても、他の枠の割り当ては変わらない(枠1〜3のどれでも同じ)
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void 開いた枠のキャラクターを決定しても他の枠は変わらない(int openFrame)
+    {
+        FillAllFrames();
+        PlayerDataAsset ownPlayer = PlayerOfFrame(openFrame);
+
+        OpenFrame(openFrame);
+        GetCharacterElement(ownPlayer).Confirmed();
+
+        foreach (int frame in new[] { 1, 2, 3 }.Where(f => f != openFrame))
+        {
+            Assert.AreSame(PlayerOfFrame(frame), GetFrame(frame)._playerDataAsset, $"枠{frame}の割り当てが変わってはいけない");
+        }
+    }
+
+    //再現した誤動作: 枠1〜3=A・B・Cで枠3を開いてCを決定すると、枠3が空になる(Cを外せる)
+    [Test]
+    public void 枠1から3がABCで枠3を開きCを決定すると枠3が空になる()
+    {
+        FillAllFrames();
+
+        OpenFrame(3);
+        GetCharacterElement(_playerC).Confirmed();
+
+        Assert.IsNull(GetFrame(3)._playerDataAsset);
+    }
+
+    //どの枠にも入っていないキャラクターを決定すると、今開いている枠のキャラクターが置き換わる(枠1〜3のどれでも同じ)
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void どの枠にも入っていないキャラクターを決定すると開いた枠が置き換わる(int openFrame)
+    {
+        FillAllFrames();
+
+        OpenFrame(openFrame);
+        GetCharacterElement(_playerD).Confirmed();
+
+        Assert.AreSame(_playerD, GetFrame(openFrame)._playerDataAsset);
+    }
+
+    //今開いている枠が空のとき、どの枠にも入っていないキャラクターを決定するとその枠に入る(枠1〜3のどれでも同じ)
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void 開いた枠が空でどの枠にも入っていないキャラクターを決定するとその枠に入る(int openFrame)
+    {
+        FillFramesExcept(openFrame);
+
+        OpenFrame(openFrame);
+        GetCharacterElement(_playerD).Confirmed();
+
+        Assert.AreSame(_playerD, GetFrame(openFrame)._playerDataAsset);
+    }
+
+    //他の枠に入っているキャラクター(グレーアウト)を決定しても、どの枠の割り当ても変わらない(枠1〜3のどれでも同じ)
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void 他の枠のキャラクターを決定しても割り当ては変わらない(int openFrame)
+    {
+        FillAllFrames();
+        int otherFrame = openFrame == 1 ? 2 : 1;
+
+        OpenFrame(openFrame);
+        GetCharacterElement(PlayerOfFrame(otherFrame)).Confirmed();
+
+        foreach (int frame in new[] { 1, 2, 3 })
+        {
+            Assert.AreSame(PlayerOfFrame(frame), GetFrame(frame)._playerDataAsset, $"枠{frame}の割り当てが変わってはいけない");
+        }
+    }
+
+    //再現した誤動作: 枠1=A・枠2=Bで枠1を開いてBを決定しても、同じキャラクターが2枠に入らない
+    [Test]
+    public void 枠1にA枠2にBで枠1を開きBを決定しても同じキャラクターが2枠に入らない()
+    {
+        AssignToFrame(1, _playerA);
+        AssignToFrame(2, _playerB);
+
+        OpenFrame(1);
+        GetCharacterElement(_playerB).Confirmed();
+
+        Assert.AreSame(_playerA, GetFrame(1)._playerDataAsset, "枠1はAのまま変わらないべき");
+        Assert.AreSame(_playerB, GetFrame(2)._playerDataAsset, "枠2はBのまま変わらないべき");
+    }
+
+    //開いている枠が空のとき、他の枠のキャラクター(グレーアウト)を決定しても空の枠には入らない(枠1〜3のどれでも同じ)
+    [TestCase(1)]
+    [TestCase(2)]
+    [TestCase(3)]
+    public void 開いた枠が空で他の枠のキャラクターを決定しても空の枠には入らない(int openFrame)
+    {
+        var assigned = FillFramesExcept(openFrame);
+
+        OpenFrame(openFrame);
+        GetCharacterElement(assigned[0]).Confirmed();
+
+        Assert.IsNull(GetFrame(openFrame)._playerDataAsset);
+    }
+
+    //置き換えで枠から外れたキャラクターは、その後別の枠を開いたときに選べる状態に戻っている
+    [Test]
+    public void 置き換えで外れたキャラクターは別の枠を開くと選べる()
+    {
+        FillAllFrames();
+        OpenFrame(1);
+        GetCharacterElement(_playerD).Confirmed();//枠1をA→Dに置き換える
+
+        OpenFrame(2);
+
+        Assert.IsFalse(GetCharacterElement(_playerA)._isAlreadySelected, "どの枠からも外れたAは選べるべき");
+        Assert.IsTrue(GetCharacterElement(_playerD)._isAlreadySelected, "枠1に入ったDはグレーアウトされるべき");
+    }
+
     // ---- ヘルパー ----
 
     IEnumerable<PlayerDataAsset> AllPlayers() => new[] { _playerA, _playerB, _playerC, _playerD };
