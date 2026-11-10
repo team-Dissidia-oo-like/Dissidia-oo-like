@@ -432,7 +432,9 @@ public class StatusEffectManager
         {
             active.RemainingTurns = remainingTurns.Value;
         }
-        active.SkipsNextTurnEndDecrement = _turnManager.CurrentActor != null && _turnManager.CurrentActor.Id == characterId;
+        // 予測用のインスタンス(CreatePreview)はTurnManagerを持たない。持続ターンも消化しないので、印は付けなくてよい
+        var currentActor = _turnManager?.CurrentActor;
+        active.SkipsNextTurnEndDecrement = currentActor != null && currentActor.Id == characterId;
         return active;
     }
 }
