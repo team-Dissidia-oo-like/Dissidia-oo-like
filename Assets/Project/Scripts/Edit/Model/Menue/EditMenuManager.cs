@@ -285,7 +285,9 @@ public class EditMenuManager
     void InitializeCharacterSelect(List<PlayerDataAsset> playerDataAssets)
     {
         List<PlayerDataPositionPair> currentMembers = _editMemberManager.PlayerMembers.CurrentValue;
-        PlayerDataAsset currentSlotPlayer = currentMembers.FirstOrDefault(pair => pair._position == _selectedIndex)._playerData;
+        //_selectedIndexはHome画面の_instanceIndex(自軍枠は1〜3)であり、PlayerMembersの_position(0始まりの並び順)とは番号の意味が違う。
+        //そのため今編集中のSlotの割り当ては、OnCharacterSelectConfirmedと同じくHomeElementsから_instanceIndexで引く(ticket-396)
+        PlayerDataAsset currentSlotPlayer = _homeElements.Value?.FirstOrDefault(element => element._instanceIndex == _selectedIndex)?._playerDataAsset;
 
         var characterSelectElements = new List<CharacterSelectElement>
         {new CharacterSelectElement(editMenuElementType: EditMenuElementType.Back, index: 0)};
