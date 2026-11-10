@@ -406,7 +406,7 @@ public class StatusEffectManager
         return preview;
     }
 
-    // characterIdが三日月の兜のような、弱点を突くと追加ターンを得る効果を持っているか(D-226)。BattleLoopが技を選んだ時点で尋ねる
+    // characterIdが三日月の兜のような、弱点を突くと追加ターンを得る効果を持っているか(D-226)。BattleLoopが技を実行した後に尋ねる(D-272)
     public bool HasExtraTurnOnWeakness(string characterId) =>
         GetActiveEffects(characterId).Any(e => e.Asset is ExtraTurnOnWeaknessBuffDataAsset);
 
