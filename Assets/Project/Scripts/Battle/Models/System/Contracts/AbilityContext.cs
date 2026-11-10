@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -22,6 +23,26 @@ public interface IAbilityContext
 
     // characterIdの攻撃力に掛ける倍率(加速)。そのキャラの特殊パラメータの値で決まる。既定は変化なし
     float GetAttackMultiplier(string characterId) => 1f;
+
+    // 敵AIの予測用に、abilityが付けるデバフ(TriggeredDebuffs)を付けた後のtargetと、そのtargetが受けるダメージの倍率を返す(D-269)。
+    // includeOneHitはGetDamageTakenMultiplierと同じ。本物の状態は変えない。既定はデバフを付けない(今の状態のまま)
+    PredictedTarget PredictTarget(AbilityDataAsset ability, CharacterStatus target, bool includeOneHit) =>
+        new(target, GetDamageTakenMultiplier(target.Id, includeOneHit));
+}
+
+// 敵AIの予測で使う、技のデバフを付けた後の対象(PredictTarget)
+public readonly struct PredictedTarget
+{
+    public PredictedTarget(CharacterStatus target, float damageTakenMultiplier)
+    {
+        Target = target;
+        DamageTakenMultiplier = damageTakenMultiplier;
+    }
+
+    // デバフを付けた後の対象。デバフを付けたときは本物の写し(守備力・耐性が変わっている)
+    public CharacterStatus Target { get; }
+    // Targetが受けるダメージにかかる軽減・増加の倍率
+    public float DamageTakenMultiplier { get; }
 }
 
 public interface ICharacterBuffState
@@ -86,4 +107,20 @@ public class AbilityContext : IAbilityContext
         _statusEffectManager.GetDamageDealtMultiplier(characterId);
     public float GetAttackMultiplier(string characterId) =>
         _statusEffectManager.GetAttackMultiplier(characterId, parameter => _specialParameterManager.GetValue(characterId, parameter));
+
+    // 対象の写しと効果一覧の写しを作り、写しへ本物のTryApplyでデバフを付けてから、写しの状態を返す(D-269)。
+    // RandomOpponentの技はデバフを計算の後に付け、その技自身のヒットには効かないので、付けない(D-267)
+    public PredictedTarget PredictTarget(AbilityDataAsset ability, CharacterStatus target, bool includeOneHit)
+    {
+        var copy = target.CreatePreviewCopy();
+        var preview = _statusEffectManager.CreatePreview(copy);
+        if (ability.Target != AbilityTarget.RandomOpponent)
+        {
+            foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
+            {
+                preview.TryApply(copy.Id, debuff, _self);
+            }
+        }
+        return new PredictedTarget(copy, preview.GetDamageTakenMultiplier(copy.Id, includeOneHit));
+    }
 }

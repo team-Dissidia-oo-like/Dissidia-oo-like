@@ -156,7 +156,7 @@ public class BattleLoop
         }
     }
 
-    // 戻り値は、この行動で追加ターンを得たか(canEarnExtraTurn=追加ターンの行動でなく、技を選んだ時点で三日月の兜が付いていて、弱点を突いた。D-222・D-226)
+    // 戻り値は、この行動で追加ターンを得たか(canEarnExtraTurn=追加ターンの行動でなく、技を実行した後に三日月の兜が付いていて、弱点を突いた。D-222・D-272)
     async UniTask<bool> ExecutePlayerTurnAsync(CharacterStatus actor, bool canEarnExtraTurn, CancellationToken cancellation)
     {
         // 使用可否の判定に使う状態はBattleLoopが持つManager群から組み立てて渡す(BattleMenuManagerに状態効果を知らせないため)
@@ -179,11 +179,12 @@ public class BattleLoop
     // 戻り値の意味はExecutePlayerTurnAsyncと同じ
     async UniTask<bool> ExecuteAbilityAsync(AbilityDataAsset ability, CharacterStatus actor, CharacterStatus selectedTarget, bool canEarnExtraTurn, CancellationToken cancellation)
     {
-        // 兜の有無は、Executeが自分に付けるバフの付与より前に確かめる(憑依斬自身では追加ターンにならない。D-226)
-        var hasHelm = canEarnExtraTurn && _statusEffectManager.HasExtraTurnOnWeakness(actor.Id);
         var reservations = AbilityExecutor.Execute(ability, actor, _characters, _statusEffectManager, _specialParameterManager, _turnOrderCalculator, _abilityMotionState, selectedTarget, _random, _abilityUseManager);
         // EXのチャージは、すり替わる前の選んだアビリティで増減させる(D-262・D-263)。追撃の2回目では増減させない(1回の行動につき1回)
         _exChargeManager?.NotifyAbilityUsed(actor, ability);
+        // 兜の有無は、Executeの後に確かめる。兜を自分に付ける技(憑依斬)自身でも、弱点を突けば追加ターンになる(D-272)。
+        // 追撃の2回目の後には確かめ直さない
+        var hasHelm = canEarnExtraTurn && _statusEffectManager.HasExtraTurnOnWeakness(actor.Id);
         await WaitForMotionFinishedAsync(cancellation);
         // 弱点を突いたかは、続く誘発トラップ・反撃の要求がHasHitWeaknessを下ろす前に、技のモーション終了直後に読む(D-225・D-229)
         var hitWeakness = _abilityMotionState.HasHitWeakness;

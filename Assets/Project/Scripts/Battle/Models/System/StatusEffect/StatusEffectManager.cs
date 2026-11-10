@@ -20,10 +20,17 @@ public class StatusEffectManager
         _characters = battleMemberManager.Characters;
     }
 
+    // 敵AIの予測用(CreatePreview)。中身はCreatePreviewが入れる。手番の終わりを購読しないので持続ターンは減らず、EffectsChangedにも購読者がいない。
+    // 引数を持たせない: VContainerは[Inject]の無い型ではprivateも含めて引数の最も多いコンストラクタを選ぶので、
+    // 上の本来のコンストラクタより引数が多いと、DIがこちらを選んで解決に失敗する
+    StatusEffectManager()
+    {
+    }
+
     readonly TurnManager _turnManager;
     readonly Dictionary<string, List<ActiveStatusEffect>> _activeEffectsByCharacterId = new();
     readonly Subject<string> _effectsChanged = new();
-    readonly IReadOnlyList<CharacterStatus> _characters;
+    IReadOnlyList<CharacterStatus> _characters; // CreatePreviewが写しの対象を入れるため、readonlyにしない
     int _appliedOrderCounter;
 
     // いずれかのキャラの効果一覧が変わるたびに、そのキャラIDを流す(中身は載せない。購読側がGetActiveEffectsで読み直す)。
@@ -385,7 +392,21 @@ public class StatusEffectManager
 
     public IReadOnlyList<ActiveStatusEffect> GetActiveEffects(string characterId) => GetOrCreateList(characterId);
 
-    // characterIdが三日月の兜のような、弱点を突くと追加ターンを得る効果を持っているか(D-226)。BattleLoopが技を選んだ時点で尋ねる
+    // previewTarget(CharacterStatus.CreatePreviewCopyで作った写し。本物と同じId)に、本物と同じ効果一覧を持たせた予測用のインスタンスを返す(D-269)。
+    // 写しへのTryApplyは、断る・同名の上書き・枠あふれ・相互排他の規則をそのまま通し、OnAppliedは写しの対象に効く。本物の一覧・対象は変えない。
+    // 一覧の要素(ActiveStatusEffect)は本物と共有する。写しの側は一覧から外すだけで、要素の中身は書き換えない
+    public StatusEffectManager CreatePreview(CharacterStatus previewTarget)
+    {
+        var preview = new StatusEffectManager
+        {
+            _characters = new[] { previewTarget },
+            _appliedOrderCounter = _appliedOrderCounter,
+        };
+        preview._activeEffectsByCharacterId[previewTarget.Id] = new List<ActiveStatusEffect>(GetOrCreateList(previewTarget.Id));
+        return preview;
+    }
+
+    // characterIdが三日月の兜のような、弱点を突くと追加ターンを得る効果を持っているか(D-226)。BattleLoopが技を実行した後に尋ねる(D-272)
     public bool HasExtraTurnOnWeakness(string characterId) =>
         GetActiveEffects(characterId).Any(e => e.Asset is ExtraTurnOnWeaknessBuffDataAsset);
 
@@ -411,7 +432,9 @@ public class StatusEffectManager
         {
             active.RemainingTurns = remainingTurns.Value;
         }
-        active.SkipsNextTurnEndDecrement = _turnManager.CurrentActor != null && _turnManager.CurrentActor.Id == characterId;
+        // 予測用のインスタンス(CreatePreview)はTurnManagerを持たない。持続ターンも消化しないので、印は付けなくてよい
+        var currentActor = _turnManager?.CurrentActor;
+        active.SkipsNextTurnEndDecrement = currentActor != null && currentActor.Id == characterId;
         return active;
     }
 }

@@ -218,29 +218,9 @@ public class BattleLoop_ExtraTurn_Test
         await _battle.StopAsync();
     }
 
-    // ---- 兜の判定タイミング(D-226) ----
+    // ---- 兜の判定タイミング(D-272。D-226を覆した) ----
 
-    // 憑依斬のように、技が自分に兜を付けるときは、その技で弱点を突いても追加ターンにならない(付与の前に判定する)
-    [Test]
-    public async Task RunAsync_技が付ける兜ではその技では追加ターンにならない()
-    {
-        var ability = ScriptableObject.CreateInstance<AbilityDataAsset>();
-        _battle = ExtraTurnBattle.Create(new ExtraTurnBattle.Options { Ability = ability });
-        ability.TriggeredBuffs = new BuffDataAsset[] { _battle.CreateHelm() };
-        Weak(_battle.Enemies[0]);
-        _battle.Start();
-        _battle.ConfirmAttack();
-
-        _battle.PlayMotion();
-
-        Assert.IsTrue(_battle.Manager.HasExtraTurnOnWeakness(_battle.Actor.Id), "前提: 技で兜が付いているはず");
-        Assert.IsFalse(_battle.IsSelecting);
-        CollectionAssert.AreEqual(new[] { _battle.Actor }, _battle.Ended);
-
-        await _battle.StopAsync();
-    }
-
-    // 技を選んだ時点で兜が付いていれば、技の途中の追加効果で兜が外れても追加ターンになる(選んだ時点で決める)
+    // 技を実行した直後に兜が付いていれば、技の途中の追加効果で兜が外れても追加ターンになる(実行した直後に決める)
     [Test]
     public async Task RunAsync_技の途中で兜が外れても追加ターンになる()
     {

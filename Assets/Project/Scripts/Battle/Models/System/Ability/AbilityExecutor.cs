@@ -103,6 +103,9 @@ public static class AbilityExecutor
             }
         }
 
+        // デバフはヒットの計算より前に付け、その技自身のヒットから効かせる(D-267)。アイコンもこの時点で出るため、見え方と効き方をそろえる
+        if (!isRandomOpponent) ApplyTriggeredDebuffs(ability, user, targets, statusEffectManager);
+
         // 使用者の攻撃力の倍率(加速)は、上のTriggeredBuffs付与の後に読む(薙ぎ払いが自分で付ける加速をその技から効かせる)
         var attackMultiplier = context.GetAttackMultiplier(user.Id);
         var hits = CreateHits(ability, powerPerHit, attackCount, user, targets, statusEffectManager, random, damageMultiplier,
@@ -115,13 +118,8 @@ public static class AbilityExecutor
             trapTriggers = ReserveTrapTriggers(user, targets, attackCount, statusEffectManager);
         }
 
-        foreach (var target in targets)
-        {
-            foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
-            {
-                statusEffectManager.TryApply(target.Id, debuff, user); // 付与したキャラ(使用者)を覚えさせる。トラップの威力計算に使う(D-160)
-            }
-        }
+        // RandomOpponentは当たった相手が分かってから付けるので、その技自身のヒットには効かない(D-267)
+        if (isRandomOpponent) ApplyTriggeredDebuffs(ability, user, targets, statusEffectManager);
 
         var targetIds = targets.Select(t => t.Id).ToList();
         // 追加効果を持たない(基底のまま上書きしていない)アビリティでは要求に何も入れない。
@@ -140,6 +138,18 @@ public static class AbilityExecutor
         // 追撃の2回目では予約を取り直さない。反撃・誘発は1回目の予約だけを、2回目の後に再生する(D-258)
         if (isFollowUp) return AbilityReservations.Empty;
         return new AbilityReservations(counters.Counters, trapTriggers, hasFollowUp);
+    }
+
+    // 対象それぞれに、技のTriggeredDebuffsを付ける
+    static void ApplyTriggeredDebuffs(AbilityDataAsset ability, CharacterStatus user, IReadOnlyList<CharacterStatus> targets, StatusEffectManager statusEffectManager)
+    {
+        foreach (var target in targets)
+        {
+            foreach (var debuff in ability.TriggeredDebuffs ?? Array.Empty<DebuffDataAsset>())
+            {
+                statusEffectManager.TryApply(target.Id, debuff, user); // 付与したキャラ(使用者)を覚えさせる。トラップの威力計算に使う(D-160)
+            }
+        }
     }
 
     // 使用者が絶対の大魔導士を持っているとき、相手陣営の対象に付いているトラップを、対象の並び順→付いた順(AppliedOrder)で予約する。
@@ -279,9 +289,14 @@ public static class AbilityExecutor
     // 実行時(Execute)と同じ式・同じ丸めを通すので、予測と実際がずれない
     // 対象が今持っている被ダメージ軽減のうち、1ヒットで解除されるもの(気合)は含めない(最初の1ヒットだけに掛かるため。PredictTotalDamageが数える)
     // 使用者の与ダメージ倍率も掛ける(D-245)
+    // その技が付けるデバフは、付けた後の対象の写しで計算する(実際にもその技自身のヒットから効くため。D-267・D-269)
     public static int PredictDamagePerHit(AbilityDataAsset ability, CharacterStatus user, CharacterStatus target, IAbilityContext context) =>
-        CalculateRoundedDamagePerHit(ability.CalculatePower(context), user, target, ability.AttackType, ability.Attribute,
-            context.GetDamageTakenMultiplier(target.Id, includeOneHit: false) * context.GetDamageDealtMultiplier(user.Id), attackMultiplier: context.GetAttackMultiplier(user.Id));
+        PredictHit(ability, ability.CalculatePower(context), user, context.PredictTarget(ability, target, includeOneHit: false), context);
+
+    // 予測の1発。対象と被ダメージの倍率は、PredictTargetで得たデバフ後のもの
+    static int PredictHit(AbilityDataAsset ability, float power, CharacterStatus user, PredictedTarget predicted, IAbilityContext context) =>
+        CalculateRoundedDamagePerHit(power, user, predicted.Target, ability.AttackType, ability.Attribute,
+            predicted.DamageTakenMultiplier * context.GetDamageDealtMultiplier(user.Id), attackMultiplier: context.GetAttackMultiplier(user.Id));
 
     // 全ヒットの合計の予測。1ヒットで解除される軽減(気合)は最初の1ヒットだけに掛ける。敵AIの「倒せる」判定が使う(D-196)。
     // 予測のために軽減の効果は使わない(外さない)
@@ -291,9 +306,8 @@ public static class AbilityExecutor
         if (attackCount <= 0) return 0;
 
         var power = ability.CalculatePower(context);
-        var firstHit = CalculateRoundedDamagePerHit(power, user, target, ability.AttackType, ability.Attribute,
-            context.GetDamageTakenMultiplier(target.Id, includeOneHit: true) * context.GetDamageDealtMultiplier(user.Id), attackMultiplier: context.GetAttackMultiplier(user.Id));
-        return firstHit + PredictDamagePerHit(ability, user, target, context) * (attackCount - 1);
+        var firstHit = PredictHit(ability, power, user, context.PredictTarget(ability, target, includeOneHit: true), context);
+        return firstHit + PredictHit(ability, power, user, context.PredictTarget(ability, target, includeOneHit: false), context) * (attackCount - 1);
     }
 
     static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f) =>
