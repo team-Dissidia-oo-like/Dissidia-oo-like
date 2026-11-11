@@ -138,6 +138,9 @@ public class BattleLoop
     // 左シフトが演出の後になる)。発動と解除は同じ段について同一ターン中に両方起きることは無いため
     // (発動していない段の解除条件はそもそも評価されない)、単純に連結してよい。
     // 追加ターンの行動の後にも同じように確定させる(追加ターンの前に通知が出終わる)
+    //
+    // 解除が1件以上確定した場合は、通知の表示と同時に味方全員の全回復(HpStopperManager.CreateFullHealRequest)を
+    // 再生し、通知と全回復の両方の演出が終わるまでターン進行を止める。同時に複数体が解除されても全回復は1回だけ
     async UniTask ConfirmHpStopperMessagesAsync(CancellationToken cancellation)
     {
         var activationMessages = _hpStopperManager.CollectActivationMessages();
@@ -152,7 +155,17 @@ public class BattleLoop
                 _hpStopperReleaseNoticeState.RequestNotice(message);
             }
 
-            await WaitForStopperReleaseNoticeAsync(cancellation);
+            var fullHealRequest = releaseMessages.Count > 0 ? _hpStopperManager.CreateFullHealRequest() : null;
+            if (fullHealRequest.HasValue)
+            {
+                await UniTask.WhenAll(
+                    WaitForStopperReleaseNoticeAsync(cancellation),
+                    PlayRequestAsync(fullHealRequest.Value, cancellation));
+            }
+            else
+            {
+                await WaitForStopperReleaseNoticeAsync(cancellation);
+            }
         }
     }
 

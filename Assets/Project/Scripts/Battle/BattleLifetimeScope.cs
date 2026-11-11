@@ -7,7 +7,8 @@ using VContainer.Unity;
 public class BattleLifetimeScope : LifetimeScope
 {
     [SerializeField] StatusEffectIconTableDataAsset _statusEffectIconTable;
-    [SerializeField] ExChargeSettingsDataAsset _exChargeSettings; // EXチャージの溜まり方の数値(全キャラ共通)。未設定なら既定値のアセットを作って使う // 状態効果の分類 → アイコン画像の対応表。未設定なら効果アセットのIconだけで表示する(無ければ仮表示)
+    [SerializeField] GameObject _hpStopperFullHealEffectPrefab; // HPストッパー解除時の全回復で各味方の位置に出す演出(TrapEffect_View付きプレハブ)。未設定なら演出なしで回復だけ行う
+    [SerializeField] ExChargeSettingsDataAsset _exChargeSettings;// EXチャージの溜まり方の数値(全キャラ共通)。未設定なら既定値のアセットを作って使う // 状態効果の分類 → アイコン画像の対応表。未設定なら効果アセットのIconだけで表示する(無ければ仮表示)
 
     [Header("デバッグ用: BattleSetupDataが空の場合のみ使う仮データ(Edit画面を経由せずbattle系シーン単体Playで動作確認するため)")]
     [SerializeField] List<PlayerDataAsset> _debugPlayers = new();
@@ -54,7 +55,8 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleIntroState>(Lifetime.Singleton);
         builder.Register<AbilityMotionState>(Lifetime.Singleton);
         builder.Register<TotalDamagePopupState>(Lifetime.Singleton);
-        builder.Register<HpStopperManager>(Lifetime.Singleton);
+        // 全回復の演出プレハブはInspectorで設定するアセットで未設定(null)もありうるため、型登録ではなく生成関数で渡す
+        builder.Register(resolver => new HpStopperManager(resolver.Resolve<BattleMemberManager>(), resolver.Resolve<AbilityMotionState>(), _hpStopperFullHealEffectPrefab), Lifetime.Singleton);
         builder.Register<HpStopperReleaseNoticeState>(Lifetime.Singleton);
         builder.Register<BattlePauseState>(Lifetime.Singleton);
         builder.Register<BattleRetireService>(Lifetime.Singleton);

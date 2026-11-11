@@ -1861,6 +1861,7 @@ MonoBehaviour:
   autoRun: 1
   autoInjectGameObjects: []
   _statusEffectIconTable: {fileID: 11400000, guid: 0c987a2120d1466f908e76c0e52faaf1, type: 2}
+  _hpStopperFullHealEffectPrefab: {fileID: 2969151399377147999, guid: 38f0605d58f54a0890f44d48fa1f11ef, type: 3}
   _exChargeSettings: {fileID: 11400000, guid: 4c09b903cd6248c58096f581166895db, type: 2}
   _debugPlayers:
   - {fileID: 11400000, guid: 81666ab1cdaee684c82a59a2d39f6567, type: 2}
