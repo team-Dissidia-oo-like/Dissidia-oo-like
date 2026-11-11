@@ -216,6 +216,7 @@ MonoBehaviour:
   _offImage: {fileID: 21300000, guid: d78bb405f0dfe1147b34d027dcb59b2b, type: 3}
   _iconImage: {fileID: 312892314372797972}
   _informationText: {fileID: 3694468570395649322}
+  _hpStopperText: {fileID: 6556157625678731396}
   _viewport: {fileID: 2004724312557725711}
   _content: {fileID: 2995571817095742864}
   _scrollSpeed: 400

@@ -5,7 +5,8 @@ using TMPro;
 public class EnemyInformation_ChildView : EditMenu_ChildView
 {
     [SerializeField] Image _iconImage;
-    [SerializeField] TMP_Text _informationText;
+    [SerializeField] TMP_Text _informationText;//敵のフレーバーテキストを出すテキスト
+    [SerializeField] TMP_Text _hpStopperText;//HPストッパーの位置と解除条件を出すテキスト
 
     //Viewport(RectMask2D)が「窓」、Contentがスクロールで動かす対象。上端pivotで anchoredPosition.y=0 が最上部
     [SerializeField] RectTransform _viewport;
@@ -25,6 +26,7 @@ public class EnemyInformation_ChildView : EditMenu_ChildView
 
         _iconImage.sprite = enemyInformationElement._enemyDataAsset.Icon;
         _informationText.text = enemyInformationElement._enemyDataAsset._informationText;
+        _hpStopperText.text = enemyInformationElement._enemyDataAsset._hpStopperText;
 
         ResetScroll();
     }
