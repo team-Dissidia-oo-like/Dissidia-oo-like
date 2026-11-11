@@ -494,6 +494,10 @@ MonoBehaviour:
   _exGaugeRoot: {fileID: 9100000000000000001}
   _exGaugeFill: {fileID: 9100000000000000034}
   _exGaugeFullGlow: {fileID: 9100000000000000011}
+  _attackTypeIcon: {fileID: 2278874361177410758}
+  _meleeIcon: {fileID: 21300000, guid: fbfbccba934b2c445995cb96121fa9e3, type: 3}
+  _rangedIcon: {fileID: 21300000, guid: 440abeab575e4318948d8f9ade186002, type: 3}
+  _magicIcon: {fileID: 21300000, guid: e69479c0240d42c8a428912cc5f2c0dd, type: 3}
 --- !u!1 &9100000000000000001
 GameObject:
   m_ObjectHideFlags: 0
