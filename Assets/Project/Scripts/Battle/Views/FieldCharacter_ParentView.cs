@@ -263,7 +263,8 @@ public class FieldCharacter_ParentView : MonoBehaviour
     // プレハブが無いトラップは演出なしで、決めた秒数の後に当たりと終了だけを通知する
     void PlayTrapEffect(AbilityMotionRequest request)
     {
-        ShowAbilityNameAsync(request.AbilityName).Forget();
+        // 技名が空の要求(HPストッパー解除時の全回復)は技名表示を出さない(同時に出る解除通知と重ならないように)
+        if (!string.IsNullOrEmpty(request.AbilityName)) ShowAbilityNameAsync(request.AbilityName).Forget();
 
         var targets = request.Hits.SelectMany(h => h.TargetDamages).Select(d => d.Target).Distinct().ToList();
         var notifier = (TrapEffect_View)null;
