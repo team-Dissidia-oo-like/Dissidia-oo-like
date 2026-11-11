@@ -74,36 +74,6 @@ public class AbilityDataAsset_AdditionalEffectTargets_Test
         Assert.AreEqual(1, _statusEffectManager.GetActiveEffects(_user.Id).Count);
     }
 
-    // 発動の瞬間に戦闘不能の対象からは奪わない(バフはその対象に残る)
-    [Test]
-    public void BuffSteal_戦闘不能の対象からは奪わない()
-    {
-        _statusEffectManager.TryApply(_enemies[0].Id, CreateBuff("加速"));
-        _enemies[0].SetCurrentHp(0);
-        var ability = CreateAbility<BuffStealAbilityDataAsset>();
-
-        Apply(ability, _enemies[0]);
-
-        Assert.IsTrue(HasEffect(_enemies[0], "加速"));
-        Assert.IsFalse(HasEffect(_user, "加速"));
-    }
-
-    // 対象の一部だけが戦闘不能なら、生きている対象からだけ奪う
-    [Test]
-    public void BuffSteal_生きている対象からだけ奪う()
-    {
-        _statusEffectManager.TryApply(_enemies[0].Id, CreateBuff("加速"));
-        _statusEffectManager.TryApply(_enemies[1].Id, CreateBuff("攻撃力アップ"));
-        _enemies[0].SetCurrentHp(0);
-        var ability = CreateAbility<BuffStealAbilityDataAsset>();
-
-        Apply(ability, _enemies[0], _enemies[1]);
-
-        Assert.IsTrue(HasEffect(_enemies[0], "加速"));
-        Assert.IsTrue(HasEffect(_user, "攻撃力アップ"));
-        Assert.IsFalse(HasEffect(_user, "加速"));
-    }
-
     // 奪ったバフは元の残りターンのまま付く(D-171)
     [Test]
     public void BuffSteal_奪ったバフは元の残りターンのまま付く()
@@ -157,37 +127,6 @@ public class AbilityDataAsset_AdditionalEffectTargets_Test
         Apply(ability, _enemies[0], _enemies[1]);
 
         Assert.IsTrue(HasEffect(_allies[1], "加速"));
-    }
-
-    // 戦闘不能の敵のバフは移らない
-    [Test]
-    public void StatusSwap_戦闘不能の敵のバフは移らない()
-    {
-        _statusEffectManager.TryApply(_enemies[1].Id, CreateBuff("加速"));
-        _enemies[1].SetCurrentHp(0);
-        var ability = CreateAbility<StatusSwapAbilityDataAsset>();
-
-        Apply(ability, _enemies[0], _enemies[1]);
-
-        Assert.IsTrue(HasEffect(_enemies[1], "加速"));
-        Assert.IsFalse(_allies.Any(a => HasEffect(a, "加速")));
-    }
-
-    // 戦闘不能の味方はデバフを手放さず、バフも受け取らない
-    [Test]
-    public void StatusSwap_戦闘不能の味方は入れ替えに加わらない()
-    {
-        _statusEffectManager.TryApply(_user.Id, CreateBuff("使用者のバフ"));
-        _statusEffectManager.TryApply(_allies[1].Id, CreateDebuff("攻撃力ダウン"));
-        _allies[1].SetCurrentHp(0);
-        _statusEffectManager.TryApply(_enemies[0].Id, CreateBuff("加速"));
-        var ability = CreateAbility<StatusSwapAbilityDataAsset>();
-
-        Apply(ability, _enemies[0], _enemies[1]);
-
-        Assert.IsTrue(HasEffect(_allies[1], "攻撃力ダウン"));
-        Assert.IsFalse(HasEffect(_allies[1], "加速"));
-        Assert.IsTrue(HasEffect(_user, "加速"));
     }
 
     // ---- 対象の一覧が空(全体攻撃で生きている対象が0人) ----

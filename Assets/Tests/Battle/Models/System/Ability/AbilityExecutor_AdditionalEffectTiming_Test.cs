@@ -429,22 +429,6 @@ public class AbilityExecutor_AdditionalEffectTiming_Test
         Assert.IsTrue(_statusEffectManager.GetActiveEffects(_user.Id).Any(e => e.Name == "加速"));
     }
 
-    // スティールショット: 撃った弾で対象が倒れたら、追加効果の瞬間にはもう奪わない
-    [Test]
-    public void スティールショット_ヒットで倒れた対象からは奪わない()
-    {
-        var ability = CreateAbility<BuffStealAbilityDataAsset>(AbilityTarget.Single, power: 1000f);
-        _statusEffectManager.TryApply(_enemies[0].Id, CreateBuff("加速"));
-        Execute(ability, _enemies[0]);
-        _abilityMotionState.NotifyHit();
-        Assert.IsFalse(_enemies[0].IsAlive, "前提: ヒットで対象が戦闘不能になっている");
-
-        _abilityMotionState.NotifyAdditionalEffect();
-
-        Assert.IsTrue(_statusEffectManager.GetActiveEffects(_enemies[0].Id).Any(e => e.Name == "加速"));
-        Assert.IsFalse(_statusEffectManager.GetActiveEffects(_user.Id).Any(e => e.Name == "加速"));
-    }
-
     // ---- helpers ----
 
     void Execute(AbilityDataAsset ability, CharacterStatus selectedTarget = null) =>

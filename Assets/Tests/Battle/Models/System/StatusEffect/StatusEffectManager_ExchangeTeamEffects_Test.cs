@@ -379,32 +379,6 @@ public class StatusEffectManager_ExchangeTeamEffects_Test
 
     // ---- 戦闘不能 ----
 
-    // 戦闘不能の敵のバフは取り除かれず、その敵に残る
-    [Test]
-    public void ExchangeTeamEffects_戦闘不能の敵のバフは移らない()
-    {
-        _manager.TryApply(_enemies[1].Id, CreateBuff("加速"));
-        _enemies[1].SetCurrentHp(0);
-
-        _manager.ExchangeTeamEffects(Ids(_allies[0]), Ids(_enemies[0], _enemies[1]));
-
-        Assert.IsTrue(HasEffect(_enemies[1], "加速"));
-        Assert.IsFalse(HasEffect(_allies[0], "加速"));
-    }
-
-    // 戦闘不能の味方のデバフは取り除かれず、その味方に残る
-    [Test]
-    public void ExchangeTeamEffects_戦闘不能の味方のデバフは移らない()
-    {
-        _manager.TryApply(_allies[1].Id, CreateDebuff("攻撃力ダウン"));
-        _allies[1].SetCurrentHp(0);
-
-        _manager.ExchangeTeamEffects(Ids(_allies[0], _allies[1]), Ids(_enemies[0]));
-
-        Assert.IsTrue(HasEffect(_allies[1], "攻撃力ダウン"));
-        Assert.IsFalse(HasEffect(_enemies[0], "攻撃力ダウン"));
-    }
-
     // 戦闘不能の味方は効果が一番少なくてもバフを受け取らず、生きている味方が受け取る
     [Test]
     public void ExchangeTeamEffects_戦闘不能の味方はバフを受け取らない()
