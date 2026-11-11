@@ -13,6 +13,8 @@ public interface IAbilityContext
     int? GetSelfRemainingUses(AbilityDataAsset ability);
     // 使用者の、このアビリティ(EX)のチャージ残量。チャージ無し(または数えていない)ならnull。既定は数えていない
     int? GetSelfCharge(AbilityDataAsset ability) => null;
+    // 使用者が次に使うアビリティで使用回数を消費しないか(大地の魔力など)。既定は消費する
+    bool WillSelfSkipUseCost() => false;
 
     // characterIdが今受けるダメージにかかる軽減の倍率(敵AIの予測用)。includeOneHitがfalseなら最初の1ヒットで解除される軽減を含めない。
     // 既定は軽減なし
@@ -101,6 +103,9 @@ public class AbilityContext : IAbilityContext
 
     public int? GetSelfRemainingUses(AbilityDataAsset ability) => _abilityUseManager?.GetRemaining(_self.Id, ability);
     public int? GetSelfCharge(AbilityDataAsset ability) => _exChargeManager?.GetCharge(_self.Id, ability);
+    // AbilityExecutorと同じく、最初に付いている次アビリティバフだけを見る
+    public bool WillSelfSkipUseCost() =>
+        _statusEffectManager.GetActiveEffects(_self.Id).FirstOrDefault(e => e.Asset is NextAbilityBuffDataAsset)?.Asset is NextAbilityBuffDataAsset { SkipUseCost: true };
     public float GetDamageTakenMultiplier(string characterId, bool includeOneHit) =>
         _statusEffectManager.GetDamageTakenMultiplier(characterId, includeOneHit);
     public float GetDamageDealtMultiplier(string characterId) =>
