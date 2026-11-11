@@ -123,7 +123,179 @@ public class AbilitySelect_ChildView_UseCount_Test
         Assert.AreEqual(Color.white, _nameText.color);
     }
 
+    // ---- 残り回数だけの表示(ticket-385) ----
+    // 根拠: Notionチケット#385「実装方針」
+    //   - 残り回数は「残り/最大」ではなく、残り回数の数字だけで表示する
+    //   - SkipsUseCost なら緑色(Inspectorで設定 = _skipUseCostColor)にする。使えないときのグレーは従来どおり乗算する
+
+    // まだ1回も使っていない回数制限ありのアビリティは、最大回数の数字だけ(「6/6」ではなく「6」)を出す
+    [Test]
+    public void Setup_未使用なら残り回数の数字だけを出す()
+    {
+        _view.Setup(ElementOf(_f.CreateAbility("水刃", maxUses: 6)));
+
+        Assert.IsFalse(IsHidden(_usesText));
+        Assert.AreEqual("6", _usesText.text);
+    }
+
+    // 何回か使った後は、減った残り回数の数字だけ(「3/6」ではなく「3」)を出す
+    [Test]
+    public void Setup_使った後は減った残り回数の数字だけを出す()
+    {
+        var ability = _f.CreateAbility("水刃", maxUses: 6);
+        _f.ExecuteTimes(ability, 3);
+
+        _view.Setup(ElementOf(ability));
+
+        Assert.AreEqual("3", _usesText.text);
+    }
+
+    // 使い切ったアビリティは隠さず「0」を出す
+    [Test]
+    public void Setup_使い切ったら0を出す()
+    {
+        var ability = _f.CreateAbility("サンダークレイモア", maxUses: 1);
+        _f.Execute(ability);
+
+        _view.Setup(ElementOf(ability));
+
+        Assert.IsFalse(IsHidden(_usesText));
+        Assert.AreEqual("0", _usesText.text);
+    }
+
+    // 表示に区切りの「/」が含まれない(最大回数を併記しない)
+    [Test]
+    public void Setup_残り回数の表示に最大回数を併記しない()
+    {
+        _view.Setup(ElementOf(_f.CreateAbility("水刃", maxUses: 6)));
+
+        StringAssert.DoesNotContain("/", _usesText.text);
+    }
+
+    // ---- 回数を消費しないときの緑色(ticket-385) ----
+
+    // 使えて回数を消費しないとき、残り回数はInspectorで設定した緑色そのままで出る
+    [Test]
+    public void Setup_回数を消費しないなら残り回数がInspectorで設定した緑色になる()
+    {
+        SetPrivateField(_view, "_skipUseCostColor", SkipColor);
+
+        _view.Setup(DirectElement(remainingUses: 3, isUsable: true, skipsUseCost: true));
+
+        AssertColor(SkipColor, _usesText.color);
+    }
+
+    // 回数を消費しないときでも、表示する数字は残り回数のまま
+    [Test]
+    public void Setup_回数を消費しないときも残り回数の数字を出す()
+    {
+        _view.Setup(DirectElement(remainingUses: 3, isUsable: true, skipsUseCost: true));
+
+        Assert.IsFalse(IsHidden(_usesText));
+        Assert.AreEqual("3", _usesText.text);
+    }
+
+    // 回数を消費するとき(通常)は、残り回数は元の色のまま(緑にならない)
+    [Test]
+    public void Setup_回数を消費するなら残り回数は元の色のまま()
+    {
+        SetPrivateField(_view, "_skipUseCostColor", SkipColor);
+
+        _view.Setup(DirectElement(remainingUses: 3, isUsable: true, skipsUseCost: false));
+
+        AssertColor(Color.white, _usesText.color);
+    }
+
+    // 使えず回数を消費しないとき、緑色にグレー(_unusableColor)が乗算される
+    [Test]
+    public void Setup_使えず回数を消費しないなら緑にグレーが乗算される()
+    {
+        SetPrivateField(_view, "_skipUseCostColor", SkipColor);
+        SetPrivateField(_view, "_unusableColor", UnusableColor);
+
+        _view.Setup(DirectElement(remainingUses: 0, isUsable: false, skipsUseCost: true));
+
+        AssertColor(SkipColor * UnusableColor, _usesText.color);
+    }
+
+    // 使えず回数を消費するとき、残り回数は元の色にグレーが乗算される(従来どおり)
+    [Test]
+    public void Setup_使えず回数を消費するなら元の色にグレーが乗算される()
+    {
+        SetPrivateField(_view, "_skipUseCostColor", SkipColor);
+        SetPrivateField(_view, "_unusableColor", UnusableColor);
+
+        _view.Setup(DirectElement(remainingUses: 0, isUsable: false, skipsUseCost: false));
+
+        AssertColor(Color.white * UnusableColor, _usesText.color);
+    }
+
+    // 緑色になるのは残り回数の数字だけで、アビリティ名は元の色のまま
+    [Test]
+    public void Setup_回数を消費しなくても名前は緑にならない()
+    {
+        SetPrivateField(_view, "_skipUseCostColor", SkipColor);
+
+        _view.Setup(DirectElement(remainingUses: 3, isUsable: true, skipsUseCost: true));
+
+        AssertColor(Color.white, _nameText.color);
+    }
+
+    // 緑で表示した後に回数を消費する選択肢でSetupし直すと、緑が残らず元の色に戻る
+    [Test]
+    public void Setup_緑の後に回数を消費する選択肢でSetupし直すと元の色に戻る()
+    {
+        SetPrivateField(_view, "_skipUseCostColor", SkipColor);
+        _view.Setup(DirectElement(remainingUses: 3, isUsable: true, skipsUseCost: true));
+        AssertColor(SkipColor, _usesText.color);
+
+        _view.Setup(DirectElement(remainingUses: 3, isUsable: true, skipsUseCost: false));
+
+        AssertColor(Color.white, _usesText.color);
+    }
+
+    // グレーで表示した後に使える選択肢でSetupし直すと、グレーが累積せず緑そのものに戻る
+    [Test]
+    public void Setup_グレーの後に使える選択肢でSetupし直すとグレーが残らない()
+    {
+        SetPrivateField(_view, "_skipUseCostColor", SkipColor);
+        SetPrivateField(_view, "_unusableColor", UnusableColor);
+        _view.Setup(DirectElement(remainingUses: 0, isUsable: false, skipsUseCost: true));
+
+        _view.Setup(DirectElement(remainingUses: 3, isUsable: true, skipsUseCost: true));
+
+        AssertColor(SkipColor, _usesText.color);
+    }
+
+    // _skipUseCostColorの既定値(Inspector未調整のとき)は緑系(Gが R・B より大きい)
+    [Test]
+    public void Setup_緑色の既定値は緑系()
+    {
+        _view.Setup(DirectElement(remainingUses: 3, isUsable: true, skipsUseCost: true));
+
+        Assert.Greater(_usesText.color.g, _usesText.color.r);
+        Assert.Greater(_usesText.color.g, _usesText.color.b);
+    }
+
     // ---- helpers ----
+
+    static readonly Color SkipColor = new(0.2f, 0.8f, 0.3f, 1f);
+    static readonly Color UnusableColor = new(0.5f, 0.5f, 0.5f, 1f);
+
+    // 選択肢の各値を直接指定して作る(SkipsUseCost・IsUsableの組み合わせを、Model層の判定と切り離して検証するため)
+    AbilitySelectElement DirectElement(int? remainingUses, bool isUsable, bool skipsUseCost)
+    {
+        var ability = _f.CreateAbility("大地の魔力対象", maxUses: 6);
+        return new AbilitySelectElement(ability, 0, isUsable: isUsable, remainingUses: remainingUses, skipsUseCost: skipsUseCost);
+    }
+
+    static void AssertColor(Color expected, Color actual)
+    {
+        Assert.AreEqual(expected.r, actual.r, 1e-4f, "r");
+        Assert.AreEqual(expected.g, actual.g, 1e-4f, "g");
+        Assert.AreEqual(expected.b, actual.b, 1e-4f, "b");
+        Assert.AreEqual(expected.a, actual.a, 1e-4f, "a");
+    }
 
     // 使用者のアビリティ1件だけの一覧を本物のBattleMenuManagerで出し、その選択肢を返す
     AbilitySelectElement ElementOf(AbilityDataAsset ability)
