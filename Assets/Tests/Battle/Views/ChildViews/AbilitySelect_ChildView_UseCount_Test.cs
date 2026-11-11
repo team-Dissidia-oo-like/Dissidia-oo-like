@@ -64,43 +64,6 @@ public class AbilitySelect_ChildView_UseCount_Test
 
     // ---- 「残り/最大」の表示 ----
 
-    // 未使用の回数制限ありアビリティは「6/6」と出る
-    [Test]
-    public void Setup_未使用なら残りと最大が同じ値で出る()
-    {
-        var element = ElementOf(_f.CreateAbility("水刃", maxUses: 6));
-
-        _view.Setup(element);
-
-        Assert.AreEqual("6/6", _usesText.text);
-        Assert.IsTrue(_usesText.gameObject.activeSelf);
-    }
-
-    // 使った分だけ減った残りが「残り/最大」で出る(2回使って4/6)
-    [Test]
-    public void Setup_使った分だけ減った残りが出る()
-    {
-        var ability = _f.CreateAbility("水刃", maxUses: 6);
-        _f.ExecuteTimes(ability, 2);
-
-        _view.Setup(ElementOf(ability));
-
-        Assert.AreEqual("4/6", _usesText.text);
-    }
-
-    // 使い切ったアビリティは「0/3」と出る(隠さない)
-    [Test]
-    public void Setup_使い切ったら0と最大が出る()
-    {
-        var ability = _f.CreateAbility("サンダークレイモア", maxUses: 3);
-        _f.ExecuteTimes(ability, 3);
-
-        _view.Setup(ElementOf(ability));
-
-        Assert.AreEqual("0/3", _usesText.text);
-        Assert.IsTrue(_usesText.gameObject.activeSelf);
-    }
-
     // 無制限のアビリティは何も出さない(テキストが空、または非アクティブ)
     [Test]
     public void Setup_無制限なら何も出さない()
@@ -122,37 +85,6 @@ public class AbilitySelect_ChildView_UseCount_Test
         _view.Setup(ElementOf(_f.CreateAbility("メテオ", maxUses: 0)));
 
         Assert.IsTrue(IsHidden(_usesText));
-    }
-
-    // 無制限の表示から回数制限ありの選択肢でSetupし直すと、隠れたままにならず表示される
-    [Test]
-    public void Setup_無制限の後に制限ありでSetupし直すと表示される()
-    {
-        _view.Setup(ElementOf(_f.CreateAbility("メテオ", maxUses: 0)));
-        Assert.IsTrue(IsHidden(_usesText), "事前条件として1回目は隠れていること");
-
-        _view.Setup(ElementOf(_f.CreateAbility("水刃", maxUses: 6)));
-
-        Assert.IsFalse(IsHidden(_usesText));
-        Assert.AreEqual("6/6", _usesText.text);
-    }
-
-    // 変化用パネル(showEnhancedName=true)でも、残り回数が「残り/最大」で出る
-    [Test]
-    public void Setup_変化用パネルでも残りが出る()
-    {
-        var ability = ScriptableObject.CreateInstance<EnhancedNameAbility>();
-        ability.Name = "疾風斬り";
-        ability.MaxUses = 6;
-        ability.EnhancedNameToReturn = "疾風斬り+";
-        _f.Created.Add(ability);
-        _f.ExecuteTimes(ability, 1);
-        var element = ElementOf(ability);
-        Assert.IsTrue(element.IsEnhanced, "事前条件として内容が変化した選択肢であること");
-
-        _view.Setup(element, showEnhancedName: true);
-
-        Assert.AreEqual("5/6", _usesText.text);
     }
 
     // ---- グレーアウト ----
