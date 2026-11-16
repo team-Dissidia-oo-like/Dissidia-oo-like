@@ -18,6 +18,16 @@ public class StatusEffectManager
         _turnManager = turnManager;
         turnManager.TurnEnded += HandleTurnEnded;
         _characters = battleMemberManager.Characters;
+
+        // HPが0になった(戦闘不能になった)時点で、そのキャラに付いている効果をすべて解除する
+        foreach (var character in _characters)
+        {
+            character.CurrentHp
+                .Subscribe(hp =>
+                {
+                    if (hp <= 0) RemoveAll(character.Id);
+                });
+        }
     }
 
     // 敵AIの予測用(CreatePreview)。中身はCreatePreviewが入れる。手番の終わりを購読しないので持続ターンは減らず、EffectsChangedにも購読者がいない。
@@ -134,6 +144,21 @@ public class StatusEffectManager
         effect.OnApplied(target, this);
         _effectsChanged.OnNext(characterId);
         return true;
+    }
+
+    // characterIdに付いている効果をすべて、通常の解除と同じくOnRemovedを呼んで取り除く。何も付いていなければ何もしない
+    void RemoveAll(string characterId)
+    {
+        if (!_activeEffectsByCharacterId.TryGetValue(characterId, out var list) || list.Count == 0) return;
+
+        var removed = list.ToList();
+        list.Clear();
+        var character = ResolveCharacter(characterId);
+        foreach (var effect in removed)
+        {
+            effect.Asset.OnRemoved(character, this);
+        }
+        _effectsChanged.OnNext(characterId);
     }
 
     public void Remove(string characterId, ActiveStatusEffect effect)

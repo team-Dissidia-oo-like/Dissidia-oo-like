@@ -148,21 +148,6 @@ public class AbilityExecutor_DamageReduction_Test
         Assert.IsFalse(_f.Has(_other, focusB), "対象Bの気合");
     }
 
-    // 全体攻撃に当たらなかった(生きていない)味方の気合は使われない
-    [Test]
-    public void NotifyHit_全体攻撃に当たらなかった味方の気合は残る()
-    {
-        var third = _f.Players[2];
-        var focus = _f.CreateFocus();
-        _f.Manager.TryApply(third.Id, focus, third);
-        third.SetCurrentHp(0);
-        _f.Execute(_f.CreateAbility(AbilityTarget.All, Power), _enemy, _state);
-
-        _state.NotifyHit();
-
-        Assert.IsTrue(_f.Has(third, focus));
-    }
-
     // ---- かばう ----
 
 }
