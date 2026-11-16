@@ -13,11 +13,16 @@ public class AbilitySelect_ChildView : MonoBehaviour
     [SerializeField] Sprite _onImage;
     [SerializeField] Sprite _offImage;
     [SerializeField] TMP_Text _nameText;
-    [SerializeField] TMP_Text _usesText; // 残り使用回数を「残り/最大」(例: 3/6)で出すテキスト。無制限のアビリティでは隠す
+    [SerializeField] TMP_Text _usesText; // 残り使用回数を数字だけ(例: 3)で出すテキスト。無制限のアビリティでは隠す
+    [SerializeField] Color _skipUseCostColor = new(0.3f, 0.9f, 0.3f, 1f); // 使っても回数が減らないとき(大地の魔力など)の残り回数の色
     [SerializeField] GameObject _exGaugeRoot; // EXの円形ゲージ一式の親(下地・塗り・「EX」の文字・光)。チャージの要らないアビリティでは隠す
     [SerializeField] Image _exGaugeFill; // ゲージの塗り。Image TypeをFilled・Radial360・上から時計回りにしておき、fillAmountにチャージの割合を入れる
     [SerializeField] GameObject _exGaugeFullGlow; // 満タンのときだけ出す光(_exGaugeRootの子)
     [SerializeField] Color _unusableColor = new(0.5f, 0.5f, 0.5f, 1f); // 使えないアビリティの枠・名前に乗算する色(グレーアウト用)
+    [SerializeField] Image _attackTypeIcon; // 攻撃タイプのアイコンを出すImage。未設定ならアイコンを切り替えない
+    [SerializeField] Sprite _meleeIcon;  // 近接物理(AttackType.Melee)のアイコン
+    [SerializeField] Sprite _rangedIcon; // 遠距離物理(AttackType.Ranged)のアイコン
+    [SerializeField] Sprite _magicIcon;  // 魔法(AttackType.Magic)のアイコン
 
     public RectTransform RectTransform => (RectTransform)transform;
 
@@ -60,15 +65,18 @@ public class AbilitySelect_ChildView : MonoBehaviour
         IsShowingEnhancedName = showEnhancedName;
         DetailAbility = showEnhancedName ? element.ResolvedAbility : element.Ability;
         _nameText.text = showEnhancedName ? element.EnhancedName : element.Ability.Name;
+        // 攻撃タイプのアイコンは、名前・詳細説明と同じアビリティ(裏返した後ならすり替わり先)のものを出す
+        if (_attackTypeIcon != null) _attackTypeIcon.sprite = ResolveAttackTypeIcon(DetailAbility.AttackType);
 
         var tint = element.IsUsable ? Color.white : _unusableColor;
         _frameImage.color = _frameDefaultColor * tint;
         _nameText.color = _nameDefaultColor * tint;
 
-        // 回数に限りのあるアビリティだけ「残り/最大」を出す。使い切って0/3になってもグレーで出し続ける
+        // 回数に限りのあるアビリティだけ残り回数を出す。使い切って0になってもグレーで出し続ける。
+        // 使っても回数が減らないときは緑で出す
         _usesText.gameObject.SetActive(element.RemainingUses.HasValue);
-        _usesText.text = element.RemainingUses.HasValue ? $"{element.RemainingUses.Value}/{element.MaxUses}" : "";
-        _usesText.color = _usesDefaultColor * tint;
+        _usesText.text = element.RemainingUses.HasValue ? element.RemainingUses.Value.ToString() : "";
+        _usesText.color = (element.SkipsUseCost ? _skipUseCostColor : _usesDefaultColor) * tint;
 
         // チャージのあるアビリティ(EX)だけゲージを出す。溜まっていなければ使えないので、残り回数と同じくグレーで出す
         if (_exGaugeRoot != null)
@@ -88,4 +96,11 @@ public class AbilitySelect_ChildView : MonoBehaviour
     {
         _frameImage.sprite = isSelected ? _onImage : _offImage;
     }
+
+    Sprite ResolveAttackTypeIcon(AttackType attackType) => attackType switch
+    {
+        AttackType.Ranged => _rangedIcon,
+        AttackType.Magic => _magicIcon,
+        _ => _meleeIcon,
+    };
 }

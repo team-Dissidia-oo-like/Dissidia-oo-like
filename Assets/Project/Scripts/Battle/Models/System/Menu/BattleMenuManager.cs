@@ -73,14 +73,16 @@ public class BattleMenuManager
     {
         var resolved = context == null ? ability : ability.ResolveVariant(context);
         int? charge = context == null || ability.ChargeRequired <= 0 ? null : context.GetSelfCharge(ability);
+        int? remainingUses = context == null || resolved.MaxUses <= 0 ? null : context.GetSelfRemainingUses(resolved);
         return new AbilitySelectElement(
             ability,
             index,
             context == null || ability.IsUsable(context),
             context == null ? null : ability.ResolveEnhancedName(context),
             resolved,
-            context == null || resolved.MaxUses <= 0 ? null : context.GetSelfRemainingUses(resolved),
-            charge.HasValue ? (float?)charge.Value / ability.ChargeRequired : null);
+            remainingUses,
+            charge.HasValue ? (float?)charge.Value / ability.ChargeRequired : null,
+            remainingUses.HasValue && context.WillSelfSkipUseCost());
     };
 
     // State AでFire時、その瞬間の両カーソル位置を渡して確定を試みる。
