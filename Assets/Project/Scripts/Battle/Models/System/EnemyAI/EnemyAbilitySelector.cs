@@ -3,8 +3,10 @@ using System.Linq;
 
 // 敵の手番に使うアビリティと対象を決める。
 // 1. 使えない(IsUsable=false)アビリティを外す
-// 2. 発動条件がすべて成立した条件付きアビリティがあれば、その中から等確率で選ぶ
-// 3. 無ければ、発動条件の無いアビリティから等確率で選ぶ(成立していない条件付きは候補に入れない)
+// 2. 残りを「発動条件がすべて成立した条件付き(成立組)」と「発動条件の無いもの(条件なし組)」に分ける。
+//    成立していない条件付きはどちらにも入れない(候補外)
+// 3. 成立組の各アビリティは自分のActivationProbabilityの確率で選ばれ、外れたら条件なし組から等確率で選ぶ。
+//    確率の合計が1を超えたら比率を保って合計1に縮める。条件なし組が空なら成立組から確率の比率どおりに選ぶ
 // 4. どれも無ければnull(何もしない)
 // 単体対象のアビリティなら、対象も生存者から等確率で選ぶ
 public class EnemyAbilitySelector
@@ -25,13 +27,41 @@ public class EnemyAbilitySelector
             .Where(a => HasActivationConditions(a)
                 && a.ActivationConditions.All(c => c.IsSatisfied(new AbilityActivationContext(actor, a, aliveOpponents, context))))
             .ToList();
-        var candidates = satisfied.Count > 0
-            ? satisfied
-            : usable.Where(a => !HasActivationConditions(a)).ToList();
-        if (candidates.Count == 0) return null;
+        var unconditional = usable.Where(a => !HasActivationConditions(a)).ToList();
 
-        var ability = PickOne(candidates);
+        var ability = SelectAbility(satisfied, unconditional);
+        if (ability == null) return null;
         return new EnemyAction(ability, SelectTarget(ability.Target, actor, characters, aliveOpponents));
+    }
+
+    // 成立組を確率で、外れたら条件なし組を等確率で選ぶ。どちらも空ならnull
+    AbilityDataAsset SelectAbility(List<AbilityDataAsset> satisfied, List<AbilityDataAsset> unconditional)
+    {
+        if (satisfied.Count == 0) return unconditional.Count == 0 ? null : PickOne(unconditional);
+
+        var total = satisfied.Sum(a => a.ActivationProbability);
+        if (unconditional.Count == 0)
+        {
+            // 必ず成立組のどれかを使う。比率の合計が0なら比べようがないので等確率
+            if (total <= 0f) return PickOne(satisfied);
+            return PickByCumulative(satisfied, _random.NextDouble(), 1.0 / total) ?? satisfied[^1];
+        }
+
+        // 合計が1以下ならそのままの確率、超えたら合計1に縮める。当たらなければ条件なし組へ
+        var scale = total > 1f ? 1.0 / total : 1.0;
+        return PickByCumulative(satisfied, _random.NextDouble(), scale) ?? PickOne(unconditional);
+    }
+
+    // 並び順に確率(×scale)を累積し、引いた値が累積値を下回った最初のアビリティを返す。どれにも当たらなければnull
+    static AbilityDataAsset PickByCumulative(List<AbilityDataAsset> abilities, double roll, double scale)
+    {
+        var cumulative = 0.0;
+        foreach (var ability in abilities)
+        {
+            cumulative += ability.ActivationProbability * scale;
+            if (roll < cumulative) return ability;
+        }
+        return null;
     }
 
     // ActivationConditionsが未設定(null)・空のアビリティは条件なしとして扱う
