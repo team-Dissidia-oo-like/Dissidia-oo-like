@@ -7,6 +7,8 @@ using Object = UnityEngine.Object;
 
 // EnemyAbilitySelector(敵の手番に使うアビリティと対象を決める)の選び方を、設計書(Spec-Documents システム/敵AI/README.md)の
 // 仕様1〜4・対象選びに沿って検証する。
+// 発動条件が成立したアビリティを確率(AbilityDataAsset.ActivationProbability)で選ぶ部分は、
+// Notion チケット#408「実装方針」の「1. 発動条件が成立したアビリティを確率で使う」を根拠にする。
 //
 // 設計書に書かれていない細部は、以下を前提にしている(実装時にずれていたらテスト側を合わせてよい):
 // - コンストラクタは new EnemyAbilitySelector(IRandomSource random)
@@ -641,6 +643,89 @@ public class EnemyAbilitySelector_Test
 
         Assert.IsNotNull(result);
         Assert.AreSame(satisfied, result.Ability);
+    }
+
+    // ---- 確率での選択: 乱数の使い方・既定値・対象選び ----
+
+    // 成立組と条件なし組の両方があり成立組に当たったとき、NextDoubleは1回だけ引かれ、条件なし組の件数でNextは引かれない
+    [Test]
+    public void Select_成立組に当たったときNextDoubleを1回だけ引き条件なし組の乱数は引かない()
+    {
+        var unconditionalA = CreateAbility("条件なしA", AbilityTarget.All);
+        var unconditionalB = CreateAbility("条件なしB", AbilityTarget.All);
+        var satisfied = CreateSatisfied("成立", 0.5f);
+        var (actor, characters) = CreateParty(unconditionalA, unconditionalB, satisfied);
+        var random = new FakeRandomSource(_ => 0, nextDouble: 0.1);
+
+        new EnemyAbilitySelector(random).Select(actor, characters, _context);
+
+        Assert.AreEqual(1, random.NextDoubleCallCount);
+        CollectionAssert.DoesNotContain(random.RequestedMaxValues, 2, "成立組に当たったのに条件なし組の件数で乱数を引いてはいけない");
+    }
+
+    // 成立組に当たらなかったとき、NextDoubleは1回だけ引かれ、その後に条件なし組の件数でNextが引かれる
+    [Test]
+    public void Select_成立組に当たらなかったときNextDoubleを1回引いた後に条件なし組の件数でNextを引く()
+    {
+        var unconditionalA = CreateAbility("条件なしA", AbilityTarget.All);
+        var unconditionalB = CreateAbility("条件なしB", AbilityTarget.All);
+        var satisfied = CreateSatisfied("成立", 0.5f);
+        var (actor, characters) = CreateParty(unconditionalA, unconditionalB, satisfied);
+        var random = new FakeRandomSource(_ => 0, nextDouble: 0.9);
+
+        new EnemyAbilitySelector(random).Select(actor, characters, _context);
+
+        Assert.AreEqual(1, random.NextDoubleCallCount);
+        Assert.Contains(2, random.RequestedMaxValues, "条件なし組の件数で乱数が引かれていない");
+    }
+
+    // 成立組が空のとき(条件なし組からの等確率選択)は、NextDoubleを引かない(今と同じ選び方)
+    [Test]
+    public void Select_成立組が空ならNextDoubleを引かない()
+    {
+        var unconditionalA = CreateAbility("条件なしA", AbilityTarget.All);
+        var unsatisfied = CreateAbility("不成立", AbilityTarget.All, usable: true, CreateCondition(false));
+        var unconditionalB = CreateAbility("条件なしB", AbilityTarget.All);
+        var (actor, characters) = CreateParty(unconditionalA, unsatisfied, unconditionalB);
+        var random = new FakeRandomSource(_ => 0);
+
+        new EnemyAbilitySelector(random).Select(actor, characters, _context);
+
+        Assert.AreEqual(0, random.NextDoubleCallCount);
+    }
+
+    // ActivationProbabilityの既定値は0.5
+    [Test]
+    public void ActivationProbability_既定値は0_5()
+    {
+        var ability = CreateAbility("既定値", AbilityTarget.All);
+
+        Assert.AreEqual(0.5f, ability.ActivationProbability);
+    }
+
+    // 確率で選ばれた成立したアビリティが単体攻撃なら、対象は今と同じく生きている相手から等確率で選ばれる
+    [Test]
+    public void Select_確率で選ばれた単体攻撃の対象は生きている相手から等確率で選ぶ()
+    {
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var satisfiedSingle = CreateSatisfied("成立単体", 0.5f, AbilityTarget.Single);
+        var (actor, characters) = CreateParty(new AbilityDataAsset[] { unconditional, satisfiedSingle }, playerCount: 4, extraEnemyCount: 1);
+        var players = characters.Where(c => c.Team == CharacterTeam.Player).ToList();
+        players[2].SetCurrentHp(0);
+        var alivePlayers = new[] { players[0], players[1], players[3] };
+
+        var targets = new List<CharacterStatus>();
+        for (var index = 0; index < alivePlayers.Length; index++)
+        {
+            var captured = index;
+            var random = new FakeRandomSource(max => max == alivePlayers.Length ? captured : 0, nextDouble: 0.1);
+            var result = new EnemyAbilitySelector(random).Select(actor, characters, _context);
+            Assert.IsNotNull(result, $"添字{index}でnullが返った");
+            Assert.AreSame(satisfiedSingle, result.Ability, "事前条件として成立した単体攻撃が選ばれていること");
+            targets.Add(result.Target);
+        }
+
+        CollectionAssert.AreEquivalent(alivePlayers, targets);
     }
 
     // ---- ヘルパー ----
