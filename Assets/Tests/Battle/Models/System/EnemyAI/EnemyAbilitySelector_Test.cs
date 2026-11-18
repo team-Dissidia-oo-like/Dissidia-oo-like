@@ -530,6 +530,119 @@ public class EnemyAbilitySelector_Test
         Assert.AreSame(unconditional, result.Ability);
     }
 
+    // ---- 確率での選択: 条件なし組が空の場合 ----
+
+    // 条件なし組が空なら、成立組からActivationProbabilityの比率どおりに選ぶ(0.2と0.6 → 0.25と0.75)
+    [TestCase(0.0, "成立A")]
+    [TestCase(0.22, "成立A")]
+    [TestCase(0.3, "成立B")]
+    public void Select_条件なし組が空なら成立組から確率の比率どおりに選ぶ(double nextDouble, string expectedName)
+    {
+        var satisfiedA = CreateSatisfied("成立A", 0.2f);
+        var satisfiedB = CreateSatisfied("成立B", 0.6f);
+        var (actor, characters) = CreateParty(satisfiedA, satisfiedB);
+
+        var result = Selector(_ => 0, nextDouble).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(expectedName, result.Ability.Name);
+    }
+
+    // 条件なし組が空なら、確率の合計が1未満(0.2と0.6)でも、引いた値が合計以上(0.9)のときに何もしないことはなく必ずどれかを使う
+    [Test]
+    public void Select_条件なし組が空なら確率の合計が1未満でも必ずどれかを使う()
+    {
+        var satisfiedA = CreateSatisfied("成立A", 0.2f);
+        var satisfiedB = CreateSatisfied("成立B", 0.6f);
+        var (actor, characters) = CreateParty(satisfiedA, satisfiedB);
+
+        var result = Selector(_ => 0, nextDouble: 0.9).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(satisfiedB, result.Ability);
+    }
+
+    // 条件なし組が空で成立したアビリティが1つだけなら、確率が1未満(0.1)で大きな値を引いても、それが選ばれる
+    [Test]
+    public void Select_条件なし組が空で成立が1つならその確率によらず選ばれる()
+    {
+        var satisfied = CreateSatisfied("成立", 0.1f);
+        var (actor, characters) = CreateParty(satisfied);
+
+        var result = Selector(_ => 0, nextDouble: 0.999999).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(satisfied, result.Ability);
+    }
+
+    // 条件なし組が空なら、確率の合計が1を超えて(0.8と0.8)いても比率どおり(0.5と0.5)に選ぶ
+    [TestCase(0.4, "成立A")]
+    [TestCase(0.6, "成立B")]
+    public void Select_条件なし組が空で確率の合計が1を超えても比率どおりに選ぶ(double nextDouble, string expectedName)
+    {
+        var satisfiedA = CreateSatisfied("成立A", 0.8f);
+        var satisfiedB = CreateSatisfied("成立B", 0.8f);
+        var (actor, characters) = CreateParty(satisfiedA, satisfiedB);
+
+        var result = Selector(_ => 0, nextDouble).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(expectedName, result.Ability.Name);
+    }
+
+    // 条件なし組が空なら、確率0の成立したアビリティは(比率0なので)選ばれず、確率が0より大きい方が選ばれる
+    [Test]
+    public void Select_条件なし組が空なら確率0の成立したアビリティは選ばれない()
+    {
+        var zero = CreateSatisfied("確率0", 0f);
+        var positive = CreateSatisfied("確率あり", 0.5f);
+        var (actor, characters) = CreateParty(zero, positive);
+
+        var result = Selector(_ => 0, nextDouble: 0.0).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(positive, result.Ability);
+    }
+
+    // 条件なし組が空で確率の合計が0なら、成立組から等確率で選ぶ。
+    // 等確率の引き方(NextDoubleかNext(件数)か)は方針に書かれていないため、どちらで実装されていても
+    // 各候補の区間・添字を1つずつ試したときに、選ばれる結果が成立組全体と1対1で対応することで検証する
+    [Test]
+    public void Select_条件なし組が空で確率の合計が0なら成立組から等確率で選ぶ()
+    {
+        var satisfiedA = CreateSatisfied("成立A", 0f);
+        var unsatisfied = CreateAbility("不成立", AbilityTarget.All, usable: true, CreateCondition(false));
+        var satisfiedB = CreateSatisfied("成立B", 0f);
+        var satisfiedC = CreateSatisfied("成立C", 0f);
+        var (actor, characters) = CreateParty(satisfiedA, unsatisfied, satisfiedB, satisfiedC);
+        const int candidateCount = 3;
+
+        var selected = new List<AbilityDataAsset>();
+        for (var index = 0; index < candidateCount; index++)
+        {
+            var captured = index;
+            var random = new FakeRandomSource(max => max == candidateCount ? captured : 0, (index + 0.5) / candidateCount);
+            var result = new EnemyAbilitySelector(random).Select(actor, characters, _context);
+            Assert.IsNotNull(result, $"{index}番目の区間・添字でnullが返った");
+            selected.Add(result.Ability);
+        }
+
+        CollectionAssert.AreEquivalent(new[] { satisfiedA, satisfiedB, satisfiedC }, selected);
+    }
+
+    // 条件なし組が空で、成立したアビリティが確率0の1つだけでも、何もしないことはなくそれが選ばれる
+    [Test]
+    public void Select_条件なし組が空で確率0の成立が1つだけでもそれが選ばれる()
+    {
+        var satisfied = CreateSatisfied("成立", 0f);
+        var (actor, characters) = CreateParty(satisfied);
+
+        var result = Selector(_ => 0, nextDouble: 0.5).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(satisfied, result.Ability);
+    }
+
     // ---- ヘルパー ----
 
     EnemyAbilitySelector Selector(Func<int, int> picker, double nextDouble = 0.0) =>
