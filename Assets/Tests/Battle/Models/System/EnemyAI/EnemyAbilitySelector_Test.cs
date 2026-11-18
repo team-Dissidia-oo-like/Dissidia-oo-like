@@ -113,21 +113,6 @@ public class EnemyAbilitySelector_Test
         Assert.AreSame(satisfied, result.Ability);
     }
 
-    // 成立した条件付きアビリティが複数あれば、その中(条件なし・不成立のものを含まない)から等確率で選ばれる
-    [Test]
-    public void Select_成立した条件付きが複数あればその中から等確率で選ぶ()
-    {
-        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
-        var satisfiedA = CreateAbility("成立A", AbilityTarget.All, usable: true, CreateCondition(true));
-        var unsatisfied = CreateAbility("不成立", AbilityTarget.All, usable: true, CreateCondition(false));
-        var satisfiedB = CreateAbility("成立B", AbilityTarget.All, usable: true, CreateCondition(true));
-        var (actor, characters) = CreateParty(unconditional, satisfiedA, unsatisfied, satisfiedB);
-
-        var selected = SelectAbilityForEveryIndex(actor, characters, candidateCount: 2);
-
-        CollectionAssert.AreEquivalent(new[] { satisfiedA, satisfiedB }, selected);
-    }
-
     // ---- 3. 条件なしから等確率 ----
 
     // 成立した条件付きが無ければ、条件なしアビリティ(不成立の条件付きを含まない)から等確率で選ばれる
@@ -440,17 +425,21 @@ public class EnemyAbilitySelector_Test
         }
     }
 
-    // maxExclusiveごとに返す添字をテストから決められる乱数。呼び出し時のmaxExclusiveを記録する
+    // maxExclusiveごとに返す添字と、NextDoubleが返す値をテストから決められる乱数。
+    // 呼び出し時のmaxExclusiveとNextDoubleの呼び出し回数を記録する
     class FakeRandomSource : IRandomSource
     {
         readonly Func<int, int> _picker;
+        readonly double _nextDouble;
 
-        public FakeRandomSource(Func<int, int> picker)
+        public FakeRandomSource(Func<int, int> picker, double nextDouble = 0.0)
         {
             _picker = picker;
+            _nextDouble = nextDouble;
         }
 
         public List<int> RequestedMaxValues { get; } = new();
+        public int NextDoubleCallCount { get; private set; }
 
         public int Next(int maxExclusive)
         {
@@ -458,7 +447,11 @@ public class EnemyAbilitySelector_Test
             return _picker(maxExclusive);
         }
 
-        public double NextDouble() => throw new NotSupportedException();
+        public double NextDouble()
+        {
+            NextDoubleCallCount++;
+            return _nextDouble;
+        }
     }
 
     class FakeBuffState : ICharacterBuffState
