@@ -464,6 +464,72 @@ public class EnemyAbilitySelector_Test
         Assert.AreSame(satisfied, result.Ability);
     }
 
+    // ---- 確率での選択: 成立組の確率の合計が1を超える場合の縮小 ----
+
+    // 成立組の確率の合計が1を超える(0.6と0.6)と比率を保って合計1(0.5と0.5)に縮められ、条件なしは選ばれない
+    [TestCase(0.0, "成立A")]
+    [TestCase(0.45, "成立A")]
+    [TestCase(0.55, "成立B")]
+    [TestCase(0.999999, "成立B")]
+    public void Select_成立組の確率の合計が1を超えたら比率を保って合計1に縮める(double nextDouble, string expectedName)
+    {
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var satisfiedA = CreateSatisfied("成立A", 0.6f);
+        var satisfiedB = CreateSatisfied("成立B", 0.6f);
+        var (actor, characters) = CreateParty(unconditional, satisfiedA, satisfiedB);
+
+        var result = Selector(_ => 0, nextDouble).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(expectedName, result.Ability.Name);
+    }
+
+    // 縮小は比率を保つ(0.9と0.3 → 0.75と0.25)。0.7なら前、0.8なら後ろが選ばれる
+    [TestCase(0.7, "成立A")]
+    [TestCase(0.8, "成立B")]
+    public void Select_縮小は確率の比率を保つ(double nextDouble, string expectedName)
+    {
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var satisfiedA = CreateSatisfied("成立A", 0.9f);
+        var satisfiedB = CreateSatisfied("成立B", 0.3f);
+        var (actor, characters) = CreateParty(unconditional, satisfiedA, satisfiedB);
+
+        var result = Selector(_ => 0, nextDouble).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(expectedName, result.Ability.Name);
+    }
+
+    // 合計がちょうど1(0.5と0.5)なら、引いた値が1未満の最大近くでも成立組が選ばれ、条件なしは選ばれない
+    [Test]
+    public void Select_成立組の確率の合計がちょうど1なら条件なしは選ばれない()
+    {
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var satisfiedA = CreateSatisfied("成立A", 0.5f);
+        var satisfiedB = CreateSatisfied("成立B", 0.5f);
+        var (actor, characters) = CreateParty(unconditional, satisfiedA, satisfiedB);
+
+        var result = Selector(_ => 0, nextDouble: 0.999999).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(satisfiedB, result.Ability);
+    }
+
+    // 合計が1未満(0.2と0.3)なら縮小・拡大はされず、残り(0.5以上)は条件なしに回る
+    [Test]
+    public void Select_成立組の確率の合計が1未満なら拡大せず残りは条件なしに回る()
+    {
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var satisfiedA = CreateSatisfied("成立A", 0.2f);
+        var satisfiedB = CreateSatisfied("成立B", 0.3f);
+        var (actor, characters) = CreateParty(unconditional, satisfiedA, satisfiedB);
+
+        var result = Selector(_ => 0, nextDouble: 0.6).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(unconditional, result.Ability);
+    }
+
     // ---- ヘルパー ----
 
     EnemyAbilitySelector Selector(Func<int, int> picker, double nextDouble = 0.0) =>
