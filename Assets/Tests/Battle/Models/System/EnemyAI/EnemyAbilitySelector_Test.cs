@@ -319,19 +319,174 @@ public class EnemyAbilitySelector_Test
         CollectionAssert.DoesNotContain(random.RequestedMaxValues, 3, "生きている相手の人数ぶんの乱数(対象選び)を引いてはいけない");
     }
 
+    // ---- 確率での選択(チケット#408 実装方針1): 成立組と条件なし組の両方がある ----
+    // 成立組があるときはNextDouble()を1回引き、成立組をactor.Abilitiesの並び順に累積したActivationProbabilityと比べ、
+    // 「引いた値 < 累積値」となった最初のアビリティを選ぶ。どれにも当たらなければ条件なし組からNext(件数)で等確率に選ぶ
+
+    // 引いた値が成立したアビリティのActivationProbabilityより小さければ、そのアビリティが選ばれる
+    [Test]
+    public void Select_引いた値が確率より小さければ成立したアビリティを選ぶ()
+    {
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var satisfied = CreateSatisfied("成立", 0.5f);
+        var (actor, characters) = CreateParty(unconditional, satisfied);
+
+        var result = Selector(_ => 0, nextDouble: 0.49).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(satisfied, result.Ability);
+    }
+
+    // 引いた値がActivationProbabilityとちょうど等しいときは当たらず(引いた値 < 累積値 ではない)、条件なしが選ばれる
+    [Test]
+    public void Select_引いた値が確率と等しければ条件なしを選ぶ()
+    {
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var satisfied = CreateSatisfied("成立", 0.5f);
+        var (actor, characters) = CreateParty(unconditional, satisfied);
+
+        var result = Selector(_ => 0, nextDouble: 0.5).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(unconditional, result.Ability);
+    }
+
+    // 成立組に当たらなかったときは、条件なし組(不成立の条件付き・成立組を含まない)から等確率で選ばれる
+    [Test]
+    public void Select_成立組に当たらなければ条件なし組から等確率で選ぶ()
+    {
+        var unconditionalA = CreateAbility("条件なしA", AbilityTarget.All);
+        var satisfied = CreateSatisfied("成立", 0.5f);
+        var unsatisfied = CreateAbility("不成立", AbilityTarget.All, usable: true, CreateCondition(false));
+        var unconditionalB = CreateAbility("条件なしB", AbilityTarget.All);
+        var (actor, characters) = CreateParty(unconditionalA, satisfied, unsatisfied, unconditionalB);
+
+        var selected = SelectAbilityForEveryIndex(actor, characters, candidateCount: 2, nextDouble: 0.9);
+
+        CollectionAssert.AreEquivalent(new[] { unconditionalA, unconditionalB }, selected);
+    }
+
+    // チケットの例(ほのお0.5・オイル0.4が成立、条件なしがかじる・超音波)で、引いた値に応じて
+    // ほのお[0, 0.5)・オイル[0.5, 0.9)・条件なし[0.9, 1) に振り分けられる
+    [TestCase(0.0, "ほのお")]
+    [TestCase(0.49, "ほのお")]
+    [TestCase(0.5, "オイル")]
+    [TestCase(0.89, "オイル")]
+    [TestCase(0.95, "かじる")]
+    public void Select_成立組は並び順に確率を累積して選ばれる(double nextDouble, string expectedName)
+    {
+        var bite = CreateAbility("かじる", AbilityTarget.All);
+        var fire = CreateSatisfied("ほのお", 0.5f);
+        var ultrasound = CreateAbility("超音波", AbilityTarget.All);
+        var oil = CreateSatisfied("オイル", 0.4f);
+        var (actor, characters) = CreateParty(bite, fire, ultrasound, oil);
+
+        // 条件なし組に落ちたときは先頭(かじる)を選ばせる
+        var result = Selector(_ => 0, nextDouble).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(expectedName, result.Ability.Name);
+    }
+
+    // 累積はactor.Abilitiesの並び順で行う(確率の大小順ではない)。0.6→0.2の並びで0.7を引くと、後ろの0.2のアビリティが選ばれる
+    [Test]
+    public void Select_累積はactorのアビリティの並び順で行う()
+    {
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var high = CreateSatisfied("高確率", 0.6f);
+        var low = CreateSatisfied("低確率", 0.2f);
+        var (actor, characters) = CreateParty(unconditional, high, low);
+
+        var result = Selector(_ => 0, nextDouble: 0.7).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(low, result.Ability);
+    }
+
+    // 発動条件が不成立の条件付きアビリティの確率は累積に含めない(先頭の不成立0.5を数えると0.2で不成立側に当たってしまう)
+    [TestCase(0.2, "成立")]
+    [TestCase(0.4, "条件なし")]
+    public void Select_不成立の条件付きの確率は累積に含めない(double nextDouble, string expectedName)
+    {
+        var unsatisfied = CreateAbility("不成立", AbilityTarget.All, usable: true, CreateCondition(false));
+        unsatisfied.ActivationProbability = 0.5f;
+        var satisfied = CreateSatisfied("成立", 0.3f);
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var (actor, characters) = CreateParty(unsatisfied, satisfied, unconditional);
+
+        var result = Selector(_ => 0, nextDouble).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreEqual(expectedName, result.Ability.Name);
+    }
+
+    // 使えない(IsUsable=false)条件付きアビリティの確率も累積に含めない
+    [Test]
+    public void Select_使えない条件付きの確率は累積に含めない()
+    {
+        var unusable = CreateAbility("使えない", AbilityTarget.All, usable: false, CreateCondition(true));
+        unusable.ActivationProbability = 0.5f;
+        var satisfied = CreateSatisfied("成立", 0.3f);
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var (actor, characters) = CreateParty(unusable, satisfied, unconditional);
+
+        var result = Selector(_ => 0, nextDouble: 0.2).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(satisfied, result.Ability);
+    }
+
+    // ActivationProbabilityが0の成立したアビリティは、引いた値が0でも選ばれず、条件なしが選ばれる
+    [Test]
+    public void Select_確率0の成立したアビリティは選ばれない()
+    {
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var satisfied = CreateSatisfied("成立", 0f);
+        var (actor, characters) = CreateParty(unconditional, satisfied);
+
+        var result = Selector(_ => 0, nextDouble: 0.0).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(unconditional, result.Ability);
+    }
+
+    // ActivationProbabilityが1の成立したアビリティは、引いた値が1未満の最大近くでも選ばれる
+    [Test]
+    public void Select_確率1の成立したアビリティは必ず選ばれる()
+    {
+        var unconditional = CreateAbility("条件なし", AbilityTarget.All);
+        var satisfied = CreateSatisfied("成立", 1f);
+        var (actor, characters) = CreateParty(unconditional, satisfied);
+
+        var result = Selector(_ => 0, nextDouble: 0.999999).Select(actor, characters, _context);
+
+        Assert.IsNotNull(result);
+        Assert.AreSame(satisfied, result.Ability);
+    }
+
     // ---- ヘルパー ----
 
-    EnemyAbilitySelector Selector(Func<int, int> picker) => new EnemyAbilitySelector(new FakeRandomSource(picker));
+    EnemyAbilitySelector Selector(Func<int, int> picker, double nextDouble = 0.0) =>
+        new EnemyAbilitySelector(new FakeRandomSource(picker, nextDouble));
+
+    // 発動条件が成立する(結果trueの発動条件を1つ持つ)アビリティを、指定したActivationProbabilityで作る
+    StubAbility CreateSatisfied(string name, float probability, AbilityTarget target = AbilityTarget.All)
+    {
+        var ability = CreateAbility(name, target, usable: true, CreateCondition(true));
+        ability.ActivationProbability = probability;
+        return ability;
+    }
 
     // 乱数が返す添字を0..candidateCount-1まで変えてSelectし、選ばれたアビリティを集める。
     // 候補数と異なるmaxExclusiveでの呼び出し(対象選びなど)には0を返す
-    List<AbilityDataAsset> SelectAbilityForEveryIndex(CharacterStatus actor, IReadOnlyList<CharacterStatus> characters, int candidateCount)
+    // NextDoubleはnextDoubleを返す
+    List<AbilityDataAsset> SelectAbilityForEveryIndex(CharacterStatus actor, IReadOnlyList<CharacterStatus> characters, int candidateCount, double nextDouble = 0.0)
     {
         var selected = new List<AbilityDataAsset>();
         for (var index = 0; index < candidateCount; index++)
         {
             var captured = index;
-            var random = new FakeRandomSource(max => max == candidateCount ? captured : 0);
+            var random = new FakeRandomSource(max => max == candidateCount ? captured : 0, nextDouble);
             var result = new EnemyAbilitySelector(random).Select(actor, characters, _context);
             Assert.IsNotNull(result, $"添字{index}でnullが返った");
             Assert.Contains(candidateCount, random.RequestedMaxValues, "候補数ぶんの範囲で乱数が引かれていない(等確率になっていない)");
