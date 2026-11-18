@@ -193,7 +193,8 @@ public class BattleLoop_EnemyAI_Test
         public override bool IsSatisfied(AbilityActivationContext context) => Result;
     }
 
-    // maxExclusiveごとに返す添字をテストから決められる乱数
+    // maxExclusiveごとに返す添字をテストから決められる乱数。
+    // NextDoubleは常に0を返す(発動条件が成立したアビリティは、ActivationProbabilityが0より大きければ必ず選ばれる)
     class FakeRandomSource : IRandomSource
     {
         readonly Func<int, int> _picker;
@@ -205,6 +206,6 @@ public class BattleLoop_EnemyAI_Test
 
         public int Next(int maxExclusive) => _picker(maxExclusive);
 
-        public double NextDouble() => throw new NotSupportedException();
+        public double NextDouble() => 0.0;
     }
 }
