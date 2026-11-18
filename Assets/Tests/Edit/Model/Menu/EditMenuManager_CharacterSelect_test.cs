@@ -38,7 +38,6 @@ public class EditMenuManager_CharacterSelect_Test
         var characterDatabase = CreateLoadedCharacterDatabase(new List<PlayerDataAsset> { _playerA, _playerB, _playerC, _playerD });
         _editMenuManager = new EditMenuManager(
             missionDatabase: CreateLoadedMissionDatabase(new List<MissionDataAsset> { _missionDataAsset }),
-            characterDatabase: characterDatabase,
             editMemberManager: new EditMemberManager(characterDatabase),
             battleSetupData: new BattleSetupData());
 

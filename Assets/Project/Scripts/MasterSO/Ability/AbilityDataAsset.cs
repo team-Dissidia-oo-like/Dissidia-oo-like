@@ -42,9 +42,13 @@ public class AbilityDataAsset : ScriptableObject
     // 使うのに必要なバフ。使用者がすべてまとっているときだけ使える。空(またはnull)なら常に使える
     public BuffDataAsset[] RequiredBuffs;
 
-    // 敵AIがこのアビリティを優先して使う発動条件。すべて成立したときだけ優先する(D-153・D-154)。
+    // 敵AIがこのアビリティを使いやすくなる発動条件。すべて成立している間はActivationProbabilityの確率で選ばれ、成立していなければ選ばれない(D-153・D-154)。
     // 空(またはnull)なら条件なし。使用可否(RequiredBuffs)とは別物で、プレイヤーのメニューには影響しない
     public AbilityActivationConditionDataAsset[] ActivationConditions;
+
+    // 発動条件がすべて成立しているとき、敵AIがこのアビリティを選ぶ確率(0〜1)。外れたら条件なしのアビリティから選ぶ。
+    // 成立したアビリティの確率の合計が1を超えたら比率を保って1に縮める。ActivationConditionsが空なら使わない
+    [Range(0f, 1f)] public float ActivationProbability = 0.5f;
 
     // 使用者の状態から、このアビリティを今使えるかを判定する。既定はRequiredBuffsをすべてまとっているか、かつ回数が残っているか、かつチャージが溜まっているか。
     // バフ以外の条件が必要な派生はこれを上書きする(チャージの判定はIsChargedで残すこと)

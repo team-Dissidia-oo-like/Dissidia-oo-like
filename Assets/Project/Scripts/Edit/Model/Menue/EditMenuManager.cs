@@ -9,12 +9,10 @@ public class EditMenuManager
 {
     public EditMenuManager(
         MissionDatabase missionDatabase,
-        CharacterDatabase characterDatabase,
         EditMemberManager editMemberManager,
         BattleSetupData battleSetupData)
     {
         _editMemberManager = editMemberManager;
-        _characterDatabase = characterDatabase;
         _battleSetupData = battleSetupData;
 
         editMemberManager.PlayerDatabase.Subscribe(playerDataAssets => InitializeCharacterSelect(playerDataAssets));
@@ -30,7 +28,6 @@ public class EditMenuManager
         InitializeDifficulty();
     }
     readonly EditMemberManager _editMemberManager;
-    readonly CharacterDatabase _characterDatabase;
     readonly BattleSetupData _battleSetupData;
 
     MissionDataAsset _currentMission;
