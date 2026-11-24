@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 public class BattleMemberManager
 {
@@ -46,15 +47,17 @@ public class BattleMemberManager
         return characters;
     }
 
-    // HpStopperSettingのリストから、ReleaseConditionが未設定(null)の要素を除いた各段をHpStopperへ変換し、
-    // 設定順(=段階の発動順)のままQueueへ積んで返す
+    // HpStopperSettingのリストから、解除条件が1つも無い(空、またはnullの要素しか無い)要素を除いた各段をHpStopperへ変換し、
+    // 設定順(=段階の発動順)のままQueueへ積んで返す。段の番号は除く前のリストでの位置(敵AIの発動条件が見る。D-286)
     static Queue<HpStopper> CreateHpStopperStages(List<HpStopperSetting> settings)
     {
         var stages = new Queue<HpStopper>();
-        foreach (var setting in settings)
+        for (var i = 0; i < settings.Count; i++)
         {
-            if (setting.ReleaseCondition == null) continue;
-            stages.Enqueue(new HpStopper(setting.StopHp, setting.ReleaseCondition, setting.ActivationMessage, setting.ReleaseMessage));
+            var setting = settings[i];
+            if (setting?.ReleaseConditions == null || !setting.ReleaseConditions.Any(c => c != null)) continue;
+            stages.Enqueue(new HpStopper(setting.StopHp, setting.ReleaseConditions, setting.ActivationMessage, setting.ReleaseMessage,
+                setting.DefenseMultiplier, i));
         }
         return stages;
     }
