@@ -13,9 +13,11 @@ public class CharacterStatus
         Icon = icon;
         Team = team;
         Speed = speed;
+        BaseSpeed = speed;
         Attack = attack;
         BaseAttack = attack;
         Defense = defense;
+        BaseDefense = defense;
         MaxHp = maxHp;
         _currentHp = new ReactiveProperty<int>(maxHp);
     }
@@ -28,9 +30,11 @@ public class CharacterStatus
         Icon = source.Icon;
         Team = source.Team;
         Speed = source.Speed;
+        BaseSpeed = source.BaseSpeed;
         Attack = source.Attack;
         BaseAttack = source.BaseAttack;
         Defense = source.Defense;
+        BaseDefense = source.BaseDefense;
         MaxHp = source.MaxHp;
         _currentHp = new ReactiveProperty<int>(source.CurrentHp.CurrentValue);
         AttributeResistance = new List<AttributeTypeResistanceEntry>(source.AttributeResistance);
@@ -59,6 +63,10 @@ public class CharacterStatus
     // アビリティのPowerは「持ち主が素のAttackで撃ったときの値」なので、ダメージ・回復量の式がAttackの増減の割合を求めるのに使う
     public float BaseAttack { get; }
     public float Defense { get; set; }
+    // キャラクターデータから引き継いだ素のDefense・Speed。バフ・デバフで変わらない。
+    // 割合で能力値を増減する効果(StatRateBuffDataAssetなど)とHPストッパーの防御力倍率が、増減量の基準に使う(D-285)
+    public float BaseDefense { get; }
+    public float BaseSpeed { get; }
     public int MaxHp { get; }
 
     readonly ReactiveProperty<int> _currentHp;
@@ -77,10 +85,19 @@ public class CharacterStatus
 
         // 反映後のHPが初めてStopHpに達した(=ストッパーが発動した)場合はHpStopper側へ通知する。
         // HpStopperManagerがターン終了時にこれを拾い、解除メッセージと同じ仕組みで発動メッセージを表示する
+        // 発動した瞬間に、その段の「止まっている間の防御力倍率」を掛ける(D-284)。戻すのは解除の確定時(ReleaseHpStopperDefense)
         if (HpStopper != null && _currentHp.CurrentValue <= HpStopper.StopHp)
         {
-            HpStopper.TryActivate();
+            if (HpStopper.TryActivate()) Defense += HpStopper.GetDefenseBonus(BaseDefense);
         }
+    }
+
+    // 解除が確定した段の防御力倍率の分を戻す。HpStopperManagerが段を次へ差し替える前に呼ぶ。
+    // 素の防御力から足した量を求め直すので、止まっている間に付いた守備力ダウンなどの増減はそのまま残る
+    public void ReleaseHpStopperDefense(HpStopper stopper)
+    {
+        if (stopper == null || !stopper.HasActivated) return;
+        Defense -= stopper.GetDefenseBonus(BaseDefense);
     }
 
     // 回復量(正の値)を受け取り、最大HPを超えないようクランプしてHPへ反映する。
