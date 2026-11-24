@@ -29,14 +29,11 @@ public class AbilityAssets_HardTrionMorikou_Test
     {
         var ability = Load(RampagePath);
 
-        Assert.Multiple(() =>
-        {
-            Assert.AreEqual(AbilityTarget.RandomOpponent, ability.Target);
-            Assert.AreEqual(AttributeType.None, ability.Attribute);
-            Assert.AreEqual(AttackType.Melee, ability.AttackType);
-            Assert.AreEqual(15f, ability.Power, Tolerance);
-            Assert.AreEqual(7, ability.AttackCount);
-        });
+        Assert.AreEqual(AbilityTarget.RandomOpponent, ability.Target);
+        Assert.AreEqual(AttributeType.None, ability.Attribute);
+        Assert.AreEqual(AttackType.Melee, ability.AttackType);
+        Assert.AreEqual(15f, ability.Power, Tolerance);
+        Assert.AreEqual(7, ability.AttackCount);
     }
 
     // 暴れ狂う: モーションはあばれると同じ(Abareru)で、発動条件は無い
@@ -55,14 +52,11 @@ public class AbilityAssets_HardTrionMorikou_Test
     {
         var ability = Load(RoarPath);
 
-        Assert.Multiple(() =>
-        {
-            Assert.AreEqual(AbilityTarget.All, ability.Target);
-            Assert.AreEqual(AttributeType.None, ability.Attribute);
-            Assert.AreEqual(AttackType.Ranged, ability.AttackType);
-            Assert.AreEqual(40f, ability.Power, Tolerance);
-            Assert.AreEqual(1, ability.AttackCount);
-        });
+        Assert.AreEqual(AbilityTarget.All, ability.Target);
+        Assert.AreEqual(AttributeType.None, ability.Attribute);
+        Assert.AreEqual(AttackType.Ranged, ability.AttackType);
+        Assert.AreEqual(40f, ability.Power, Tolerance);
+        Assert.AreEqual(1, ability.AttackCount);
     }
 
     // 咆哮: 使った後、自分を含む生きている味方全員に誇示を付ける
@@ -83,14 +77,11 @@ public class AbilityAssets_HardTrionMorikou_Test
         var boast = Load(RoarPath).TriggeredBuffs[0] as StatRateBuffDataAsset;
         Assert.IsNotNull(boast, "誇示がStatRateBuffDataAssetではない");
 
-        Assert.Multiple(() =>
-        {
-            Assert.AreEqual(0.1f, boast.AttackRate, Tolerance);
-            Assert.AreEqual(0.2f, boast.DefenseRate, Tolerance);
-            Assert.AreEqual(0f, boast.SpeedRate, Tolerance);
-            Assert.AreEqual(EffectFrame.Silver, boast.Frame);
-            Assert.AreEqual(3, boast.DurationTurns);
-        });
+        Assert.AreEqual(0.1f, boast.AttackRate, Tolerance);
+        Assert.AreEqual(0.2f, boast.DefenseRate, Tolerance);
+        Assert.AreEqual(0f, boast.SpeedRate, Tolerance);
+        Assert.AreEqual(EffectFrame.Silver, boast.Frame);
+        Assert.AreEqual(3, boast.DurationTurns);
     }
 
     // 咆哮: モーションはブレスを流用する(Breath)
@@ -106,15 +97,12 @@ public class AbilityAssets_HardTrionMorikou_Test
     {
         var ability = Load(VacuumBladePath);
 
-        Assert.Multiple(() =>
-        {
-            Assert.AreEqual(AbilityTarget.All, ability.Target);
-            Assert.AreEqual(AttributeType.None, ability.Attribute);
-            Assert.AreEqual(AttackType.Ranged, ability.AttackType);
-            Assert.AreEqual(30f, ability.Power, Tolerance);
-            Assert.AreEqual(1, ability.AttackCount);
-            Assert.AreEqual(ActionLoad.Light, ability.ActionLoad);
-        });
+        Assert.AreEqual(AbilityTarget.All, ability.Target);
+        Assert.AreEqual(AttributeType.None, ability.Attribute);
+        Assert.AreEqual(AttackType.Ranged, ability.AttackType);
+        Assert.AreEqual(30f, ability.Power, Tolerance);
+        Assert.AreEqual(1, ability.AttackCount);
+        Assert.AreEqual(ActionLoad.Light, ability.ActionLoad);
     }
 
     // 真空刃: 使った後、自分を含む生きている味方全員に追い風を付ける
@@ -135,14 +123,11 @@ public class AbilityAssets_HardTrionMorikou_Test
         var tailwind = Load(VacuumBladePath).TriggeredBuffs[0] as StatRateBuffDataAsset;
         Assert.IsNotNull(tailwind, "追い風がStatRateBuffDataAssetではない");
 
-        Assert.Multiple(() =>
-        {
-            Assert.AreEqual(0f, tailwind.AttackRate, Tolerance);
-            Assert.AreEqual(0f, tailwind.DefenseRate, Tolerance);
-            Assert.AreEqual(0.1f, tailwind.SpeedRate, Tolerance);
-            Assert.AreEqual(EffectFrame.Silver, tailwind.Frame);
-            Assert.AreEqual(2, tailwind.DurationTurns);
-        });
+        Assert.AreEqual(0f, tailwind.AttackRate, Tolerance);
+        Assert.AreEqual(0f, tailwind.DefenseRate, Tolerance);
+        Assert.AreEqual(0.1f, tailwind.SpeedRate, Tolerance);
+        Assert.AreEqual(EffectFrame.Silver, tailwind.Frame);
+        Assert.AreEqual(2, tailwind.DurationTurns);
     }
 
     // 真空刃: モーションは超音波を流用する(Chouonpa)
@@ -158,14 +143,11 @@ public class AbilityAssets_HardTrionMorikou_Test
     {
         var ability = Load(ViscousOilPath);
 
-        Assert.Multiple(() =>
-        {
-            Assert.AreEqual(AbilityTarget.All, ability.Target);
-            Assert.AreEqual(AttributeType.None, ability.Attribute);
-            Assert.AreEqual(AttackType.Ranged, ability.AttackType);
-            Assert.AreEqual(30f, ability.Power, Tolerance);
-            Assert.AreEqual(1, ability.AttackCount);
-        });
+        Assert.AreEqual(AbilityTarget.All, ability.Target);
+        Assert.AreEqual(AttributeType.None, ability.Attribute);
+        Assert.AreEqual(AttackType.Ranged, ability.AttackType);
+        Assert.AreEqual(30f, ability.Power, Tolerance);
+        Assert.AreEqual(1, ability.AttackCount);
     }
 
     // 粘性オイル(技): 発動条件は「自分のHPストッパーの1段目(番号0)が止まっている」の1つだけ
@@ -203,14 +185,11 @@ public class AbilityAssets_HardTrionMorikou_Test
     {
         var oil = Load(ViscousOilPath).TriggeredDebuffs.OfType<ViscousOilDebuffDataAsset>().First();
 
-        Assert.Multiple(() =>
-        {
-            Assert.AreEqual(0.5f, oil.FireResistanceAmount, Tolerance);
-            Assert.AreEqual(20f, oil.DefenseAmount, Tolerance);
-            Assert.AreEqual(0.1f, oil.SpeedRate, Tolerance);
-            Assert.AreEqual(EffectFrame.Silver, oil.Frame);
-            Assert.AreEqual(3, oil.DurationTurns);
-        });
+        Assert.AreEqual(0.5f, oil.FireResistanceAmount, Tolerance);
+        Assert.AreEqual(20f, oil.DefenseAmount, Tolerance);
+        Assert.AreEqual(0.1f, oil.SpeedRate, Tolerance);
+        Assert.AreEqual(EffectFrame.Silver, oil.Frame);
+        Assert.AreEqual(3, oil.DurationTurns);
     }
 
     // 粘性オイル(技): モーションはオイルと同じ(Oil)
