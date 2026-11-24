@@ -407,7 +407,7 @@ public class BattleLoop_ExCharge_Test
 
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, turnOrderCalculator, CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState(),
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), new HpStopperReleaseNoticeState(), new TotalDamagePopupState(),
             abilityUseManager: new AbilityUseManager(),
             exChargeManager: exChargeManager);
 

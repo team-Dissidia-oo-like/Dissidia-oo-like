@@ -343,7 +343,7 @@ public class BattleLoop_Test
         enemyAsset.Name = "Enemy";
         enemyAsset.Speed = 10f;
         enemyAsset.HP = enemyHp;
-        enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = stopHp, ReleaseCondition = releaseCondition, ActivationMessage = "HPストッパーが発動した！", ReleaseMessage = "HPストッパーが解除された！" } };
+        enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = stopHp, ReleaseConditions = new[] { releaseCondition }, ActivationMessage = "HPストッパーが発動した！", ReleaseMessage = "HPストッパーが解除された！" } };
         EnsureId(enemyAsset);
         created.Add(enemyAsset);
 
@@ -361,7 +361,7 @@ public class BattleLoop_Test
         var hpStopperReleaseNoticeState = new HpStopperReleaseNoticeState();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), hpStopperReleaseNoticeState, new TotalDamagePopupState());
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), hpStopperReleaseNoticeState, new TotalDamagePopupState());
 
         var enemy = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Enemy);
 
@@ -459,7 +459,7 @@ public class BattleLoop_Test
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         var player = battleMemberManager.Characters.First(c => c.Team == CharacterTeam.Player);
         var enemies = battleMemberManager.Characters.Where(c => c.Team == CharacterTeam.Enemy).ToList();
@@ -522,7 +522,7 @@ public class BattleLoop_Test
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         var actor = battleMemberManager.Characters.First(c => c.Name == "Actor");
         var ally = battleMemberManager.Characters.First(c => c.Name == "Ally");
@@ -575,7 +575,7 @@ public class BattleLoop_Test
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         var players = new List<CharacterStatus>
         {
@@ -620,7 +620,7 @@ public class BattleLoop_Test
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         void Cleanup()
         {

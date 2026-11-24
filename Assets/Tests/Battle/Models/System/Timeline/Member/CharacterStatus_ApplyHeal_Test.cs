@@ -114,7 +114,7 @@ public class CharacterStatus_ApplyHeal_Test
     public void ApplyHeal_HpStopper発動中の対象も回復する()
     {
         var character = CreateCharacter(maxHp: 100, hp: 100);
-        character.HpStopper = new HpStopper(30, _condition, "発動", "解除");
+        character.HpStopper = new HpStopper(30, new[] { _condition }, "発動", "解除");
         character.ApplyDamage(1000); // StopHpの30で止まり、ストッパーが発動する
 
         character.ApplyHeal(20);
@@ -127,7 +127,7 @@ public class CharacterStatus_ApplyHeal_Test
     public void ApplyHeal_HpStopperの下限は変わらない()
     {
         var character = CreateCharacter(maxHp: 100, hp: 100);
-        character.HpStopper = new HpStopper(30, _condition, "発動", "解除");
+        character.HpStopper = new HpStopper(30, new[] { _condition }, "発動", "解除");
         character.ApplyDamage(1000);
 
         character.ApplyHeal(20);
@@ -141,7 +141,7 @@ public class CharacterStatus_ApplyHeal_Test
     public void ApplyHeal_HpStopperのTryActivateを呼ばない()
     {
         var character = CreateCharacter(maxHp: 100, hp: 10);
-        character.HpStopper = new HpStopper(30, _condition, "発動", "解除"); // HP10 <= StopHp30 だが、ダメージ経由では発動していない
+        character.HpStopper = new HpStopper(30, new[] { _condition }, "発動", "解除"); // HP10 <= StopHp30 だが、ダメージ経由では発動していない
 
         character.ApplyHeal(5); // 15、まだStopHp以下
 

@@ -455,7 +455,7 @@ public class BattleLoop_UseCount_Test
         var useManager = new AbilityUseManager();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, turnOrderCalculator, CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState(),
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), new HpStopperReleaseNoticeState(), new TotalDamagePopupState(),
             abilityUseManager: useManager);
 
         var characters = battleMemberManager.Characters;

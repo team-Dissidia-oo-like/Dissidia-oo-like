@@ -56,7 +56,7 @@ public class HpStopperManager_Test
     {
         var battleMemberManager = CreateBattleMemberManager(hasStopper: false, out var target, out _);
         var abilityMotionState = new AbilityMotionState();
-        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState, null, null);
 
         Assert.DoesNotThrow(() => RequestSingleHit(abilityMotionState, target));
     }
@@ -128,13 +128,13 @@ public class HpStopperManager_Test
         var enemy1Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy1Asset.Name = "Enemy1";
         var condition1 = CreateStub(true);
-        enemy1Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = condition1, ReleaseMessage = "1" } };
+        enemy1Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseConditions = new[] { condition1 }, ReleaseMessage = "1" } };
         _created.Add(enemy1Asset);
 
         var enemy2Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy2Asset.Name = "Enemy2";
         var condition2 = CreateStub(true);
-        enemy2Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = condition2, ReleaseMessage = "2" } };
+        enemy2Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseConditions = new[] { condition2 }, ReleaseMessage = "2" } };
         _created.Add(enemy2Asset);
 
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
@@ -147,7 +147,7 @@ public class HpStopperManager_Test
 
         var battleMemberManager = new BattleMemberManager(battleSetupData);
         var abilityMotionState = new AbilityMotionState();
-        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState, null, null);
 
         var enemy1 = battleMemberManager.Characters.First(c => c.Name == "Enemy1");
         var enemy2 = battleMemberManager.Characters.First(c => c.Name == "Enemy2");
@@ -190,12 +190,12 @@ public class HpStopperManager_Test
     {
         var enemy1Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy1Asset.Name = "Enemy1";
-        enemy1Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = CreateStub(true), ReleaseMessage = "1体目解除" } };
+        enemy1Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseConditions = new[] { CreateStub(true) }, ReleaseMessage = "1体目解除" } };
         _created.Add(enemy1Asset);
 
         var enemy2Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy2Asset.Name = "Enemy2";
-        enemy2Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = CreateStub(true), ReleaseMessage = "2体目解除" } };
+        enemy2Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseConditions = new[] { CreateStub(true) }, ReleaseMessage = "2体目解除" } };
         _created.Add(enemy2Asset);
 
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
@@ -208,7 +208,7 @@ public class HpStopperManager_Test
 
         var battleMemberManager = new BattleMemberManager(battleSetupData);
         var abilityMotionState = new AbilityMotionState();
-        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState, null, null);
 
         var enemy1 = battleMemberManager.Characters.First(c => c.Name == "Enemy1");
         var enemy2 = battleMemberManager.Characters.First(c => c.Name == "Enemy2");
@@ -243,7 +243,7 @@ public class HpStopperManager_Test
     {
         var battleMemberManager = CreateBattleMemberManager(hasStopper: false, out _, out _);
         var abilityMotionState = new AbilityMotionState();
-        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState, null, null);
 
         Assert.DoesNotThrow(() => manager.CommitPendingReleases());
     }
@@ -254,7 +254,7 @@ public class HpStopperManager_Test
     {
         var battleMemberManager = CreateBattleMemberManager(hasStopper: true, out var target, out _, CreateStub(false), activationMessage: "発動した！");
         var abilityMotionState = new AbilityMotionState();
-        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState, null, null);
         target.HpStopper.TryActivate();
 
         var messages = manager.CollectActivationMessages();
@@ -268,7 +268,7 @@ public class HpStopperManager_Test
     {
         var battleMemberManager = CreateBattleMemberManager(hasStopper: true, out var target, out _, CreateStub(false), activationMessage: "発動した！");
         var abilityMotionState = new AbilityMotionState();
-        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState, null, null);
         target.HpStopper.TryActivate();
         manager.CollectActivationMessages();
 
@@ -294,12 +294,12 @@ public class HpStopperManager_Test
     {
         var enemy1Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy1Asset.Name = "Enemy1";
-        enemy1Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = CreateStub(false), ActivationMessage = "1体目発動" } };
+        enemy1Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseConditions = new[] { CreateStub(false) }, ActivationMessage = "1体目発動" } };
         _created.Add(enemy1Asset);
 
         var enemy2Asset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy2Asset.Name = "Enemy2";
-        enemy2Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = CreateStub(false), ActivationMessage = "2体目発動" } };
+        enemy2Asset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseConditions = new[] { CreateStub(false) }, ActivationMessage = "2体目発動" } };
         _created.Add(enemy2Asset);
 
         var player = ScriptableObject.CreateInstance<PlayerDataAsset>();
@@ -312,7 +312,7 @@ public class HpStopperManager_Test
 
         var battleMemberManager = new BattleMemberManager(battleSetupData);
         var abilityMotionState = new AbilityMotionState();
-        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState, null, null);
 
         var enemy1 = battleMemberManager.Characters.First(c => c.Name == "Enemy1");
         var enemy2 = battleMemberManager.Characters.First(c => c.Name == "Enemy2");
@@ -330,7 +330,7 @@ public class HpStopperManager_Test
     {
         var battleMemberManager = CreateBattleMemberManager(hasStopper: false, out _, out _);
         var abilityMotionState = new AbilityMotionState();
-        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState, null, null);
 
         Assert.DoesNotThrow(() => manager.CollectActivationMessages());
     }
@@ -341,7 +341,7 @@ public class HpStopperManager_Test
         var condition = CreateStub(shouldRelease);
         var battleMemberManager = CreateBattleMemberManager(hasStopper: true, out var target, out _, condition, releaseMessage);
         var abilityMotionState = new AbilityMotionState();
-        var manager = new HpStopperManager(battleMemberManager, abilityMotionState);
+        var manager = new HpStopperManager(battleMemberManager, abilityMotionState, null, null);
         return (manager, abilityMotionState, target, condition);
     }
 
@@ -351,7 +351,7 @@ public class HpStopperManager_Test
         enemyAsset.Name = "Enemy";
         if (hasStopper)
         {
-            enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseCondition = condition, ReleaseMessage = releaseMessage, ActivationMessage = activationMessage } };
+            enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 1, ReleaseConditions = new[] { condition }, ReleaseMessage = releaseMessage, ActivationMessage = activationMessage } };
         }
         _created.Add(enemyAsset);
 
