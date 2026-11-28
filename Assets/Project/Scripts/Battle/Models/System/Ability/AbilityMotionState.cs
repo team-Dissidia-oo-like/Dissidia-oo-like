@@ -29,6 +29,12 @@ public class AbilityMotionState
     readonly Subject<IReadOnlyList<AbilityHitTargetDamage>> _onTotalDamage = new();
     public Observable<IReadOnlyList<AbilityHitTargetDamage>> OnTotalDamage => _onTotalDamage;
 
+    // 要求の追加効果(AdditionalEffect)が発動した直後に1回流す。追加効果の無い要求・発動前に捨てられた追加効果では流れない。
+    // 再生終了時に発動する場合も、OnMotionFinishedより先に流れる(HpStopperManagerがこれを受けて解除条件をもう一度評価し、
+    // BattleLoopが終了を待ってから解除を確定させるまでに済ませるため)
+    readonly Subject<Unit> _onAdditionalEffectApplied = new();
+    public Observable<Unit> OnAdditionalEffectApplied => _onAdditionalEffectApplied;
+
     readonly Queue<AbilityHit> _pendingHits = new();
     Action _pendingAdditionalEffect; // まだ発動していない追加効果(D-168)。発動したら、または次のRequestMotionで捨てたらnull
     readonly Dictionary<CharacterStatus, int> _totalDamageByTarget = new(); // 対象ごとの累積ダメージ(RequestMotion時にクリア。追撃の2回目ではクリアせず足し続ける)
@@ -121,7 +127,9 @@ public class AbilityMotionState
     {
         var effect = _pendingAdditionalEffect;
         _pendingAdditionalEffect = null;
-        effect?.Invoke();
+        if (effect == null) return;
+        effect.Invoke();
+        _onAdditionalEffectApplied.OnNext(Unit.Default);
     }
 
     // モーション再生View側が再生終了のAnimationEventで呼ぶ。
