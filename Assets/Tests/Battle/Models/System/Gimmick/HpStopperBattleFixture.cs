@@ -85,6 +85,16 @@ sealed class HpStopperBattleFixture : IDisposable
             hitDamages.Select(d => new AbilityHit(new[] { new AbilityHitTargetDamage(Enemy, d) })).ToList(),
             attribute, attackType));
 
+    // 追加効果(AbilityMotionRequest.AdditionalEffect)を持つ攻撃を行う。追加効果は再生終了時に発動する(クリップに追加効果のイベントが無い場合と同じ)
+    public void PlayerAttacksEnemyWithAdditionalEffect(AttributeType attribute, AttackType attackType, Action additionalEffect, params int[] hitDamages) =>
+        Play(PlayerAttackRequest(attribute, attackType, additionalEffect, hitDamages));
+
+    // プレイヤーが敵へ攻撃する要求を作る(要求を出す・ヒットを反映するのは呼び出し側。途中で追加効果を発動させたいとき用)
+    public AbilityMotionRequest PlayerAttackRequest(AttributeType attribute, AttackType attackType, Action additionalEffect, params int[] hitDamages) =>
+        new AbilityMotionRequest(Player.Id, "攻撃", "motion",
+            hitDamages.Select(d => new AbilityHit(new[] { new AbilityHitTargetDamage(Enemy, d) })).ToList(),
+            attribute, attackType, additionalEffect: additionalEffect);
+
     // 任意の要求を出し、全ヒットを反映してモーションを終える
     public void Play(AbilityMotionRequest request)
     {
@@ -132,6 +142,10 @@ class RecordingReleaseCondition : HpStopperReleaseCondition
     public bool LastAttackerHadWatchedDebuff;
     public int LastOwnerBuffCount;
     public int LastAttackerDebuffCount;
+    // 呼ばれた順の記録(1回の攻撃で2回評価されるときに、1回目と2回目を見比べるため)
+    public readonly List<HpStopperAttackInfo> Attacks = new();
+    public readonly List<bool> AttackerHadWatchedDebuffHistory = new();
+    public readonly List<int> OwnerBuffCountHistory = new();
 
     public override bool ShouldRelease(CharacterStatus owner, HpStopperAttackInfo attack)
     {
@@ -140,6 +154,9 @@ class RecordingReleaseCondition : HpStopperReleaseCondition
         LastAttackerHadWatchedDebuff = WatchedDebuffId != null && attack.AttackerBuffState.HasDebuff(WatchedDebuffId);
         LastOwnerBuffCount = attack.OwnerBuffState.BuffCount;
         LastAttackerDebuffCount = attack.AttackerBuffState.DebuffCount;
+        Attacks.Add(attack);
+        AttackerHadWatchedDebuffHistory.Add(LastAttackerHadWatchedDebuff);
+        OwnerBuffCountHistory.Add(LastOwnerBuffCount);
         return Result;
     }
 }
