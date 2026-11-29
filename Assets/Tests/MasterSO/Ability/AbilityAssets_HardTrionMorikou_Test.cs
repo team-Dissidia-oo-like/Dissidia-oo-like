@@ -36,13 +36,13 @@ public class AbilityAssets_HardTrionMorikou_Test
         Assert.AreEqual(7, ability.AttackCount);
     }
 
-    // 暴れ狂う: モーションはあばれると同じ(Abareru)で、発動条件は無い
+    // 暴れ狂う: モーションは7回攻撃用のAbareru_7(あばれるのAbareruではない)で、発動条件は無い
     [Test]
-    public void 暴れ狂うはあばれるのモーションで発動条件が無い()
+    public void 暴れ狂うはAbareru_7のモーションで発動条件が無い()
     {
         var ability = Load(RampagePath);
 
-        Assert.AreEqual("Abareru", ability.MotionStateName);
+        Assert.AreEqual("Abareru_7", ability.MotionStateName);
         Assert.IsTrue(ability.ActivationConditions == null || ability.ActivationConditions.Length == 0);
     }
 
