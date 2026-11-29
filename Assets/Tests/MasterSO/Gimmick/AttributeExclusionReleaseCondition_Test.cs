@@ -29,7 +29,7 @@ public class AttributeExclusionReleaseCondition_Test
     {
         Configure(new List<AttributeType>());
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -40,7 +40,7 @@ public class AttributeExclusionReleaseCondition_Test
     {
         Configure(new List<AttributeType> { AttributeType.Water });
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -51,7 +51,7 @@ public class AttributeExclusionReleaseCondition_Test
     {
         Configure(new List<AttributeType> { AttributeType.Water });
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsTrue(result);
     }
@@ -62,7 +62,7 @@ public class AttributeExclusionReleaseCondition_Test
     {
         Configure(new List<AttributeType> { AttributeType.Water, AttributeType.Earth, AttributeType.Dark });
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Ranged));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Ranged, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -73,7 +73,7 @@ public class AttributeExclusionReleaseCondition_Test
     {
         Configure(new List<AttributeType> { AttributeType.Water, AttributeType.Earth, AttributeType.Dark });
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Dark, AttackType.Ranged));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Dark, AttackType.Ranged, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -84,7 +84,7 @@ public class AttributeExclusionReleaseCondition_Test
     {
         Configure(new List<AttributeType> { AttributeType.Water, AttributeType.Earth, AttributeType.Dark });
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Ranged));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Ranged, 0, 0, 0, null, null));
 
         Assert.IsTrue(result);
     }
@@ -95,7 +95,7 @@ public class AttributeExclusionReleaseCondition_Test
     {
         Configure(new List<AttributeType> { AttributeType.None, AttributeType.Fire });
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.None, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.None, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -106,7 +106,7 @@ public class AttributeExclusionReleaseCondition_Test
     {
         Configure(new List<AttributeType> { AttributeType.Fire, AttributeType.Water });
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.None, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.None, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsTrue(result);
     }
@@ -117,8 +117,8 @@ public class AttributeExclusionReleaseCondition_Test
     {
         Configure(new List<AttributeType> { AttributeType.Fire, AttributeType.Fire, AttributeType.Fire });
 
-        var resultMatched = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
-        var resultUnmatched = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Melee));
+        var resultMatched = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee, 0, 0, 0, null, null));
+        var resultUnmatched = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsFalse(resultMatched);
         Assert.IsTrue(resultUnmatched);
@@ -140,7 +140,7 @@ public class AttributeExclusionReleaseCondition_Test
             AttributeType.Dark,
         });
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Light, AttackType.Magic));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Light, AttackType.Magic, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -151,7 +151,7 @@ public class AttributeExclusionReleaseCondition_Test
     {
         Configure(new List<AttributeType> { AttributeType.Water });
 
-        Assert.DoesNotThrow(() => _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee)));
+        Assert.DoesNotThrow(() => _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee, 0, 0, 0, null, null)));
     }
 
     // 状態を書き換えない純粋な判定メソッドであるため、同じ攻撃を2回判定しても結果は変わらない(べき等性)
@@ -159,7 +159,7 @@ public class AttributeExclusionReleaseCondition_Test
     public void ShouldRelease_同じ攻撃で2回判定しても結果は変わらない()
     {
         Configure(new List<AttributeType> { AttributeType.Water });
-        var attack = new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee);
+        var attack = new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee, 0, 0, 0, null, null);
 
         var firstResult = _condition.ShouldRelease(null, attack);
         var secondResult = _condition.ShouldRelease(null, attack);

@@ -256,7 +256,7 @@ public class BattleMemberManager_Test
 
         var enemy = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemy.Name = "Enemy";
-        enemy.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 42, ReleaseCondition = releaseCondition, ReleaseMessage = "解除された！" } };
+        enemy.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 42, ReleaseConditions = new[] { releaseCondition }, ReleaseMessage = "解除された！" } };
 
         var battleSetupData = new BattleSetupData();
         battleSetupData.Set(

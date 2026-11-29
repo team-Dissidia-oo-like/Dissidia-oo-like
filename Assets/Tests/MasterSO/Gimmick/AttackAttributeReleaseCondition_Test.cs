@@ -27,7 +27,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: false, attribute: AttributeType.Fire, requireAttackType: false, attackType: AttackType.Melee);
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -38,7 +38,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: true, attribute: AttributeType.Fire, requireAttackType: false, attackType: AttackType.Melee);
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Ranged));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Ranged, 0, 0, 0, null, null));
 
         Assert.IsTrue(result, "攻撃タイプは判定に使わない設定のため、属性さえ一致すればtrueになるはず");
     }
@@ -49,7 +49,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: true, attribute: AttributeType.Fire, requireAttackType: false, attackType: AttackType.Melee);
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -60,7 +60,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: false, attribute: AttributeType.Fire, requireAttackType: true, attackType: AttackType.Magic);
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Magic));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Magic, 0, 0, 0, null, null));
 
         Assert.IsTrue(result, "属性は判定に使わない設定のため、攻撃タイプさえ一致すればtrueになるはず");
     }
@@ -71,7 +71,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: false, attribute: AttributeType.Fire, requireAttackType: true, attackType: AttackType.Magic);
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Water, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -82,7 +82,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: true, attribute: AttributeType.Thunder, requireAttackType: true, attackType: AttackType.Ranged);
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Thunder, AttackType.Ranged));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Thunder, AttackType.Ranged, 0, 0, 0, null, null));
 
         Assert.IsTrue(result);
     }
@@ -93,7 +93,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: true, attribute: AttributeType.Thunder, requireAttackType: true, attackType: AttackType.Ranged);
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Thunder, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Thunder, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -104,7 +104,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: true, attribute: AttributeType.Thunder, requireAttackType: true, attackType: AttackType.Ranged);
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Wind, AttackType.Ranged));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Wind, AttackType.Ranged, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -115,7 +115,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: true, attribute: AttributeType.Thunder, requireAttackType: true, attackType: AttackType.Ranged);
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Wind, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Wind, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsFalse(result);
     }
@@ -126,7 +126,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: true, attribute: AttributeType.None, requireAttackType: false, attackType: AttackType.Melee);
 
-        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.None, AttackType.Melee));
+        var result = _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.None, AttackType.Melee, 0, 0, 0, null, null));
 
         Assert.IsTrue(result);
     }
@@ -137,7 +137,7 @@ public class AttackAttributeReleaseCondition_Test
     {
         Configure(requireAttribute: true, attribute: AttributeType.Fire, requireAttackType: false, attackType: AttackType.Melee);
 
-        Assert.DoesNotThrow(() => _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee)));
+        Assert.DoesNotThrow(() => _condition.ShouldRelease(null, new HpStopperAttackInfo(AttributeType.Fire, AttackType.Melee, 0, 0, 0, null, null)));
     }
 
     void Configure(bool requireAttribute, AttributeType attribute, bool requireAttackType, AttackType attackType)

@@ -380,7 +380,7 @@ public class BattleLoop_Counter_Test
         var state = new AbilityMotionState();
         var loop = new BattleLoop(
             turnManager, battleMemberManager, menu, statusEffectManager, new SpecialParameterManager(), new TurnOrderCalculator(), CreateFinishedIntroState(), state,
-            new HpStopperManager(battleMemberManager, state), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
+            new HpStopperManager(battleMemberManager, state, null, null), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         var characters = battleMemberManager.Characters;
         foreach (var character in characters)

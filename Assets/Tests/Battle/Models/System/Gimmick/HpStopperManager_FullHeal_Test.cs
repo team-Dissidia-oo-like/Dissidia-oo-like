@@ -402,7 +402,7 @@ public class HpStopperManager_FullHeal_Test
         var enemyAsset = ScriptableObject.CreateInstance<EnemyDataAsset>();
         enemyAsset.Name = "Enemy";
         enemyAsset.HP = 500;
-        enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 50, ReleaseCondition = condition, ActivationMessage = "発動", ReleaseMessage = "解除" } };
+        enemyAsset.HpStoppers = new List<HpStopperSetting> { new HpStopperSetting { StopHp = 50, ReleaseConditions = new[] { condition }, ActivationMessage = "発動", ReleaseMessage = "解除" } };
         _created.Add(enemyAsset);
 
         var battleSetupData = new BattleSetupData();
@@ -413,8 +413,8 @@ public class HpStopperManager_FullHeal_Test
         var battleMemberManager = new BattleMemberManager(battleSetupData);
         var abilityMotionState = new AbilityMotionState();
         var manager = useTwoArgConstructor
-            ? new HpStopperManager(battleMemberManager, abilityMotionState)
-            : new HpStopperManager(battleMemberManager, abilityMotionState, fullHealEffectPrefab);
+            ? new HpStopperManager(battleMemberManager, abilityMotionState, null, null)
+            : new HpStopperManager(battleMemberManager, abilityMotionState, null, fullHealEffectPrefab);
 
         var players = new[] { "Player1", "Player2", "Player3" }
             .Select(name => battleMemberManager.Characters.First(c => c.Name == name))

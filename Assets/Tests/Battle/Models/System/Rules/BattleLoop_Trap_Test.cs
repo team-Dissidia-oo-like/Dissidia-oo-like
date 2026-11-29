@@ -385,7 +385,7 @@ public class BattleLoop_Trap_Test
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, battleMenuManager, statusEffectManager, new SpecialParameterManager(), new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         return new TrapBattle
         {

@@ -152,7 +152,7 @@ public class ExtraTurnBattle : IDisposable
             {
                 asset.HpStoppers = new List<HpStopperSetting>
                 {
-                    new HpStopperSetting { StopHp = options.Enemy0StopHp, ReleaseCondition = releaseCondition, ActivationMessage = "HPストッパーが発動した！", ReleaseMessage = "HPストッパーが解除された！" },
+                    new HpStopperSetting { StopHp = options.Enemy0StopHp, ReleaseConditions = new[] { releaseCondition }, ActivationMessage = "HPストッパーが発動した！", ReleaseMessage = "HPストッパーが解除された！" },
                 };
             }
             EnsureId(asset);
@@ -173,7 +173,7 @@ public class ExtraTurnBattle : IDisposable
         var totalDamage = new TotalDamagePopupState();
         var loop = new BattleLoop(
             turnManager, battleMemberManager, menu, manager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), state,
-            new HpStopperManager(battleMemberManager, state), stopperNotice, totalDamage);
+            new HpStopperManager(battleMemberManager, state, null, null), stopperNotice, totalDamage);
 
         foreach (var character in battleMemberManager.Characters)
         {

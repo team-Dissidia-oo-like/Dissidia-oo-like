@@ -517,7 +517,7 @@ public class BattleLoop_TrapTrigger_Test
         var totalDamagePopupState = new TotalDamagePopupState();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, battleMenuManager, statusEffectManager, new SpecialParameterManager(), new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), totalDamagePopupState);
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), new HpStopperReleaseNoticeState(), totalDamagePopupState);
 
         return new TrigBattle
         {

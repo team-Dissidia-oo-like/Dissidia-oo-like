@@ -166,7 +166,7 @@ public class BattleLoop_EnemyAI_Test
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, new BattleMenuManager(), statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState(),
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), new HpStopperReleaseNoticeState(), new TotalDamagePopupState(),
             new EnemyAbilitySelector(random));
 
         var players = new List<CharacterStatus>

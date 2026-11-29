@@ -299,7 +299,7 @@ public class BattleLoop_AbilityUsability_Test
         var abilityMotionState = new AbilityMotionState();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, battleMenuManager, statusEffectManager, specialParameterManager, new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), new HpStopperReleaseNoticeState(), new TotalDamagePopupState());
 
         void Cleanup()
         {

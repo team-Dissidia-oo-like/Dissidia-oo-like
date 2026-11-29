@@ -307,10 +307,10 @@ public class BattleLoop_HpStopperFullHeal_Test
             enemyAsset.HpStoppers = secondStage
                 ? new List<HpStopperSetting>
                 {
-                    new HpStopperSetting { StopHp = 60, ReleaseCondition = condition, ActivationMessage = "1段目発動", ReleaseMessage = "1段目解除" },
-                    new HpStopperSetting { StopHp = StopHp, ReleaseCondition = condition, ActivationMessage = "2段目発動", ReleaseMessage = "2段目解除" },
+                    new HpStopperSetting { StopHp = 60, ReleaseConditions = new[] { condition }, ActivationMessage = "1段目発動", ReleaseMessage = "1段目解除" },
+                    new HpStopperSetting { StopHp = StopHp, ReleaseConditions = new[] { condition }, ActivationMessage = "2段目発動", ReleaseMessage = "2段目解除" },
                 }
-                : new List<HpStopperSetting> { new HpStopperSetting { StopHp = StopHp, ReleaseCondition = condition, ActivationMessage = $"発動{i}", ReleaseMessage = $"解除{i}" } };
+                : new List<HpStopperSetting> { new HpStopperSetting { StopHp = StopHp, ReleaseConditions = new[] { condition }, ActivationMessage = $"発動{i}", ReleaseMessage = $"解除{i}" } };
             EnsureId(enemyAsset);
             _created.Add(enemyAsset);
             enemyPairs.Add(new EnemyDataPositionPair(enemyAsset, i));
@@ -329,7 +329,7 @@ public class BattleLoop_HpStopperFullHeal_Test
         var noticeState = new HpStopperReleaseNoticeState();
         var battleLoop = new BattleLoop(
             turnManager, battleMemberManager, battleMenuManager, statusEffectManager, new SpecialParameterManager(), new TurnOrderCalculator(), CreateFinishedIntroState(), abilityMotionState,
-            new HpStopperManager(battleMemberManager, abilityMotionState), noticeState, new TotalDamagePopupState());
+            new HpStopperManager(battleMemberManager, abilityMotionState, null, null), noticeState, new TotalDamagePopupState());
 
         var attacker = battleMemberManager.Characters.First(c => c.Name == "Attacker");
         var ally = battleMemberManager.Characters.First(c => c.Name == "Ally");

@@ -56,7 +56,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<AbilityMotionState>(Lifetime.Singleton);
         builder.Register<TotalDamagePopupState>(Lifetime.Singleton);
         // 全回復の演出プレハブはInspectorで設定するアセットで未設定(null)もありうるため、型登録ではなく生成関数で渡す
-        builder.Register(resolver => new HpStopperManager(resolver.Resolve<BattleMemberManager>(), resolver.Resolve<AbilityMotionState>(), _hpStopperFullHealEffectPrefab), Lifetime.Singleton);
+        builder.Register(resolver => new HpStopperManager(resolver.Resolve<BattleMemberManager>(), resolver.Resolve<AbilityMotionState>(), resolver.Resolve<StatusEffectManager>(), _hpStopperFullHealEffectPrefab), Lifetime.Singleton);
         builder.Register<HpStopperReleaseNoticeState>(Lifetime.Singleton);
         builder.Register<BattlePauseState>(Lifetime.Singleton);
         builder.Register<BattleRetireService>(Lifetime.Singleton);
