@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using R3;
 using UnityEngine;
 
 // ISoundPlayerの実体。RootLifeTimeScopeの子として作られ、シーンをまたいで残る。
@@ -45,15 +47,28 @@ public class SoundPlayer_View : MonoBehaviour, ISoundPlayer
         _bgmSource.Play();
     }
 
-    public void PlaySe(SeId id)
+    public IDisposable PlaySe(SeId id)
     {
-        if (_table == null || !_table.TryGetSe(id, out var sound)) return;
+        if (_table == null || !_table.TryGetSe(id, out var sound)) return Disposable.Empty;
 
         var source = GetIdleSeSource();
         source.clip = sound.Clip;
         source.volume = sound.Volume;
         source.time = Mathf.Min(sound.StartOffset, sound.Clip.length * 0.99f);
-        source.Play();
+
+        if (sound.Delay <= 0f)
+        {
+            source.Play();
+            return Disposable.Empty;
+        }
+
+        // 待っている間もisPlayingはtrueなので、鳴り始めるまで他のSEに使い回されない
+        double startTime = AudioSettings.dspTime + sound.Delay;
+        source.PlayScheduled(startTime);
+        return Disposable.Create(() =>
+        {
+            if (source != null && AudioSettings.dspTime < startTime) source.Stop();
+        });
     }
 
     AudioSource GetIdleSeSource()

@@ -30,6 +30,7 @@ public class SoundEntry
     public AudioClip Clip; // 鳴らす音声
     [Range(0f, 1f)] public float Volume = 1f; // 音量
     [Min(0f)] public float StartOffset; // 再生を始める位置(秒)。素材の頭の無音を飛ばし、遅れて聞こえないようにする(SEだけが使う)
+    [Min(0f)] public float Delay; // 鳴らす合図から何秒遅らせて鳴らすか(SEだけが使う)。演出に合わせて聞きながら調整する
 }
 
 [Serializable]

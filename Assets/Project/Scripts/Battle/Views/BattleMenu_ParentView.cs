@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
@@ -39,9 +40,6 @@ public class BattleMenu_ParentView : MonoBehaviour
     [SerializeField] float _flipDelay = 0.2f; // スライドイン完了から裏返し始めるまでの待機時間(秒)
     [SerializeField] float _flipDuration = 0.4f; // 裏返しにかける秒数。前半で元のパネルを90°まで閉じ、後半で変化用パネルを開く
 
-    [SerializeField] float _listShownSeDelay; // 一覧が出てくるSEを、一覧の生成(スライドイン開始)から何秒ずらして鳴らすか。マイナスは0と同じ
-    [SerializeField] float _enhancedSeDelay; // アビリティ変化のSEを、裏返しの開始から何秒ずらして鳴らすか。マイナスなら裏返しより先に鳴る(スライドイン完了までが限度)
-
     [SerializeField] Target_ChildView _enemyTargetCursor; // シーンにあらかじめ1つだけ配置しておいたターゲットカーソル(Instantiate/Destroyはしない)
     [SerializeField] RectTransform _canvasRectTransform; // ターゲットカーソルの位置計算に使うCanvasのRectTransform
     [SerializeField] Camera _worldCamera; // ワールド→スクリーン座標変換に使うカメラ
@@ -62,11 +60,14 @@ public class BattleMenu_ParentView : MonoBehaviour
     // 進行中の裏返し演出。非表示演出の開始時に終わりまで飛ばすために持つ
     readonly List<Sequence> _flipSequences = new();
 
-    // 一覧が出てくるSEを鳴らす待ち。鳴る前に一覧が退場・退避するときは鳴らさずに止める
-    Tween _listShownSoundDelay;
+    // 一覧が出てくるSE。鳴る前に一覧が退場・退避するときは取り消す
+    IDisposable _listShownSe;
 
     // 裏返しの開始に合わせてSEを鳴らす待ち。裏返しを終わりまで飛ばすときは鳴らさずに止める
     Tween _flipSoundDelay;
+
+    // アビリティ変化のSE。鳴る前に裏返しを終わりまで飛ばすときは取り消す
+    IDisposable _enhancedSe;
 
     // trueになるのはスライドインアニメーション完了時のみ。スライドアウト開始時に即falseへ戻す
     bool _isAbilityMenuAnimationFinished;
@@ -126,7 +127,7 @@ public class BattleMenu_ParentView : MonoBehaviour
 
     void ShowAbilityElements(List<AbilitySelectElement> elements)
     {
-        _listShownSoundDelay = PlaySeAfter(_listShownSeDelay, SeId.AbilityListShown);
+        _listShownSe = _soundPlayer.PlaySe(SeId.AbilityListShown);
 
         var sequence = DOTween.Sequence();
         _showSequence = sequence;
@@ -166,16 +167,7 @@ public class BattleMenu_ParentView : MonoBehaviour
         }
 
         if (_flipSequences.Count == 0) return;
-        _flipSoundDelay = PlaySeAfter(_flipDelay + _enhancedSeDelay, SeId.AbilityEnhanced);
-    }
-
-    // delay秒後にSEを鳴らす。0以下ならその場で鳴らし、nullを返す
-    Tween PlaySeAfter(float delay, SeId id)
-    {
-        if (delay > 0f) return DOVirtual.DelayedCall(delay, () => _soundPlayer.PlaySe(id), false).SetLink(gameObject);
-
-        _soundPlayer.PlaySe(id);
-        return null;
+        _flipSoundDelay = DOVirtual.DelayedCall(_flipDelay, () => _enhancedSe = _soundPlayer.PlaySe(SeId.AbilityEnhanced), false).SetLink(gameObject);
     }
 
     // index番目のパネルをY軸で90°まで閉じ、変化用パネルに差し替えてから-90°→0°で開く
@@ -216,6 +208,8 @@ public class BattleMenu_ParentView : MonoBehaviour
         _flipSequences.Clear();
         _flipSoundDelay?.Kill();
         _flipSoundDelay = null;
+        _enhancedSe?.Dispose();
+        _enhancedSe = null;
     }
 
     // 確認中はパネルを本来位置+_slideOffsetへ、確認を終えたら本来位置へ動かす
@@ -238,8 +232,8 @@ public class BattleMenu_ParentView : MonoBehaviour
 
     void CancelListShownSound()
     {
-        _listShownSoundDelay?.Kill();
-        _listShownSoundDelay = null;
+        _listShownSe?.Dispose();
+        _listShownSe = null;
     }
 
     void HideAbilityElements()
