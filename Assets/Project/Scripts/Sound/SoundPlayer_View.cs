@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 // ISoundPlayerの実体。RootLifeTimeScopeの子として作られ、シーンをまたいで残る。
@@ -6,7 +7,9 @@ public class SoundPlayer_View : MonoBehaviour, ISoundPlayer
 {
     SoundTableDataAsset _table;
     AudioSource _bgmSource;
-    AudioSource _seSource;
+
+    // SEの再生に使うAudioSource。頭の無音を飛ばす(再生位置を指定できる)ためPlayOneShotは使わず、空きが無ければ足して重ねて鳴らす
+    readonly List<AudioSource> _seSources = new();
 
     public static SoundPlayer_View Create(Transform parent, SoundTableDataAsset table)
     {
@@ -20,7 +23,6 @@ public class SoundPlayer_View : MonoBehaviour, ISoundPlayer
         var player = gameObject.AddComponent<SoundPlayer_View>();
         player._table = table;
         player._bgmSource = CreateSource(gameObject, loop: true);
-        player._seSource = CreateSource(gameObject, loop: false);
         return player;
     }
 
@@ -47,6 +49,22 @@ public class SoundPlayer_View : MonoBehaviour, ISoundPlayer
     {
         if (_table == null || !_table.TryGetSe(id, out var sound)) return;
 
-        _seSource.PlayOneShot(sound.Clip, sound.Volume);
+        var source = GetIdleSeSource();
+        source.clip = sound.Clip;
+        source.volume = sound.Volume;
+        source.time = Mathf.Min(sound.StartOffset, sound.Clip.length * 0.99f);
+        source.Play();
+    }
+
+    AudioSource GetIdleSeSource()
+    {
+        foreach (var source in _seSources)
+        {
+            if (!source.isPlaying) return source;
+        }
+
+        var added = CreateSource(gameObject, loop: false);
+        _seSources.Add(added);
+        return added;
     }
 }
