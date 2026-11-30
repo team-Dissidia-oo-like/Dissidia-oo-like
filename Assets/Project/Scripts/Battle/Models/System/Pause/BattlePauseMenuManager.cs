@@ -42,15 +42,29 @@ public class BattlePauseMenuManager
     readonly ReactiveProperty<int> _cursorIndex = new(1);
     public ReadOnlyReactiveProperty<int> CursorIndex => _cursorIndex;
 
+    // カーソルが動いたとき流す
+    readonly Subject<Unit> _onCursorMoved = new();
+    public Observable<Unit> OnCursorMoved => _onCursorMoved;
+
+    // 確定入力を受けたとき流す
+    readonly Subject<Unit> _onConfirmed = new();
+    public Observable<Unit> OnConfirmed => _onConfirmed;
+
+    // キャンセル入力を受けたとき流す
+    readonly Subject<Unit> _onCanceled = new();
+    public Observable<Unit> OnCanceled => _onCanceled;
+
     // BattlePauseCursorSystem.OnPauseMoveEventから呼ばれる。項目が2件のみのため、deltaの符号に関わらず反転させる
     public void MoveCursor(int delta)
     {
         _cursorIndex.Value = _cursorIndex.Value == 0 ? 1 : 0;
+        _onCursorMoved.OnNext(Unit.Default);
     }
 
     // BattlePauseCursorSystem.OnPauseConfirmEventから呼ばれる
     public void Confirm()
     {
+        _onConfirmed.OnNext(Unit.Default);
         if (_state.Value == BattlePauseMenuState.Main)
         {
             if (_cursorIndex.Value == 0)
@@ -81,6 +95,7 @@ public class BattlePauseMenuManager
     // BattlePauseCursorSystem.OnPauseCancelEvent(ポーズ中のEscキー入力)から呼ばれる
     public void Cancel()
     {
+        _onCanceled.OnNext(Unit.Default);
         if (_state.Value == BattlePauseMenuState.RetireConfirm)
         {
             _state.Value = BattlePauseMenuState.Main;

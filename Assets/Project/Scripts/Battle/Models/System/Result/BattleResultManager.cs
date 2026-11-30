@@ -16,7 +16,12 @@ public class BattleResultManager
         {
             if (battleResultState.Result.CurrentValue is null) return;
             if (!battleResultState.IsPresentationComplete.CurrentValue) return;
+            _onConfirmed.OnNext(Unit.Default);
             battleResultService.ReturnToEdit();
         });
     }
+
+    // 結果画面の確定が受け付けられたとき流す
+    readonly Subject<Unit> _onConfirmed = new();
+    public Observable<Unit> OnConfirmed => _onConfirmed;
 }
