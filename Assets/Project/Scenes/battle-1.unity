@@ -2408,6 +2408,7 @@ MonoBehaviour:
     TypeName: 
   autoRun: 1
   autoInjectGameObjects: []
+  _soundTable: {fileID: 11400000, guid: 1c6c58128e144eaa89d83699b51137ab, type: 2}
 --- !u!4 &907553851
 Transform:
   m_ObjectHideFlags: 0
