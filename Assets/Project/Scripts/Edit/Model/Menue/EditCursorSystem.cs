@@ -52,7 +52,7 @@ public class EditCursorSystem
     public Observable<Unit> OnCanceled => _onCanceled;
 
     int _maxIndex;
-    int _backIndex;
+    int _backIndex = -1; // Backの位置。Backの無い画面では-1(最初のミッション選択は種類が初期値と同じでOnMenuChangedを通らないため、初期値も-1にする)
     int SetMaxIndex(int newMaxIndex) => _maxIndex = newMaxIndex;
     void MoveCursor(Dictionary<Vector, bool> moveVector)
     {
