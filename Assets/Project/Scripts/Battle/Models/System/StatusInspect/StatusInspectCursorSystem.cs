@@ -37,10 +37,6 @@ public class StatusInspectCursorSystem
     readonly ReactiveProperty<int> _cursorIndex = new(0);
     public ReadOnlyReactiveProperty<int> CursorIndex => _cursorIndex;
 
-    // 入力でカーソル位置が実際に変わったときだけ流す。画面遷移や一覧の更新での位置のリセットでは流さない
-    readonly Subject<Unit> _onCursorMoved = new();
-    public Observable<Unit> OnCursorMoved => _onCursorMoved;
-
     // 行を開閉したとき流す
     readonly Subject<Unit> _onConfirmed = new();
     public Observable<Unit> OnConfirmed => _onConfirmed;
@@ -106,10 +102,7 @@ public class StatusInspectCursorSystem
 
         int maxIndex = _rows.Value.Count - 1;
         if (maxIndex < 0) return;
-        int next = Math.Clamp(_cursorIndex.Value + delta, 0, maxIndex);
-        if (next == _cursorIndex.Value) return;
-        _cursorIndex.Value = next;
-        _onCursorMoved.OnNext(Unit.Default);
+        _cursorIndex.Value = Math.Clamp(_cursorIndex.Value + delta, 0, maxIndex);
     }
 
     void OnFire()

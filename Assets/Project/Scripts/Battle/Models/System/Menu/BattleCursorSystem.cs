@@ -54,10 +54,6 @@ public class BattleCursorSystem
     readonly ReactiveProperty<int> _allyTargetCursorIndex = new(0);
     public ReadOnlyReactiveProperty<int> AllyTargetCursorIndex => _allyTargetCursorIndex;
 
-    // 入力でカーソル位置が実際に変わったときだけ流す。画面遷移や一覧の更新での位置のリセットでは流さない(敵ターゲットのQ/Eは別扱い)
-    readonly Subject<Unit> _onCursorMoved = new();
-    public Observable<Unit> OnCursorMoved => _onCursorMoved;
-
     // アビリティ選択中にQ/Eを押したとき流す(敵が1体で動かないときも流す)
     readonly Subject<Unit> _onEnemyTargetShortcut = new();
     public Observable<Unit> OnEnemyTargetShortcut => _onEnemyTargetShortcut;
@@ -102,21 +98,13 @@ public class BattleCursorSystem
         if (_battleMenuManager.IsSelectingAlly.CurrentValue)
         {
             if (i == 0) return;
-            MoveCursor(_allyTargetCursorIndex, i, _allyTargetMaxIndex);
+            _allyTargetCursorIndex.Value = Clamp(_allyTargetCursorIndex.Value, i, _allyTargetMaxIndex);
             return;
         }
 
         if (i == 0) return;
 
-        MoveCursor(_abilityCursorIndex, i, _abilityMaxIndex);
-    }
-
-    void MoveCursor(ReactiveProperty<int> cursorIndex, int delta, int maxIndex)
-    {
-        int next = Clamp(cursorIndex.Value, delta, maxIndex);
-        if (next == cursorIndex.Value) return;
-        cursorIndex.Value = next;
-        _onCursorMoved.OnNext(Unit.Default);
+        _abilityCursorIndex.Value = Clamp(_abilityCursorIndex.Value, i, _abilityMaxIndex);
     }
 
     void OnFire()

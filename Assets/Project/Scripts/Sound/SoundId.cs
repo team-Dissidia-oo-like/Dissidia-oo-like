@@ -9,8 +9,7 @@ public enum BgmId
 public enum SeId
 {
     None,
-    CursorMove,
-    Confirm,
+    Confirm = 2, // 1は廃止したカーソル移動。保存済みの値がずれないように空けておく
     Cancel,
     LionRoar,
     DamageToEnemy,

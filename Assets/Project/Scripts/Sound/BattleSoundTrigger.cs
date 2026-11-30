@@ -23,10 +23,6 @@ public class BattleSoundTrigger : IDisposable
         _soundPlayer = soundPlayer;
         soundPlayer.PlayBgm(BgmId.Battle);
 
-        PlayOn(battleCursorSystem.OnCursorMoved, SeId.CursorMove);
-        PlayOn(statusInspectCursorSystem.OnCursorMoved, SeId.CursorMove);
-        PlayOn(battlePauseMenuManager.OnCursorMoved, SeId.CursorMove);
-
         PlayOn(battleMenuManager.OnConfirmed, SeId.Confirm);
         PlayOn(statusInspectCursorSystem.OnConfirmed, SeId.Confirm);
         PlayOn(battlePauseMenuManager.OnConfirmed, SeId.Confirm);

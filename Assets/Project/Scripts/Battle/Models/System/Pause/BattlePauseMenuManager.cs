@@ -42,10 +42,6 @@ public class BattlePauseMenuManager
     readonly ReactiveProperty<int> _cursorIndex = new(1);
     public ReadOnlyReactiveProperty<int> CursorIndex => _cursorIndex;
 
-    // カーソルが動いたとき流す
-    readonly Subject<Unit> _onCursorMoved = new();
-    public Observable<Unit> OnCursorMoved => _onCursorMoved;
-
     // 確定入力を受けたとき流す
     readonly Subject<Unit> _onConfirmed = new();
     public Observable<Unit> OnConfirmed => _onConfirmed;
@@ -58,7 +54,6 @@ public class BattlePauseMenuManager
     public void MoveCursor(int delta)
     {
         _cursorIndex.Value = _cursorIndex.Value == 0 ? 1 : 0;
-        _onCursorMoved.OnNext(Unit.Default);
     }
 
     // BattlePauseCursorSystem.OnPauseConfirmEventから呼ばれる

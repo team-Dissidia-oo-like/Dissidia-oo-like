@@ -11,7 +11,6 @@ public class EditSoundTrigger : IDisposable
     {
         soundPlayer.PlayBgm(BgmId.Edit);
 
-        editCursorSystem.OnCursorMoved.Subscribe(_ => soundPlayer.PlaySe(SeId.CursorMove)).AddTo(_disposables);
         editMenuManager.OnConfirmed.Subscribe(_ => soundPlayer.PlaySe(SeId.Confirm)).AddTo(_disposables);
         editCursorSystem.OnCanceled.Subscribe(_ => soundPlayer.PlaySe(SeId.Cancel)).AddTo(_disposables);
     }
