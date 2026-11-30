@@ -43,6 +43,14 @@ public class EditCursorSystem
     readonly ReactiveProperty<int> _scrollDirection = new(0);
     public ReadOnlyReactiveProperty<int> ScrollDirection => _scrollDirection;
 
+    // 入力でカーソル位置が実際に変わったときだけ流す。画面遷移や一覧の更新での位置のリセットでは流さない
+    readonly Subject<Unit> _onCursorMoved = new();
+    public Observable<Unit> OnCursorMoved => _onCursorMoved;
+
+    // Cancel入力で、スクロールモードを抜けたとき・Backへカーソルを合わせたとき流す
+    readonly Subject<Unit> _onCanceled = new();
+    public Observable<Unit> OnCanceled => _onCanceled;
+
     int _maxIndex;
     int _backIndex;
     int SetMaxIndex(int newMaxIndex) => _maxIndex = newMaxIndex;
@@ -57,6 +65,7 @@ public class EditCursorSystem
             return;
         }
 
+        int previousIndex = _cursorIndex.Value;
         int i = 0;
         switch (_currentCursorType.Value)
         {
@@ -80,6 +89,8 @@ public class EditCursorSystem
                 _cursorIndex.Value = MoveCharacterSelectCursor(_cursorIndex.Value, moveVector);
             break;
         }
+
+        if(_cursorIndex.Value != previousIndex) _onCursorMoved.OnNext(Unit.Default);
     }
 
     //Back(0)を左端の外側とみなし、残りをCharacterSelectColumns列のグリッドとして左右=列移動・上下=行移動を行う
@@ -140,11 +151,13 @@ public class EditCursorSystem
         if(_editMenuManager.IsSelectedInformation.CurrentValue)
         {
             _editMenuManager.ExitScrollMode();
+            _onCanceled.OnNext(Unit.Default);
             return;
         }
         if(_backIndex < 0) return;
 
         _cursorIndex.Value = _backIndex;
+        _onCanceled.OnNext(Unit.Default);
     }
     void OnMenuChanged(CursorSetupData cursorSetupData)
     {

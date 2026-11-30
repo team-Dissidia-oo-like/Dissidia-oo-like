@@ -51,6 +51,10 @@ public class EditMenuManager
     readonly ReactiveProperty<bool> _isSelectedInformation = new(false);
     public ReadOnlyReactiveProperty<bool> IsSelectedInformation => _isSelectedInformation;
 
+    // 確定が受け付けられたとき流す(Backの確定も含む)
+    readonly Subject<Unit> _onConfirmed = new();
+    public Observable<Unit> OnConfirmed => _onConfirmed;
+
     //Cancel押下時の判断はEditCursorSystem側の責務なので、フラグの書き換えだけをここで受け付ける
     public void ExitScrollMode()
     {
@@ -157,6 +161,7 @@ public class EditMenuManager
     }
     void OnMissionSelectConfirmed(MissionSelectElement missionSelect)
     {
+        _onConfirmed.OnNext(Unit.Default);
         _currentMission = missionSelect._missionData;
         Backup(missionSelect._menuType, missionSelect._instanceIndex);
         ChangeMenuType(EditMenuType.DifficultySelect);
@@ -193,6 +198,7 @@ public class EditMenuManager
     }
     void OnDifficultySelectConfirmed(DifficultySelectElement confirmedDifficulty)
     {
+        _onConfirmed.OnNext(Unit.Default);
         if(confirmedDifficulty._editMenuElementType == EditMenuElementType.Back) OnBack();
         else
         {
@@ -244,6 +250,7 @@ public class EditMenuManager
     {
         if(confirmedHomeElement._editMenuElementType == EditMenuElementType.Back)
         {
+            _onConfirmed.OnNext(Unit.Default);
             OnBack();
             return;
         }
@@ -253,12 +260,14 @@ public class EditMenuManager
         switch (confirmedHomeElement._editMenuElementType)
         {
             case EditMenuElementType.CharacterFrame:
+                _onConfirmed.OnNext(Unit.Default);
                 _selectedIndex = confirmedHomeElement._instanceIndex;
                 InitializeCharacterSelect(_editMemberManager.PlayerDatabase.CurrentValue);
                 ChangeMenuType(EditMenuType.CharacterSelect);
             break;
 
             case EditMenuElementType.EnemyFrame:
+                _onConfirmed.OnNext(Unit.Default);
                 _selectedIndex = confirmedHomeElement._instanceIndex;
                 InitializeEnemyInformation(confirmedHomeElement._enemyDataAsset);
                 ChangeMenuType(EditMenuType.EnemyInformation);
@@ -268,6 +277,7 @@ public class EditMenuManager
                 // 空の枠は出撃メンバーから外す。1人も選ばれていなければ出撃しない
                 var sortiePlayerMembers = _editMemberManager.CreateSortiePlayerMembers();
                 if(sortiePlayerMembers.Count == 0) return;
+                _onConfirmed.OnNext(Unit.Default);
                 _battleSetupData.Set(sortiePlayerMembers, _editMemberManager.EnemyMembers.CurrentValue);
                 _battleSetupData.SetMission(_currentMission);
                 SceneManager.LoadSceneAsync(_currentMission.BattleSceneName, LoadSceneMode.Single);
@@ -315,11 +325,14 @@ public class EditMenuManager
     {
         if(confirmedCharacterSelect._editMenuElementType == EditMenuElementType.Back)
         {
+            _onConfirmed.OnNext(Unit.Default);
             OnBack();
             return;
         }
 
         if(confirmedCharacterSelect._isAlreadySelected) return;//他のSlotが既に選んでいるキャラクターは選べない
+
+        _onConfirmed.OnNext(Unit.Default);
 
         HomeElement currentSlot = _homeElements.Value?.FirstOrDefault(element => element._instanceIndex == _selectedIndex);
         bool isCurrentSlotOwnCharacter = currentSlot != null && currentSlot._playerDataAsset == confirmedCharacterSelect._playerData;
@@ -351,6 +364,7 @@ public class EditMenuManager
     }
     void OnEnemyInformationConfirmed(EnemyInformationElement confirmedEnemyInformation)
     {
+        _onConfirmed.OnNext(Unit.Default);
         if(confirmedEnemyInformation._editMenuElementType == EditMenuElementType.Back)
         {
             _isSelectedInformation.Value = false;
