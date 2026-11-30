@@ -12,6 +12,9 @@ public class EntryMotion_ChildView : MonoBehaviour
     static readonly int JumpInStateHash = Animator.StringToHash("JumpIn");
     static readonly int RoarStateHash = Animator.StringToHash("Roar");
 
+    [SerializeField] SeId _roarSe; // 咆哮と同時に鳴らすSE。Noneなら鳴らさない(トライオンのプレハブだけに設定する)
+    public SeId RoarSe => _roarSe;
+
     Animator _animator;
 
     void Awake()

@@ -65,6 +65,7 @@ public class BattleLifetimeScope : LifetimeScope
         builder.Register<BattleResultState>(Lifetime.Singleton);
         builder.Register<BattleResultService>(Lifetime.Singleton);
         builder.Register<BattleResultManager>(Lifetime.Singleton);
+        builder.Register<BattleSoundTrigger>(Lifetime.Singleton);
 
         // --- 2. ViewModels ---
         builder.Register<Turn_ViewModel>(Lifetime.Singleton);
@@ -121,6 +122,8 @@ public class BattleLifetimeScope : LifetimeScope
         // StatusInspect_ParentView(バフ・デバフ確認画面)も他のクラスから依存注入されないため、明示的にResolveして構築を強制する。
         // StatusInspectCursorSystemはこのViewが注入するStatusInspect_ViewModel経由で構築される
         builder.RegisterBuildCallback(resolver => resolver.Resolve<StatusInspect_ParentView>());
+        // BattleSoundTriggerもコンストラクタで購読するだけで他のクラスから依存注入されないため、明示的にResolveして構築を強制する
+        builder.RegisterBuildCallback(resolver => resolver.Resolve<BattleSoundTrigger>());
     }
 
     // Inspectorの設定が無ければ、既定値(ExChargeSettingsDataAssetのフィールドの初期値)のアセットを作って使う

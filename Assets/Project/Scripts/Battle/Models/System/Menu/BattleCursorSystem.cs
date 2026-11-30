@@ -40,7 +40,7 @@ public class BattleCursorSystem
         battleInput.MoveValue.Subscribe(OnMove);
         battleInput.OnFireEvent.Subscribe(_ => OnFire());
         battleInput.OnCancelEvent.Subscribe(_ => battleMenuManager.CancelAllySelect());
-        battleInput.OnEnemyTargetShortcutEvent.Subscribe(OnEnemyTargetShortcut);
+        battleInput.OnEnemyTargetShortcutEvent.Subscribe(MoveEnemyTarget);
     }
 
     readonly BattleMenuManager _battleMenuManager;
@@ -53,6 +53,10 @@ public class BattleCursorSystem
 
     readonly ReactiveProperty<int> _allyTargetCursorIndex = new(0);
     public ReadOnlyReactiveProperty<int> AllyTargetCursorIndex => _allyTargetCursorIndex;
+
+    // アビリティ選択中にQ/Eを押したとき流す(敵が1体で動かないときも流す)
+    readonly Subject<Unit> _onEnemyTargetShortcut = new();
+    public Observable<Unit> OnEnemyTargetShortcut => _onEnemyTargetShortcut;
 
     // アビリティの詳細説明を表示すべき状態か。Leftを押している・State A・アビリティ一覧が1件以上、のすべてを満たすときtrue
     readonly ReactiveProperty<bool> _isShowingAbilityDetail = new(false);
@@ -117,10 +121,12 @@ public class BattleCursorSystem
         }
     }
 
-    void OnEnemyTargetShortcut(int delta)
+    void MoveEnemyTarget(int delta)
     {
         if (_isInspectingStatus.Value) return;
         _enemyTargetCursorIndex.Value = Clamp(_enemyTargetCursorIndex.Value, delta, _enemyTargetMaxIndex);
+        // 一覧が空(味方の手番でない)ときは流さない
+        if (_abilityMaxIndex >= 0) _onEnemyTargetShortcut.OnNext(Unit.Default);
     }
 
     // 押しっぱなしのLeft/Rightに対応する状態(詳細説明・確認画面)を計算し直す。どちらもState Aで一覧があるときだけ

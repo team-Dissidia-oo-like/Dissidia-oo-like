@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using DG.Tweening;
@@ -49,6 +50,7 @@ public class BattleMenu_ParentView : MonoBehaviour
 
     BattleMenu_ViewModel _viewModel;
     FieldCharacter_ParentView _fieldCharacterParentView;
+    ISoundPlayer _soundPlayer;
 
     readonly List<AbilitySelect_ChildView> _abilityInstances = new();
 
@@ -58,14 +60,24 @@ public class BattleMenu_ParentView : MonoBehaviour
     // 進行中の裏返し演出。非表示演出の開始時に終わりまで飛ばすために持つ
     readonly List<Sequence> _flipSequences = new();
 
+    // 一覧が出てくるSE。鳴る前に一覧が退場・退避するときは取り消す
+    IDisposable _listShownSe;
+
+    // 裏返しの開始に合わせてSEを鳴らす待ち。裏返しを終わりまで飛ばすときは鳴らさずに止める
+    Tween _flipSoundDelay;
+
+    // アビリティ変化のSE。鳴る前に裏返しを終わりまで飛ばすときは取り消す
+    IDisposable _enhancedSe;
+
     // trueになるのはスライドインアニメーション完了時のみ。スライドアウト開始時に即falseへ戻す
     bool _isAbilityMenuAnimationFinished;
 
     [Inject]
-    public void Construct(BattleMenu_ViewModel viewModel, FieldCharacter_ParentView fieldCharacterParentView)
+    public void Construct(BattleMenu_ViewModel viewModel, FieldCharacter_ParentView fieldCharacterParentView, ISoundPlayer soundPlayer)
     {
         _viewModel = viewModel;
         _fieldCharacterParentView = fieldCharacterParentView;
+        _soundPlayer = soundPlayer;
 
         _viewModel.AbilitySelectElements.Subscribe(UpdateAbilityElements).AddTo(this);
 
@@ -115,6 +127,8 @@ public class BattleMenu_ParentView : MonoBehaviour
 
     void ShowAbilityElements(List<AbilitySelectElement> elements)
     {
+        _listShownSe = _soundPlayer.PlaySe(SeId.AbilityListShown);
+
         var sequence = DOTween.Sequence();
         _showSequence = sequence;
 
@@ -143,7 +157,7 @@ public class BattleMenu_ParentView : MonoBehaviour
         UpdateSelection();
     }
 
-    // 内容が変化しているアビリティのパネルを、_flipDelay秒待ってから裏返す。全パネル同時に回す
+    // 内容が変化しているアビリティのパネルを、_flipDelay秒待ってから裏返す。全パネル同時に回すので、SEは枚数によらず1回だけ鳴らす
     void FlipEnhancedElements(List<AbilitySelectElement> elements)
     {
         for (int i = 0; i < elements.Count && i < _abilityInstances.Count; i++)
@@ -151,6 +165,9 @@ public class BattleMenu_ParentView : MonoBehaviour
             if (!elements[i].IsEnhanced) continue;
             _flipSequences.Add(FlipInstance(i, elements[i]));
         }
+
+        if (_flipSequences.Count == 0) return;
+        _flipSoundDelay = DOVirtual.DelayedCall(_flipDelay, () => _enhancedSe = _soundPlayer.PlaySe(SeId.AbilityEnhanced), false).SetLink(gameObject);
     }
 
     // index番目のパネルをY軸で90°まで閉じ、変化用パネルに差し替えてから-90°→0°で開く
@@ -189,6 +206,10 @@ public class BattleMenu_ParentView : MonoBehaviour
             if (sequence.IsActive()) sequence.Complete(true);
         }
         _flipSequences.Clear();
+        _flipSoundDelay?.Kill();
+        _flipSoundDelay = null;
+        _enhancedSe?.Dispose();
+        _enhancedSe = null;
     }
 
     // 確認中はパネルを本来位置+_slideOffsetへ、確認を終えたら本来位置へ動かす
@@ -196,6 +217,7 @@ public class BattleMenu_ParentView : MonoBehaviour
     {
         if (_abilityInstances.Count == 0) return;
 
+        CancelListShownSound();
         if (_showSequence.IsActive()) _showSequence.Complete(true);
         CompleteFlips();
 
@@ -208,8 +230,16 @@ public class BattleMenu_ParentView : MonoBehaviour
         }
     }
 
+    void CancelListShownSound()
+    {
+        _listShownSe?.Dispose();
+        _listShownSe = null;
+    }
+
     void HideAbilityElements()
     {
+        CancelListShownSound();
+
         // 裏返しの途中なら、差し替えを済ませてから退場させる(元のパネルが破棄済み・変化用パネルが未登録のまま残らないように)
         CompleteFlips();
 

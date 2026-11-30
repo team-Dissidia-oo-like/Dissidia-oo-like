@@ -22,5 +22,10 @@ public class EditLifetimeScope : LifetimeScope
             builder.Register<EditMenu_ViewModel>(Lifetime.Singleton);
         // --- View ---
             builder.RegisterComponentInHierarchy<EditMenu_ParentView>();
+
+        // --- Sound ---
+            builder.Register<EditSoundTrigger>(Lifetime.Singleton);
+            // コンストラクタで購読するだけで誰からも依存注入されないため、明示的にResolveして構築を強制する
+            builder.RegisterBuildCallback(resolver => resolver.Resolve<EditSoundTrigger>());
     }
 }

@@ -67,6 +67,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
     AbilityMotionState _abilityMotionState;
     HpStopperReleaseNoticeState _hpStopperReleaseNoticeState;
     StatusEffectManager _statusEffectManager;
+    ISoundPlayer _soundPlayer;
     int _enemyCount;
     GameObject _currentAbilityNameInstance; // 表示中のAbilityNameObject。次の表示開始時に残っていれば破棄して重複表示を防ぐ
     // かばっている(または戻っている途中の)キャラのTransformごとの元の位置・向き。戻り終えたら消す(D-190)
@@ -75,11 +76,13 @@ public class FieldCharacter_ParentView : MonoBehaviour
     readonly HashSet<Transform> _defeatedEnemies = new(); // 撃破の演出を始めた敵。同じ敵への後続の当たりで演出を繰り返さないため
 
     [Inject]
+    // soundPlayerは敵の咆哮のSEにだけ使う。渡されなければ鳴らさない。
     // statusEffectManagerは加護のオーラにだけ使う。渡されなければオーラを結びつけない(オーラと関係の無い既存テストが渡さないため)
-    public void Construct(BattleIntro_ViewModel viewModel, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState, HpStopperReleaseNoticeState hpStopperReleaseNoticeState, StatusEffectManager statusEffectManager = null)
+    public void Construct(BattleIntro_ViewModel viewModel, BattleMemberManager battleMemberManager, AbilityMotionState abilityMotionState, HpStopperReleaseNoticeState hpStopperReleaseNoticeState, StatusEffectManager statusEffectManager = null, ISoundPlayer soundPlayer = null)
     {
         _viewModel = viewModel;
         _statusEffectManager = statusEffectManager;
+        _soundPlayer = soundPlayer;
         _battleMemberManager = battleMemberManager;
         _abilityMotionState = abilityMotionState;
         _hpStopperReleaseNoticeState = hpStopperReleaseNoticeState;
@@ -162,6 +165,7 @@ public class FieldCharacter_ParentView : MonoBehaviour
             if (entryMotion == null) continue;
 
             entryMotion.PlayRoar();
+            if (entryMotion.RoarSe != SeId.None) _soundPlayer?.PlaySe(entryMotion.RoarSe);
         }
     }
 

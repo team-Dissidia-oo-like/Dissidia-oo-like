@@ -37,6 +37,10 @@ public class StatusInspectCursorSystem
     readonly ReactiveProperty<int> _cursorIndex = new(0);
     public ReadOnlyReactiveProperty<int> CursorIndex => _cursorIndex;
 
+    // 行を開閉したとき流す
+    readonly Subject<Unit> _onConfirmed = new();
+    public Observable<Unit> OnConfirmed => _onConfirmed;
+
     bool _isInspecting;
 
     // 確認モードに入った瞬間の生存キャラ(味方→敵、それぞれPartyIndex順)
@@ -129,6 +133,7 @@ public class StatusInspectCursorSystem
             _expandedEffect = isOpening ? row.Effect : null;
             PublishRows();
         }
+        _onConfirmed.OnNext(Unit.Default);
     }
 
     // 開いていれば閉じ、閉じていれば(他のキャラを閉じてから)開く。開閉後もカーソルは押したキャラの行に残す

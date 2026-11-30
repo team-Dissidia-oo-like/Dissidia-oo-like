@@ -43,8 +43,12 @@ public class EditCursorSystem
     readonly ReactiveProperty<int> _scrollDirection = new(0);
     public ReadOnlyReactiveProperty<int> ScrollDirection => _scrollDirection;
 
+    // Cancel入力で、スクロールモードを抜けたとき・Backへカーソルを合わせたとき流す
+    readonly Subject<Unit> _onCanceled = new();
+    public Observable<Unit> OnCanceled => _onCanceled;
+
     int _maxIndex;
-    int _backIndex;
+    int _backIndex = -1; // Backの位置。Backの無い画面では-1(最初のミッション選択は種類が初期値と同じでOnMenuChangedを通らないため、初期値も-1にする)
     int SetMaxIndex(int newMaxIndex) => _maxIndex = newMaxIndex;
     void OnCursorMoved(Dictionary<Vector, bool> moveVector)
     {
@@ -140,11 +144,13 @@ public class EditCursorSystem
         if(_editMenuManager.IsSelectedInformation.CurrentValue)
         {
             _editMenuManager.ExitScrollMode();
+            _onCanceled.OnNext(Unit.Default);
             return;
         }
         if(_backIndex < 0) return;
 
         _cursorIndex.Value = _backIndex;
+        _onCanceled.OnNext(Unit.Default);
     }
     void OnMenuChanged(CursorSetupData cursorSetupData)
     {

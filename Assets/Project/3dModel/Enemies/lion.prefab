@@ -185,6 +185,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 759c568b9a3db9bf74850dcd24dfbd12, type: 3}
   m_Name: 
   m_EditorClassIdentifier: ScriptsAssembly::EntryMotion_ChildView
+  _roarSe: 4
 --- !u!114 &1381666679068711893
 MonoBehaviour:
   m_ObjectHideFlags: 0
