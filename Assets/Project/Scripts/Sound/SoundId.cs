@@ -16,4 +16,5 @@ public enum SeId
     DamageToEnemy,
     DamageToAlly,
     Heal,
+    AbilityListShown,
 }

@@ -49,6 +49,7 @@ public class BattleMenu_ParentView : MonoBehaviour
 
     BattleMenu_ViewModel _viewModel;
     FieldCharacter_ParentView _fieldCharacterParentView;
+    ISoundPlayer _soundPlayer;
 
     readonly List<AbilitySelect_ChildView> _abilityInstances = new();
 
@@ -62,10 +63,11 @@ public class BattleMenu_ParentView : MonoBehaviour
     bool _isAbilityMenuAnimationFinished;
 
     [Inject]
-    public void Construct(BattleMenu_ViewModel viewModel, FieldCharacter_ParentView fieldCharacterParentView)
+    public void Construct(BattleMenu_ViewModel viewModel, FieldCharacter_ParentView fieldCharacterParentView, ISoundPlayer soundPlayer)
     {
         _viewModel = viewModel;
         _fieldCharacterParentView = fieldCharacterParentView;
+        _soundPlayer = soundPlayer;
 
         _viewModel.AbilitySelectElements.Subscribe(UpdateAbilityElements).AddTo(this);
 
@@ -115,6 +117,8 @@ public class BattleMenu_ParentView : MonoBehaviour
 
     void ShowAbilityElements(List<AbilitySelectElement> elements)
     {
+        _soundPlayer.PlaySe(SeId.AbilityListShown);
+
         var sequence = DOTween.Sequence();
         _showSequence = sequence;
 
