@@ -46,18 +46,6 @@ public class EditSoundTrigger_Test : EditSoundTestFixture
         _soundPlayer.Received(1).PlayBgm(Arg.Any<BgmId>());
     }
 
-    // カーソルが動くと、CursorMoveだけを1回鳴らす
-    [Test]
-    public void カーソルが動くとCursorMoveを鳴らす()
-    {
-        GoToHome();
-        _soundPlayer.ClearReceivedCalls();
-
-        Tap(_keyboard.sKey);
-
-        AssertOnlySe(SeId.CursorMove);
-    }
-
     // カーソルが動かなければ、何も鳴らさない
     [Test]
     public void カーソルが動かなければ鳴らさない()
@@ -67,7 +55,7 @@ public class EditSoundTrigger_Test : EditSoundTestFixture
         AssertNoSe();
     }
 
-    // 確定で画面が変わると、Confirmだけを1回鳴らす(カーソル位置が変わってもCursorMoveは鳴らさない)
+    // 確定で画面が変わると、Confirmだけを1回鳴らす
     [Test]
     public void 確定するとConfirmを鳴らす()
     {
@@ -88,7 +76,7 @@ public class EditSoundTrigger_Test : EditSoundTestFixture
         AssertNoSe();
     }
 
-    // EscでBackへカーソルを合わせると、Cancelだけを1回鳴らす(CursorMoveは鳴らさない)
+    // EscでBackへカーソルを合わせると、Cancelだけを1回鳴らす
     [Test]
     public void EscでBackへ合わせるとCancelを鳴らす()
     {

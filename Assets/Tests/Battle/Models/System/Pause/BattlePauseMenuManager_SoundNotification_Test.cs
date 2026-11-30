@@ -4,7 +4,7 @@ using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// BattlePauseMenuManager.OnCursorMoved / OnConfirmed / OnCanceled を検証する。根拠: ticket-416 実装方針「Modelに足す通知」
+// BattlePauseMenuManager.OnConfirmed / OnCanceled を検証する。根拠: ticket-416 実装方針「Modelに足す通知」
 [TestFixture]
 public class BattlePauseMenuManager_SoundNotification_Test : InputTestFixture
 {
@@ -13,7 +13,6 @@ public class BattlePauseMenuManager_SoundNotification_Test : InputTestFixture
     BattlePauseMenuManager _menu;
     float _timeScale;
 
-    int _moved;
     int _confirmed;
     int _canceled;
     CompositeDisposable _subscriptions;
@@ -29,7 +28,6 @@ public class BattlePauseMenuManager_SoundNotification_Test : InputTestFixture
 
         ResetCounts();
         _subscriptions = new CompositeDisposable();
-        _menu.OnCursorMoved.Subscribe(_ => _moved++).AddTo(_subscriptions);
         _menu.OnConfirmed.Subscribe(_ => _confirmed++).AddTo(_subscriptions);
         _menu.OnCanceled.Subscribe(_ => _canceled++).AddTo(_subscriptions);
     }
@@ -40,75 +38,6 @@ public class BattlePauseMenuManager_SoundNotification_Test : InputTestFixture
         _subscriptions?.Dispose();
         _battleInput?.Dispose();
         base.TearDown();
-    }
-
-    // ---- OnCursorMoved ----
-
-    // カーソルを動かすと1回流れる(上下どちらでも)
-    [TestCase(-1)]
-    [TestCase(1)]
-    public void カーソルを動かすとOnCursorMovedが1回流れる(int delta)
-    {
-        _pauseState.Pause();
-
-        _menu.MoveCursor(delta);
-
-        Assert.AreEqual(1, _moved);
-    }
-
-    // カーソルを動かすたびに1回ずつ流れる
-    [Test]
-    public void 動かすたびにOnCursorMovedが1回ずつ流れる()
-    {
-        _pauseState.Pause();
-
-        _menu.MoveCursor(1);
-        _menu.MoveCursor(1);
-
-        Assert.AreEqual(2, _moved);
-    }
-
-    // ポーズし直してカーソル位置が戻っても流れない
-    [Test]
-    public void ポーズし直して位置が戻ってもOnCursorMovedは流れない()
-    {
-        _pauseState.Pause();
-        _menu.MoveCursor(1);
-        _pauseState.Resume();
-        ResetCounts();
-
-        _pauseState.Pause();
-
-        Assert.AreEqual(1, _menu.CursorIndex.CurrentValue, "前提: 位置が戻っていること");
-        Assert.AreEqual(0, _moved);
-    }
-
-    // リタイアの確定で最終確認へ進み、カーソル位置が戻っても流れない
-    [Test]
-    public void 最終確認へ進んで位置が戻ってもOnCursorMovedは流れない()
-    {
-        _pauseState.Pause();
-        _menu.MoveCursor(1);
-        ResetCounts();
-
-        _menu.Confirm();
-
-        Assert.AreEqual(1, _menu.CursorIndex.CurrentValue, "前提: 位置が戻っていること");
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 最終確認をやめてカーソル位置が戻っても流れない
-    [Test]
-    public void 最終確認をやめて位置が戻ってもOnCursorMovedは流れない()
-    {
-        EnterRetireConfirm();
-        _menu.MoveCursor(1);
-        ResetCounts();
-
-        _menu.Cancel();
-
-        Assert.AreEqual(1, _menu.CursorIndex.CurrentValue, "前提: 位置が戻っていること");
-        Assert.AreEqual(0, _moved);
     }
 
     // ---- OnConfirmed ----
@@ -243,7 +172,6 @@ public class BattlePauseMenuManager_SoundNotification_Test : InputTestFixture
 
     void ResetCounts()
     {
-        _moved = 0;
         _confirmed = 0;
         _canceled = 0;
     }

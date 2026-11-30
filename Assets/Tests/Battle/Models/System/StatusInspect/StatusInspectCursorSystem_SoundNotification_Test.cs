@@ -7,7 +7,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
-// StatusInspectCursorSystem.OnCursorMoved / OnConfirmed を検証する。根拠: ticket-416 実装方針「Modelに足す通知」
+// StatusInspectCursorSystem.OnConfirmed を検証する。根拠: ticket-416 実装方針「Modelに足す通知」
 [TestFixture]
 public class StatusInspectCursorSystem_SoundNotification_Test : InputTestFixture
 {
@@ -18,7 +18,6 @@ public class StatusInspectCursorSystem_SoundNotification_Test : InputTestFixture
     BattleInput _battleInput;
     StatusInspectCursorSystem _system;
 
-    int _moved;
     int _confirmed;
     CompositeDisposable _subscriptions;
 
@@ -50,10 +49,8 @@ public class StatusInspectCursorSystem_SoundNotification_Test : InputTestFixture
         var cursorSystem = new BattleCursorSystem(_battleInput, menuManager);
         _system = new StatusInspectCursorSystem(_battleInput, cursorSystem, memberManager, _statusEffectManager);
 
-        _moved = 0;
         _confirmed = 0;
         _subscriptions = new CompositeDisposable();
-        _system.OnCursorMoved.Subscribe(_ => _moved++).AddTo(_subscriptions);
         _system.OnConfirmed.Subscribe(_ => _confirmed++).AddTo(_subscriptions);
     }
 
@@ -66,95 +63,6 @@ public class StatusInspectCursorSystem_SoundNotification_Test : InputTestFixture
             if (obj != null) Object.DestroyImmediate(obj);
         }
         base.TearDown();
-    }
-
-    // ---- OnCursorMoved ----
-
-    // 確認中にカーソルが動くと1回だけ流れる
-    [Test]
-    public void 確認中に動くとOnCursorMovedが1回流れる()
-    {
-        Press(_keyboard.dKey);
-
-        Tap(_keyboard.sKey);
-
-        Assert.AreEqual(1, _moved);
-    }
-
-    // 先頭で上を押しても流れない
-    [Test]
-    public void 先頭で上を押してもOnCursorMovedは流れない()
-    {
-        Press(_keyboard.dKey);
-
-        Tap(_keyboard.wKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 末尾で下を押しても流れない
-    [Test]
-    public void 末尾で下を押してもOnCursorMovedは流れない()
-    {
-        Press(_keyboard.dKey);
-        Tap(_keyboard.sKey);
-        _moved = 0;
-
-        Tap(_keyboard.sKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 確認中でなければ、上下を押しても流れない
-    [Test]
-    public void 確認中でなければOnCursorMovedは流れない()
-    {
-        Tap(_keyboard.sKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 下を押したままDで確認画面を開いても流れない
-    [Test]
-    public void 下を押したまま開いてもOnCursorMovedは流れない()
-    {
-        Press(_keyboard.sKey);
-
-        Press(_keyboard.dKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 確認画面を閉じてカーソルが先頭へ戻っても流れない
-    [Test]
-    public void 閉じて先頭へ戻ってもOnCursorMovedは流れない()
-    {
-        Press(_keyboard.dKey);
-        Tap(_keyboard.sKey);
-        _moved = 0;
-
-        Release(_keyboard.dKey);
-
-        Assert.AreEqual(0, _system.CursorIndex.CurrentValue, "前提: 先頭へ戻っていること");
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 上のキャラが閉じて行がずれ、カーソル位置の番号が変わっても流れない(一覧の更新による位置の変化)
-    [Test]
-    public void 行の開閉でカーソル位置がずれてもOnCursorMovedは流れない()
-    {
-        ApplyBuffToAlly();
-        Press(_keyboard.dKey);
-        Tap(_keyboard.enterKey); // 味方を開く: [味方, 効果, 敵]
-        Tap(_keyboard.sKey);
-        Tap(_keyboard.sKey);
-        Assert.AreEqual(2, _system.CursorIndex.CurrentValue, "前提: 敵の行にいること");
-        _moved = 0;
-
-        Tap(_keyboard.enterKey); // 敵を開くと味方が閉じる
-
-        Assert.AreEqual(1, _system.CursorIndex.CurrentValue, "前提: 行がずれてカーソル位置が変わっていること");
-        Assert.AreEqual(0, _moved);
     }
 
     // ---- OnConfirmed ----

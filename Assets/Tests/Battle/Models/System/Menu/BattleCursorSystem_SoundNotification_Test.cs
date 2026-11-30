@@ -6,7 +6,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
 
-// BattleCursorSystem.OnCursorMoved / OnEnemyTargetShortcut を検証する。根拠: ticket-416 実装方針「Modelに足す通知」
+// BattleCursorSystem.OnEnemyTargetShortcut を検証する。根拠: ticket-416 実装方針「Modelに足す通知」
 [TestFixture]
 public class BattleCursorSystem_SoundNotification_Test : InputTestFixture
 {
@@ -22,7 +22,6 @@ public class BattleCursorSystem_SoundNotification_Test : InputTestFixture
     BattleMenuManager _battleMenuManager;
     BattleCursorSystem _battleCursorSystem;
 
-    int _moved;
     int _shortcut;
     CompositeDisposable _subscriptions;
 
@@ -46,10 +45,8 @@ public class BattleCursorSystem_SoundNotification_Test : InputTestFixture
         _battleInput = new BattleInput();
         _battleCursorSystem = new BattleCursorSystem(_battleInput, _battleMenuManager);
 
-        _moved = 0;
         _shortcut = 0;
         _subscriptions = new CompositeDisposable();
-        _battleCursorSystem.OnCursorMoved.Subscribe(_ => _moved++).AddTo(_subscriptions);
         _battleCursorSystem.OnEnemyTargetShortcut.Subscribe(_ => _shortcut++).AddTo(_subscriptions);
     }
 
@@ -62,164 +59,6 @@ public class BattleCursorSystem_SoundNotification_Test : InputTestFixture
             Object.DestroyImmediate(obj);
         }
         base.TearDown();
-    }
-
-    // ---- OnCursorMoved ----
-
-    // アビリティカーソルが動くと1回だけ流れる(キーを離しても増えない)
-    [Test]
-    public void アビリティカーソルが動くとOnCursorMovedが1回流れる()
-    {
-        Tap(_keyboard.sKey);
-
-        Assert.AreEqual(1, _moved);
-    }
-
-    // 動くたびに1回ずつ流れる
-    [Test]
-    public void 動くたびにOnCursorMovedが1回ずつ流れる()
-    {
-        Tap(_keyboard.sKey);
-        Tap(_keyboard.wKey);
-
-        Assert.AreEqual(2, _moved);
-    }
-
-    // アビリティの先頭で上を押しても流れない
-    [Test]
-    public void アビリティの先頭で上を押してもOnCursorMovedは流れない()
-    {
-        Tap(_keyboard.wKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // アビリティの末尾で下を押しても流れない
-    [Test]
-    public void アビリティの末尾で下を押してもOnCursorMovedは流れない()
-    {
-        Tap(_keyboard.sKey);
-        _moved = 0;
-
-        Tap(_keyboard.sKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // アビリティ一覧が空のときは、上下を押しても流れない
-    [Test]
-    public void アビリティ一覧が空ならOnCursorMovedは流れない()
-    {
-        ClearAbilities();
-
-        Tap(_keyboard.sKey);
-        Tap(_keyboard.wKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 下を押したまま左を押しても、カーソルは動かないので増えない
-    [Test]
-    public void 下を押したまま左を押してもOnCursorMovedは増えない()
-    {
-        Press(_keyboard.sKey);
-        Press(_keyboard.aKey);
-
-        Assert.AreEqual(1, _moved);
-    }
-
-    // 左右だけでは流れない
-    [Test]
-    public void 左右だけではOnCursorMovedは流れない()
-    {
-        Tap(_keyboard.aKey);
-        Tap(_keyboard.dKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // Q/Eで敵ターゲットカーソルが動いても流れない
-    [Test]
-    public void QとEではOnCursorMovedは流れない()
-    {
-        Tap(_keyboard.eKey);
-        Tap(_keyboard.qKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 確認画面の表示中に上下を押しても流れない
-    [Test]
-    public void 確認画面の表示中はOnCursorMovedが流れない()
-    {
-        Press(_keyboard.dKey);
-
-        Tap(_keyboard.sKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 次の手番で一覧が更新されてカーソルが先頭へ戻っても流れない
-    [Test]
-    public void 一覧の更新で先頭へ戻ってもOnCursorMovedは流れない()
-    {
-        Tap(_keyboard.sKey);
-        _moved = 0;
-
-        StartSelection(_actor, _ally, _enemy0, _enemy1);
-
-        Assert.AreEqual(0, _battleCursorSystem.AbilityCursorIndex.CurrentValue, "前提: 先頭へ戻っていること");
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 味方ターゲットカーソルが動くと1回流れる
-    [Test]
-    public void 味方ターゲットカーソルが動くとOnCursorMovedが1回流れる()
-    {
-        EnterAllySelect();
-
-        Tap(_keyboard.sKey);
-
-        Assert.AreEqual(1, _moved);
-    }
-
-    // 味方ターゲットの先頭で上を押しても流れない
-    [Test]
-    public void 味方ターゲットの先頭で上を押してもOnCursorMovedは流れない()
-    {
-        EnterAllySelect();
-
-        Tap(_keyboard.wKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 味方ターゲットの末尾で下を押しても流れない
-    [Test]
-    public void 味方ターゲットの末尾で下を押してもOnCursorMovedは流れない()
-    {
-        EnterAllySelect();
-        Tap(_keyboard.sKey);
-        _moved = 0;
-
-        Tap(_keyboard.sKey);
-
-        Assert.AreEqual(0, _moved);
-    }
-
-    // 味方選択をやめて入り直し、味方ターゲットカーソルが先頭へ戻っても流れない
-    [Test]
-    public void 味方選択に入り直して先頭へ戻ってもOnCursorMovedは流れない()
-    {
-        EnterAllySelect();
-        Tap(_keyboard.sKey);
-        Tap(_keyboard.escapeKey);
-        _moved = 0;
-
-        Tap(_keyboard.enterKey);
-
-        Assert.AreEqual(0, _battleCursorSystem.AllyTargetCursorIndex.CurrentValue, "前提: 先頭へ戻っていること");
-        Assert.AreEqual(0, _moved);
     }
 
     // ---- OnEnemyTargetShortcut ----
@@ -328,7 +167,6 @@ public class BattleCursorSystem_SoundNotification_Test : InputTestFixture
         Tap(_keyboard.sKey);
         Tap(_keyboard.enterKey);
         Assert.IsTrue(_battleMenuManager.IsSelectingAlly.CurrentValue, "前提: 味方選択に入っていること");
-        _moved = 0;
         _shortcut = 0;
     }
 

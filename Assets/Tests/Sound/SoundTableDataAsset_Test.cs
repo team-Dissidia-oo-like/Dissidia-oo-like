@@ -113,7 +113,6 @@ public class SoundTableDataAsset_Test
     }
 
     // 複数登録されていても、IDに合うSEが引ける
-    [TestCase(SeId.CursorMove)]
     [TestCase(SeId.Confirm)]
     [TestCase(SeId.Cancel)]
     [TestCase(SeId.LionRoar)]
@@ -138,7 +137,7 @@ public class SoundTableDataAsset_Test
     [Test]
     public void TryGetSe_登録の無いNoneはfalse()
     {
-        Register("_ses", SeId.CursorMove, CreateClip(), 1f);
+        Register("_ses", SeId.Confirm, CreateClip(), 1f);
 
         Assert.IsFalse(_table.TryGetSe(SeId.None, out _));
     }

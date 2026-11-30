@@ -146,15 +146,6 @@ public class BattleSoundTrigger_Test : InputTestFixture
 
     // ---- アビリティ選択 ----
 
-    // アビリティカーソルが動くと、CursorMoveだけを1回鳴らす
-    [Test]
-    public void アビリティカーソルが動くとCursorMoveを鳴らす()
-    {
-        Tap(_keyboard.sKey);
-
-        AssertOnlySe(SeId.CursorMove);
-    }
-
     // カーソルが端で動かなければ鳴らさない
     [Test]
     public void カーソルが動かなければ鳴らさない()
@@ -162,17 +153,6 @@ public class BattleSoundTrigger_Test : InputTestFixture
         Tap(_keyboard.wKey);
 
         AssertNoSe();
-    }
-
-    // 味方ターゲットカーソルが動くと、CursorMoveだけを1回鳴らす
-    [Test]
-    public void 味方ターゲットカーソルが動くとCursorMoveを鳴らす()
-    {
-        EnterAllySelect();
-
-        Tap(_keyboard.sKey);
-
-        AssertOnlySe(SeId.CursorMove);
     }
 
     // アビリティを確定すると、Confirmだけを1回鳴らす
@@ -275,17 +255,6 @@ public class BattleSoundTrigger_Test : InputTestFixture
         AssertOnlySe(SeId.Confirm);
     }
 
-    // 確認画面のカーソルが動くと、CursorMoveだけを1回鳴らす
-    [Test]
-    public void 確認画面のカーソルが動くとCursorMoveを鳴らす()
-    {
-        OpenInspect();
-
-        Tap(_keyboard.sKey);
-
-        AssertOnlySe(SeId.CursorMove);
-    }
-
     // 確認画面で行を開くと、Confirmだけを1回鳴らす
     [Test]
     public void 確認画面で行を開くとConfirmを鳴らす()
@@ -317,17 +286,6 @@ public class BattleSoundTrigger_Test : InputTestFixture
         _pauseState.Resume();
 
         AssertNoSe();
-    }
-
-    // ポーズメニューのカーソルが動くと、CursorMoveだけを1回鳴らす
-    [Test]
-    public void ポーズメニューのカーソルが動くとCursorMoveを鳴らす()
-    {
-        OpenPause();
-
-        _pauseMenuManager.MoveCursor(1);
-
-        AssertOnlySe(SeId.CursorMove);
     }
 
     // ポーズメニューの確定で、Confirmだけを1回鳴らす
