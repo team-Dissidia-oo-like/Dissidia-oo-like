@@ -32,6 +32,14 @@ public class BattleMenuManager
     readonly Subject<BattleAbilitySelection> _onSelectionConfirmed = new();
     public Observable<BattleAbilitySelection> OnSelectionConfirmed => _onSelectionConfirmed;
 
+    // 確定が受け付けられたとき流す(味方選択への遷移を含む)
+    readonly Subject<Unit> _onConfirmed = new();
+    public Observable<Unit> OnConfirmed => _onConfirmed;
+
+    // 味方選択をやめたとき流す
+    readonly Subject<Unit> _onCanceled = new();
+    public Observable<Unit> OnCanceled => _onCanceled;
+
     // アビリティ一覧の非表示演出(選択されたアビリティの退場演出)が完了しているかどうか。
     // Viewが演出の開始/終了に合わせてNotifyAbilityMenuHiddenを呼び、BattleLoopはこれがtrueになるまで
     // EndTurn(ターンノードの消化)を待機する。
@@ -108,6 +116,7 @@ public class BattleMenuManager
                 .Select((target, index) => new TargetSelectElement(target, index))
                 .ToList();
             _isSelectingAlly.Value = true;
+            _onConfirmed.OnNext(Unit.Default);
             return;
         }
 
@@ -115,6 +124,7 @@ public class BattleMenuManager
         // View側の状態更新(LastConfirmedAbilityの確定→一覧クリアによる非表示演出の開始)を必ず先に完了させる
         LastConfirmedAbility = ability;
         _abilitySelectElements.Value = new List<AbilitySelectElement>();
+        _onConfirmed.OnNext(Unit.Default);
         _onSelectionConfirmed.OnNext(new BattleAbilitySelection(ability, enemyTarget, null));
     }
 
@@ -130,6 +140,7 @@ public class BattleMenuManager
         // View側の状態更新(LastConfirmedAbilityの確定→一覧クリアによる非表示演出の開始)を必ず先に完了させる
         LastConfirmedAbility = _pendingAbility;
         _abilitySelectElements.Value = new List<AbilitySelectElement>();
+        _onConfirmed.OnNext(Unit.Default);
         _onSelectionConfirmed.OnNext(new BattleAbilitySelection(_pendingAbility, _pendingEnemyTarget, allyTarget));
         _isSelectingAlly.Value = false;
     }
@@ -139,6 +150,7 @@ public class BattleMenuManager
     {
         if (!_isSelectingAlly.Value) return;
         _isSelectingAlly.Value = false;
+        _onCanceled.OnNext(Unit.Default);
     }
 }
 
