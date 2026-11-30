@@ -9,7 +9,7 @@ public class EditCursorSystem
     {
         _editMenuManager = editMenuManager;
 
-        editInput.MoveValue.Subscribe(moveVector => OnCursorMoved(moveVector));
+        editInput.MoveValue.Subscribe(moveVector => MoveCursor(moveVector));
 
         editInput.OnFireEvent.Subscribe(_ => Onconfirmed());
 
@@ -54,7 +54,7 @@ public class EditCursorSystem
     int _maxIndex;
     int _backIndex;
     int SetMaxIndex(int newMaxIndex) => _maxIndex = newMaxIndex;
-    void OnCursorMoved(Dictionary<Vector, bool> moveVector)
+    void MoveCursor(Dictionary<Vector, bool> moveVector)
     {
         //スクロールモード中は上下キーがテキストスクロールに割り当たるため、カーソル移動とは別扱いにする
         if(_currentCursorType.Value == EditMenuType.EnemyInformation && _editMenuManager.IsSelectedInformation.CurrentValue)
