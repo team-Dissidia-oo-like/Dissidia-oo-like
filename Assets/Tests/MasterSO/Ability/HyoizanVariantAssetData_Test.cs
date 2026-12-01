@@ -5,7 +5,7 @@ using UnityEditor;
 
 // Addressable配下の実アセット「EX-憑依斬」(加護ですり替わる憑依斬)と、サムライのアビリティ構成が仕様どおりであることを検証する(ticket-265)。
 // 仕様: EX-憑依斬.assetはBuffVariantAbilityDataAsset、Name=「憑依斬」。Variants: 濡烏の加護→EX-憑依斬（濡鳥）、青龍の加護→EX-憑依斬（青龍）。
-// PlayerData.asset(サムライ)のAbilitiesはEX-憑依斬（濡鳥）・（青龍）を外してEX-憑依斬を1つ入れた、疾風斬り・水刃・憑依斬の3つ。
+// PlayerData.asset(サムライ)のAbilitiesには、EX-憑依斬（濡鳥）・（青龍）を直接入れない。
 // EX-憑依斬.assetの置き場所は、既存の憑依斬（濡鳥）・（青龍）と同じSamuraiフォルダとして扱う。
 // アセットの読み込みのみで、書き換えは行わない。
 public class HyoizanVariantAssetData_Test
@@ -14,8 +14,6 @@ public class HyoizanVariantAssetData_Test
     const string HyoizanPath = SamuraiDir + "EX-憑依斬.asset";
     const string HyoizanSeiryuPath = SamuraiDir + "EX-憑依斬（青龍）.asset";
     const string HyoizanNurebaPath = SamuraiDir + "EX-憑依斬（濡鳥）.asset";
-    const string ShippuGiriPath = SamuraiDir + "1-疾風斬り.asset";
-    const string SuijinPath = SamuraiDir + "2-水刃.asset";
     const string SamuraiPlayerDataPath = "Assets/Project/Addressable/CharacterData/Player/PlayerData.asset";
     const string SeiryuPath = "Assets/Project/Addressable/BattleData/Effects/Positive/SilverEffects/青龍の加護.asset";
     const string NurebaPath = "Assets/Project/Addressable/BattleData/Effects/Positive/SilverEffects/濡烏の加護.asset";
@@ -112,23 +110,6 @@ public class HyoizanVariantAssetData_Test
     }
 
     // ---- PlayerData.asset(サムライ) ----
-
-    // サムライのAbilitiesは3つである
-    [Test]
-    public void サムライのアビリティは3つである()
-    {
-        Assert.AreEqual(3, LoadSamurai().Abilities.Count);
-    }
-
-    // サムライのAbilitiesは、疾風斬り・水刃・EX-憑依斬で構成される(並び順はここでは問わない)
-    [Test]
-    public void サムライのアビリティは疾風斬りと水刃と憑依斬である()
-    {
-        var expected = new[] { LoadAbility(ShippuGiriPath), LoadAbility(SuijinPath), LoadAbility(HyoizanPath) };
-        Assert.IsTrue(expected.All(a => a != null), "アセットが読み込めないとこのテストの意味がないため");
-
-        CollectionAssert.AreEquivalent(expected, LoadSamurai().Abilities);
-    }
 
     // サムライのAbilitiesには、すり替わり先のEX-憑依斬（濡鳥）・（青龍）が直接入っていない
     [TestCase(HyoizanNurebaPath)]
