@@ -7,7 +7,7 @@ using UnityEngine;
 
 // 味方6体の通常攻撃(使用回数を消費しないアビリティ)の実アセットが、方針どおりの値・登録・モーションになっていることと、
 // 使用回数・大地の魔力・EXチャージの中で方針どおりに働くことの検証。
-// 根拠: チケット#418本文「実装方針」
+// 根拠: チケット#418本文「実装方針」(ボルテージャーの型・威力は、変更した#420本文「実装方針」。段階ごとの値はVoltagerNormalAttackAssets_Test)
 // アセットの読み込みのみで、書き換えは行わない。
 //
 // 決め方:
@@ -61,11 +61,16 @@ public class NormalAttackAssets_Test
 
     // ---- アセットの値 ----
 
-    // 通常攻撃が、派生型ではないAbilityDataAssetとして所定のパスにある
-    [TestCaseSource(nameof(Characters))]
-    public void 通常攻撃のアセットがAbilityDataAssetとして所定のパスにある(string character)
+    // 通常攻撃が、ボルテージャーはVoltageTieredAbilityDataAsset、他の5体は派生型ではないAbilityDataAssetとして所定のパスにある
+    [TestCase("Knight", typeof(AbilityDataAsset))]
+    [TestCase("Samurai", typeof(AbilityDataAsset))]
+    [TestCase("Voltager", typeof(VoltageTieredAbilityDataAsset))]
+    [TestCase("Thief", typeof(AbilityDataAsset))]
+    [TestCase("Mage", typeof(AbilityDataAsset))]
+    [TestCase("HealMage", typeof(AbilityDataAsset))]
+    public void 通常攻撃のアセットがキャラごとの型で所定のパスにある(string character, System.Type expected)
     {
-        Assert.AreEqual(typeof(AbilityDataAsset), LoadNormalAttack(character).GetType());
+        Assert.AreEqual(expected, LoadNormalAttack(character).GetType());
     }
 
     // 表示名は「通常攻撃」
@@ -89,11 +94,16 @@ public class NormalAttackAssets_Test
         Assert.AreEqual(0, LoadNormalAttack(character).ChargeRequired);
     }
 
-    // 威力は50
-    [TestCaseSource(nameof(Characters))]
-    public void Power_50である(string character)
+    // 威力は、ボルテージャーは1発30、他の5体は50
+    [TestCase("Knight", 50f)]
+    [TestCase("Samurai", 50f)]
+    [TestCase("Voltager", 30f)]
+    [TestCase("Thief", 50f)]
+    [TestCase("Mage", 50f)]
+    [TestCase("HealMage", 50f)]
+    public void Power_キャラごとの威力である(string character, float expected)
     {
-        Assert.AreEqual(50f, LoadNormalAttack(character).Power, 0.0001f);
+        Assert.AreEqual(expected, LoadNormalAttack(character).Power, 0.0001f);
     }
 
     // 攻撃回数は1
