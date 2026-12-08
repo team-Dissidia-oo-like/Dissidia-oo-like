@@ -9,6 +9,8 @@ public interface IAbilityContext
     IReadOnlyList<ICharacterBuffState> Enemies { get; }
     int GetSelfSpecialParameterValue(SpecialParameterDataAsset parameter);
     int GetSelfCurrentHp();
+    // 使用者の最大HP(EX-グラビティの威力に使う)。既定は0(最大HPを扱わない文脈)
+    int GetSelfMaxHp() => 0;
     // 使用者の、このアビリティの残り使用回数。無制限(または数えていない)ならnull
     int? GetSelfRemainingUses(AbilityDataAsset ability);
     // 使用者の、このアビリティ(EX)のチャージ残量。チャージ無し(または数えていない)ならnull。既定は数えていない
@@ -101,6 +103,7 @@ public class AbilityContext : IAbilityContext
         _specialParameterManager.GetValue(_self.Id, parameter);
 
     public int GetSelfCurrentHp() => _self.CurrentHp.CurrentValue;
+    public int GetSelfMaxHp() => _self.MaxHp;
 
     public int? GetSelfRemainingUses(AbilityDataAsset ability) => _abilityUseManager?.GetRemaining(_self.Id, ability);
     public int? GetSelfCharge(AbilityDataAsset ability) => _exChargeManager?.GetCharge(_self.Id, ability);
