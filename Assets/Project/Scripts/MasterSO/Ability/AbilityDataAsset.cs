@@ -21,6 +21,10 @@ public class AbilityDataAsset : ScriptableObject
     // 実際の値はAttackの増減・相手のDefense・耐性などで変わる(AbilityExecutor.CalculateDamagePerHit)
     [Tooltip("持ち主が素のAttackで、Defense 100の相手に1発当てたときのダメージ(回復技は回復量)")]
     public float Power;
+    // 固定ダメージの技か(例: EX-グラビティ)。trueなら、対象の防御・属性耐性・攻撃タイプ耐性と被ダメージを減らす効果(気合も使わない)を無視し、
+    // クリティカルにならず、弱点の印も付かない。使用者のAttackの増減・与ダメージの倍率と、対象の被ダメージを増やす効果は掛かる
+    [Tooltip("固定ダメージの技か。対象の防御・耐性・軽減を無視し、クリティカルにならない")]
+    public bool IsFixedDamage;
     public int AttackCount;
     public AttackType AttackType;
     public AttributeType Attribute;
