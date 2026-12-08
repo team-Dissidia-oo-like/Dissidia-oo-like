@@ -17,8 +17,8 @@ public interface IAbilityContext
     bool WillSelfSkipUseCost() => false;
 
     // characterIdが今受けるダメージにかかる軽減の倍率(敵AIの予測用)。includeOneHitがfalseなら最初の1ヒットで解除される軽減を含めない。
-    // 既定は軽減なし
-    float GetDamageTakenMultiplier(string characterId, bool includeOneHit) => 1f;
+    // ignoreReductionsがtrue(固定ダメージの技)なら、被ダメージを減らす効果を含めず、増やす効果だけを掛ける。既定は軽減なし
+    float GetDamageTakenMultiplier(string characterId, bool includeOneHit, bool ignoreReductions = false) => 1f;
 
     // characterIdが今与えるダメージにかかる倍率(敵AIの予測用。D-244・D-245)。既定は変化なし
     float GetDamageDealtMultiplier(string characterId) => 1f;
@@ -27,9 +27,10 @@ public interface IAbilityContext
     float GetAttackMultiplier(string characterId) => 1f;
 
     // 敵AIの予測用に、abilityが付けるデバフ(TriggeredDebuffs)を付けた後のtargetと、そのtargetが受けるダメージの倍率を返す(D-269)。
-    // includeOneHitはGetDamageTakenMultiplierと同じ。本物の状態は変えない。既定はデバフを付けない(今の状態のまま)
+    // includeOneHitはGetDamageTakenMultiplierと同じ。固定ダメージの技(ability.IsFixedDamage)なら被ダメージを減らす効果を含めない。
+    // 本物の状態は変えない。既定はデバフを付けない(今の状態のまま)
     PredictedTarget PredictTarget(AbilityDataAsset ability, CharacterStatus target, bool includeOneHit) =>
-        new(target, GetDamageTakenMultiplier(target.Id, includeOneHit));
+        new(target, GetDamageTakenMultiplier(target.Id, includeOneHit, ability.IsFixedDamage));
 }
 
 // 敵AIの予測で使う、技のデバフを付けた後の対象(PredictTarget)
@@ -106,8 +107,8 @@ public class AbilityContext : IAbilityContext
     // AbilityExecutorと同じく、最初に付いている次アビリティバフだけを見る
     public bool WillSelfSkipUseCost() =>
         _statusEffectManager.GetActiveEffects(_self.Id).FirstOrDefault(e => e.Asset is NextAbilityBuffDataAsset)?.Asset is NextAbilityBuffDataAsset { SkipUseCost: true };
-    public float GetDamageTakenMultiplier(string characterId, bool includeOneHit) =>
-        _statusEffectManager.GetDamageTakenMultiplier(characterId, includeOneHit);
+    public float GetDamageTakenMultiplier(string characterId, bool includeOneHit, bool ignoreReductions = false) =>
+        _statusEffectManager.GetDamageTakenMultiplier(characterId, includeOneHit, ignoreReductions);
     public float GetDamageDealtMultiplier(string characterId) =>
         _statusEffectManager.GetDamageDealtMultiplier(characterId);
     public float GetAttackMultiplier(string characterId) =>
@@ -126,6 +127,6 @@ public class AbilityContext : IAbilityContext
                 preview.TryApply(copy.Id, debuff, _self);
             }
         }
-        return new PredictedTarget(copy, preview.GetDamageTakenMultiplier(copy.Id, includeOneHit));
+        return new PredictedTarget(copy, preview.GetDamageTakenMultiplier(copy.Id, includeOneHit, ability.IsFixedDamage));
     }
 }
