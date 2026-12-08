@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 自身のHPに、ボルテージの段階に比例した割合ダメージを与える(例: EX-グラビティ)
+// 威力を、使用者自身の現在HPとボルテージの段階から決める(例: EX-グラビティ)。使用者自身はダメージを受けない(名前の「SelfDamage」は自傷の意味ではない)
 [CreateAssetMenu(fileName = "VoltageScaledSelfDamageAbilityData", menuName = "Scriptable Objects/Ability/VoltageScaledSelfDamageAbilityDataAsset")]
 public class VoltageScaledSelfDamageAbilityDataAsset : AbilityDataAsset
 {
