@@ -234,12 +234,15 @@ public static class AbilityExecutor
                     targetDamages.Add(new AbilityHitTargetDamage(target, CalculateRoundedHealPerHit(powerPerHit, user), isHeal: true));
                     continue;
                 }
-                var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions);
-                var isCritical = CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
-                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier * dealtMultiplier * damageMultiplier * hitMultiplier, isCritical, attackMultiplier);
+                // 固定ダメージの技は、対象の被ダメージを減らす効果を掛けず使いもしない。クリティカルの判定もしない(乱数も引かない)
+                var isFixed = ability.IsFixedDamage;
+                var taken = statusEffectManager.ResolveDamageTaken(target.Id, usedReductions, ignoreReductions: isFixed);
+                var isCritical = !isFixed && CriticalRule.Roll(statusEffectManager.GetCriticalRate(user.Id, target.Id), random);
+                var hitDamage = CalculateRoundedDamagePerHit(powerPerHit, user, target, ability.AttackType, ability.Attribute, taken.Multiplier * dealtMultiplier * damageMultiplier * hitMultiplier, isCritical, attackMultiplier, isFixed);
                 if (remainingHp != null) remainingHp[target] -= hitDamage;
-                // 弱点の印は、ダメージ計算と同じ時点の耐性で決める(D-225)。相手チームの対象だけで、味方への技は数えない
-                var isWeakness = target.Team != user.Team && target.IsWeakTo(ability.Attribute);
+                // 弱点の印は、ダメージ計算と同じ時点の耐性で決める(D-225)。相手チームの対象だけで、味方への技は数えない。
+                // 固定ダメージの技は耐性を見ないので付けない
+                var isWeakness = !isFixed && target.Team != user.Team && target.IsWeakTo(ability.Attribute);
                 targetDamages.Add(new AbilityHitTargetDamage(target, hitDamage, onLanded: CreateConsumeAction(statusEffectManager, target, taken), isCritical: isCritical, isWeakness: isWeakness));
             }
             hits.Add(new AbilityHit(targetDamages));
@@ -296,7 +299,8 @@ public static class AbilityExecutor
     // 予測の1発。対象と被ダメージの倍率は、PredictTargetで得たデバフ後のもの
     static int PredictHit(AbilityDataAsset ability, float power, CharacterStatus user, PredictedTarget predicted, IAbilityContext context) =>
         CalculateRoundedDamagePerHit(power, user, predicted.Target, ability.AttackType, ability.Attribute,
-            predicted.DamageTakenMultiplier * context.GetDamageDealtMultiplier(user.Id), attackMultiplier: context.GetAttackMultiplier(user.Id));
+            predicted.DamageTakenMultiplier * context.GetDamageDealtMultiplier(user.Id), attackMultiplier: context.GetAttackMultiplier(user.Id),
+            isFixedDamage: ability.IsFixedDamage);
 
     // 全ヒットの合計の予測。1ヒットで解除される軽減(気合)は最初の1ヒットだけに掛ける。敵AIの「倒せる」判定が使う(D-196)。
     // 予測のために軽減の効果は使わない(外さない)
@@ -310,8 +314,8 @@ public static class AbilityExecutor
         return firstHit + PredictHit(ability, power, user, context.PredictTarget(ability, target, includeOneHit: false), context) * (attackCount - 1);
     }
 
-    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f) =>
-        ToWholeAmount(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical, attackMultiplier));
+    static int CalculateRoundedDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f, bool isFixedDamage = false) =>
+        ToWholeAmount(CalculateDamagePerHit(power, user, target, attackType, attribute, damageTakenMultiplier, isCritical, attackMultiplier, isFixedDamage));
 
     // floatの掛け算の誤差で、ちょうどの値(50など)が49.99999になっても切り捨てで1減らないよう、切り捨ての前に足す値
     const float FloorTolerance = 1e-4f;
@@ -353,13 +357,15 @@ public static class AbilityExecutor
     // damageTakenMultiplierには、呼び出し側が使用者の与ダメージ倍率(D-244)も掛けて渡す
     // トラップ(TrapExecutor)も同じ式を使う(D-160)。乱数は引かず、クリティカルかは判定済みの値を受け取る(予測・トラップは常にfalse。D-214)
     // attackMultiplierは使用者の攻撃力に掛ける倍率(加速)。トラップは掛けない(既定の1)
-    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f)
+    // isFixedDamage(固定ダメージの技)なら、対象の防御・属性耐性・攻撃タイプ耐性を見ない(倍率1)。
+    // 被ダメージを減らす効果を外すのは呼び出し側(damageTakenMultiplierを求めるとき)
+    internal static float CalculateDamagePerHit(float power, CharacterStatus user, CharacterStatus target, AttackType attackType, AttributeType attribute, float damageTakenMultiplier = 1f, bool isCritical = false, float attackMultiplier = 1f, bool isFixedDamage = false)
     {
         // Defenseが上限を超えても負にしない(Attackが負のときに掛け合わせて正のダメージに戻らないように)
-        var defenseMultiplier = Math.Max(0f, (DefenseCap - target.Defense) / (DefenseCap - BenchmarkDefense));
+        var defenseMultiplier = isFixedDamage ? 1f : Math.Max(0f, (DefenseCap - target.Defense) / (DefenseCap - BenchmarkDefense));
         var rawDamage = power * AttackRatio(user) * attackMultiplier * defenseMultiplier;
-        var attributeMultiplier = 1f - target.GetAttributeResistance(attribute);
-        var attackTypeMultiplier = 1f - target.GetAttackTypeResistance(attackType);
+        var attributeMultiplier = isFixedDamage ? 1f : 1f - target.GetAttributeResistance(attribute);
+        var attackTypeMultiplier = isFixedDamage ? 1f : 1f - target.GetAttackTypeResistance(attackType);
         var criticalMultiplier = isCritical ? CriticalRule.Multiplier : 1f;
         return Math.Max(0f, rawDamage * attributeMultiplier * attackTypeMultiplier * damageTakenMultiplier * criticalMultiplier);
     }
