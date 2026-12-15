@@ -343,11 +343,16 @@ public class StatusEffectManager
     }
 
     // characterIdが今受けるダメージにかかる軽減の倍率(予測用。効果は使わない)。
-    // includeOneHitがfalseなら、最初の1ヒットで解除される軽減(気合)を含めない
-    public float GetDamageTakenMultiplier(string characterId, bool includeOneHit) =>
+    // includeOneHitがfalseなら、最初の1ヒットで解除される軽減(気合)を含めない。
+    // ignoreReductionsがtrueなら、被ダメージを減らす効果(倍率1未満)を掛けず、増やす効果だけを掛ける(固定ダメージの技)
+    public float GetDamageTakenMultiplier(string characterId, bool includeOneHit, bool ignoreReductions = false) =>
         GetOrCreateList(characterId)
             .Where(e => includeOneHit || !e.Asset.IsConsumedByHit)
+            .Where(e => !ignoreReductions || !IsReduction(e))
             .Aggregate(1f, (multiplier, e) => multiplier * e.Asset.DamageTakenMultiplier);
+
+    // 被ダメージを減らす効果か(倍率が1未満)。固定ダメージの技はこれを無視する
+    static bool IsReduction(ActiveStatusEffect effect) => effect.Asset.DamageTakenMultiplier < 1f;
 
     // characterIdが今与えるダメージにかかる倍率(D-244)。持ち主の効果の倍率を掛け合わせる。効果は外さない
     public float GetDamageDealtMultiplier(string characterId) =>
@@ -372,13 +377,15 @@ public class StatusEffectManager
     // 実際に撃つ1ヒットぶんの、characterIdが受けるダメージの軽減(D-196)。
     // usedInBatchは、同じ計算(1回のExecute/CreateRequests)の中で、すでに「使う」と数えた1ヒットで解除される軽減。
     // それらは対象の最初のヒットで使い切るので、2ヒット目以降には掛けない。ここで使うものはusedInBatchへ足す。
-    // 効果はここでは外さない。HPへ反映するとき(NotifyHit)に、戻り値のConsumedを外す
-    public DamageTaken ResolveDamageTaken(string characterId, ISet<ActiveStatusEffect> usedInBatch)
+    // 効果はここでは外さない。HPへ反映するとき(NotifyHit)に、戻り値のConsumedを外す。
+    // ignoreReductionsがtrue(固定ダメージの技)なら、被ダメージを減らす効果は掛けず、使ったとも数えない(気合は後の攻撃のために残る)
+    public DamageTaken ResolveDamageTaken(string characterId, ISet<ActiveStatusEffect> usedInBatch, bool ignoreReductions = false)
     {
         var multiplier = 1f;
         var consumed = new List<ActiveStatusEffect>();
         foreach (var effect in GetOrCreateList(characterId))
         {
+            if (ignoreReductions && IsReduction(effect)) continue;
             if (effect.Asset.IsConsumedByHit)
             {
                 if (!usedInBatch.Add(effect)) continue;

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 自身のHPに、ボルテージの段階に比例した割合ダメージを与える(例: EX-グラビティ)
+// 威力を、使用者自身の最大HPとボルテージの段階から決める(例: EX-グラビティ)。使用者自身はダメージを受けない(名前の「SelfDamage」は自傷の意味ではない)
 [CreateAssetMenu(fileName = "VoltageScaledSelfDamageAbilityData", menuName = "Scriptable Objects/Ability/VoltageScaledSelfDamageAbilityDataAsset")]
 public class VoltageScaledSelfDamageAbilityDataAsset : AbilityDataAsset
 {
@@ -12,7 +12,7 @@ public class VoltageScaledSelfDamageAbilityDataAsset : AbilityDataAsset
     public override float CalculatePower(IAbilityContext context)
     {
         int voltage = context.GetSelfSpecialParameterValue(Voltage);
-        int selfHp = context.GetSelfCurrentHp();
-        return selfHp * (voltage * 10 * Multiplier) / 100f;
+        int selfMaxHp = context.GetSelfMaxHp(); // 現在HPが減っていても威力は変わらない
+        return selfMaxHp * (voltage * 10 * Multiplier) / 100f;
     }
 }
