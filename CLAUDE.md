@@ -40,6 +40,8 @@ Notion側の各ページ/DBの実際の構造(URL・プロパティ一覧・テ�
 
 ## 複数セッションの並行作業
 
+セッションの役割分担(取りまとめ役/PBI担当/作業担当/レビュー担当)はユーザー直下の`~/.claude/CLAUDE.md`と`session-role-*`スキル、このリポジトリでの工程の担当は`dissidia-ticket-workflow`の「0.7」参照。Unity固有の作業(コンパイルエラーの確認・Editor作業手順の伝達・テストの実行)は作業担当が行う。
+
 Claude Codeがこのリポジトリで作業する際のgit worktree運用(基本方針・worktreeロースター一覧・命名規則・作成/使い回し/後片付けの手順)は`git-worktree-parallel-sessions`スキル参照。
 
 ## GitHub
