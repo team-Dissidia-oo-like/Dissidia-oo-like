@@ -73,6 +73,16 @@ public class HpStopper
         return total;
     }
 
+    // 属性ヒット数の解除条件を持つ段の「現在の回数/必要な回数」を返す。現在の回数は発動後のヒットだけを数え、必要回数で上限を掛ける。
+    // そのような条件を持たない段はnullを返す(複数あれば最初の1つを使う)
+    public (int Current, int Required)? GetHitCountProgress()
+    {
+        var condition = _releaseConditions.OfType<AttributeHitCountReleaseCondition>().FirstOrDefault();
+        if (condition == null) return null;
+        _attributeHitCounts.TryGetValue(condition.Attribute, out var current);
+        return (System.Math.Min(current, condition.Count), condition.Count);
+    }
+
     // 解除条件をすべて満たしていれば解除を予約する(まだ確定しない)。既に予約済み・確定済みなら何もしない。
     // 条件が1つも無い段は解除しない(BattleMemberManagerはそもそもそういう段を作らない)
     public void MarkPendingReleaseIfSatisfied(CharacterStatus owner, HpStopperAttackInfo attack)

@@ -8,6 +8,9 @@ public class AttributeHitCountReleaseCondition : HpStopperReleaseCondition
     [SerializeField] AttributeType _attribute; // 数える属性
     [SerializeField] int _count = 1; // この回数以上で解除する
 
+    public AttributeType Attribute => _attribute; // 数える属性(表示の進捗に使う)
+    public int Count => _count; // 解除に必要な回数(表示の進捗に使う)
+
     public override bool ShouldRelease(CharacterStatus owner, HpStopperAttackInfo attack) =>
         attack.Attribute == _attribute && attack.CumulativeAttributeHitCount >= _count;
 }
