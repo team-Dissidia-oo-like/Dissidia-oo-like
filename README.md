@@ -24,8 +24,8 @@ likeとつけることで、DFFOO風な何かとしての立ち位置を確立�
 # Disiidia-oo-like のプレイ映像(音出ます)
 ## 編成画面
 
-<video src="https://drive.google.com/file/d/1Hl8l3gDgGx-K7D2jfX42kKDkecVTXs7b/view?usp=drive_link" controls="true"></video>
+<u>**https://drive.google.com/file/d/1Hl8l3gDgGx-K7D2jfX42kKDkecVTXs7b/view?usp=drive_link**</u>
 
 ## 戦闘シーン
 
-<video src="https://drive.google.com/file/d/1sdsiDUOUl7CFDmn1wlG3BSFfbDuJ2AsV/view?usp=drive_link" controls="true"></video>
+<u>**https://drive.google.com/file/d/1sdsiDUOUl7CFDmn1wlG3BSFfbDuJ2AsV/view?usp=drive_link**</u>
