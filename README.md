@@ -1,7 +1,16 @@
 # Dissidia-oo-likeとは
 
-<u>**DFFOO**</u>とは に詳しく記載されているようなゲームをイメージ(というか模倣)して開発しているプロジェクトの名前である。
+<u>**[DFFOOとは](https://github.com/team-Dissidia-oo-like/Dissidia-oo-like#dffooとは)**</u> に詳しく記載されているようなゲームをイメージ(というか模倣)して開発しているプロジェクトの名前である。
 likeとつけることで、DFFOO風な何かとしての立ち位置を確立してるつもり
+
+# Disiidia-oo-like のプレイ映像(音出ます)
+## 編成画面
+
+<u>**https://drive.google.com/file/d/1Hl8l3gDgGx-K7D2jfX42kKDkecVTXs7b/view?usp=drive_link**</u>
+
+## 戦闘シーン
+
+<u>**https://drive.google.com/file/d/1sdsiDUOUl7CFDmn1wlG3BSFfbDuJ2AsV/view?usp=drive_link**</u>
 
 ## DFFOOとは
 
@@ -21,11 +30,3 @@ likeとつけることで、DFFOO風な何かとしての立ち位置を確立�
 
 ![](https://www.techoffside.com/wp-content/uploads/2023/11/Dissidia-FF-Opera-Omnia-is-closing-soon-001.webp)
 
-# Disiidia-oo-like のプレイ映像(音出ます)
-## 編成画面
-
-<u>**https://drive.google.com/file/d/1Hl8l3gDgGx-K7D2jfX42kKDkecVTXs7b/view?usp=drive_link**</u>
-
-## 戦闘シーン
-
-<u>**https://drive.google.com/file/d/1sdsiDUOUl7CFDmn1wlG3BSFfbDuJ2AsV/view?usp=drive_link**</u>
