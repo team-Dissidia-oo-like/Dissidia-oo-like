@@ -27,6 +27,8 @@ public class EnemyStatus_ChildView : MonoBehaviour
     Vector3 _headOffset; // _targetのワールド座標からのオフセット(頭上に少し浮かせる)
     int _lastCameraPixelWidth = -1; // 直近の座標計算時点のカメラ解像度(画面サイズ変化の検知用)
     int _lastCameraPixelHeight = -1;
+    TMP_Text _conditionText; // HPバーの下に出す、現在の段の解除条件(と進捗)。プレハブを変えずにSetupで生成する
+    string _shownCondition = string.Empty; // 直近に表示した解除条件の文字列。変化したときだけ表示を書き換えるため保持する
 
     void Awake()
     {
@@ -45,6 +47,52 @@ public class EnemyStatus_ChildView : MonoBehaviour
         character.CurrentHp.Subscribe(hp => UpdateHp(hp, character.MaxHp)).AddTo(this);
 
         CreateStopperLines();
+        CreateConditionText();
+    }
+
+    // HPバーの直下に解除条件の文字列を置く。日本語の文字を含むフォントを使うため、敵の名前(_nameText)と同じフォント・マテリアルを使う。最初は非表示にしておく
+    void CreateConditionText()
+    {
+        var conditionObject = new GameObject("ReleaseCondition", typeof(RectTransform), typeof(TextMeshProUGUI));
+        var rect = (RectTransform)conditionObject.transform;
+        rect.SetParent(_hpSlider.transform, false);
+        rect.anchorMin = new Vector2(0f, 0f);
+        rect.anchorMax = new Vector2(1f, 0f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.anchoredPosition = new Vector2(0f, -2f);
+        rect.sizeDelta = new Vector2(0f, 40f); // 2行ぶんの高さ。長い文言は下のオートサイズで枠の中に収める
+
+        _conditionText = conditionObject.GetComponent<TextMeshProUGUI>();
+        _conditionText.font = _nameText.font;
+        _conditionText.fontSharedMaterial = _nameText.fontSharedMaterial;
+        _conditionText.textWrappingMode = TextWrappingModes.Normal; // 枠の幅で折り返す(enableWordWrappingは非推奨)
+        _conditionText.enableAutoSizing = true; // 枠(HPバーの幅・高さ40)に収まるよう文字サイズを縮める
+        _conditionText.fontSizeMin = 10f;
+        _conditionText.fontSizeMax = 18f;
+        _conditionText.alignment = TextAlignmentOptions.Top;
+        _conditionText.color = Color.white;
+        _conditionText.raycastTarget = false;
+        conditionObject.SetActive(false);
+    }
+
+    // 現在の段が止まっている間(発動済みで解除が確定していない間)だけ、その段の解除条件を表示する。
+    // 属性ヒット数の条件を持つ段は「現在の回数/必要な回数」を添える。攻撃を受けても
+    // CurrentHpが変わらない場合があるため、フレームごとに文字列を比べて変化があったときだけ書き換える
+    void RefreshCondition()
+    {
+        if (_character == null || _conditionText == null) return; // Setup前は表示する対象が無い
+        var stopper = _character.HpStopper;
+        var text = string.Empty;
+        if (stopper != null && stopper.IsActive)
+        {
+            text = stopper.ActivationMessage;
+            if (stopper.GetHitCountProgress() is { } progress) text += $" ({progress.Current}/{progress.Required})";
+        }
+
+        if (text == _shownCondition) return;
+        _shownCondition = text;
+        _conditionText.text = text;
+        _conditionText.gameObject.SetActive(text.Length > 0);
     }
 
     // 設定されている段(現在アクティブなHpStopper + HpStopperQueueの残り全段)ぶん、StopHp/MaxHpの
@@ -103,6 +151,7 @@ public class EnemyStatus_ChildView : MonoBehaviour
     // 変化が無いフレームは軽量な整数比較のみで済ませる
     void LateUpdate()
     {
+        RefreshCondition();
         if (_target == null) return;
         // 追従先(倒されて非表示になった敵)が消えたら、頭上表示も一緒に消す(#157)
         if (!_target.gameObject.activeInHierarchy)
