@@ -50,7 +50,7 @@ public class EnemyStatus_ChildView : MonoBehaviour
         CreateConditionText();
     }
 
-    // HPバーの直下に解除条件の文字列を置く。_hpTextと同じフォント・マテリアルを使い、最初は非表示にしておく
+    // HPバーの直下に解除条件の文字列を置く。日本語の文字を含むフォントを使うため、敵の名前(_nameText)と同じフォント・マテリアルを使う。最初は非表示にしておく
     void CreateConditionText()
     {
         var conditionObject = new GameObject("ReleaseCondition", typeof(RectTransform), typeof(TextMeshProUGUI));
@@ -63,8 +63,8 @@ public class EnemyStatus_ChildView : MonoBehaviour
         rect.sizeDelta = new Vector2(0f, 30f);
 
         _conditionText = conditionObject.GetComponent<TextMeshProUGUI>();
-        _conditionText.font = _hpText.font;
-        _conditionText.fontSharedMaterial = _hpText.fontSharedMaterial;
+        _conditionText.font = _nameText.font;
+        _conditionText.fontSharedMaterial = _nameText.fontSharedMaterial;
         _conditionText.fontSize = 18f;
         _conditionText.alignment = TextAlignmentOptions.Top;
         _conditionText.color = Color.white;
