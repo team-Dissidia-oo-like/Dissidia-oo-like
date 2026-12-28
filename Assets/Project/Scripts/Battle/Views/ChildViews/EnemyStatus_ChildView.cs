@@ -65,7 +65,7 @@ public class EnemyStatus_ChildView : MonoBehaviour
         _conditionText = conditionObject.GetComponent<TextMeshProUGUI>();
         _conditionText.font = _nameText.font;
         _conditionText.fontSharedMaterial = _nameText.fontSharedMaterial;
-        _conditionText.enableWordWrapping = true;
+        _conditionText.textWrappingMode = TextWrappingModes.Normal; // 枠の幅で折り返す(enableWordWrappingは非推奨)
         _conditionText.enableAutoSizing = true; // 枠(HPバーの幅・高さ40)に収まるよう文字サイズを縮める
         _conditionText.fontSizeMin = 10f;
         _conditionText.fontSizeMax = 18f;
