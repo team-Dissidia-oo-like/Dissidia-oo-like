@@ -77,6 +77,7 @@ public class EnemyStatus_ChildView : MonoBehaviour
     // CurrentHpが変わらない場合があるため、フレームごとに文字列を比べて変化があったときだけ書き換える
     void RefreshCondition()
     {
+        if (_character == null || _conditionText == null) return; // Setup前は表示する対象が無い
         var stopper = _character.HpStopper;
         var text = string.Empty;
         if (stopper != null && stopper.IsActive)
