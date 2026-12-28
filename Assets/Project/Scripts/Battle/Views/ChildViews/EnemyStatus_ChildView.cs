@@ -60,12 +60,15 @@ public class EnemyStatus_ChildView : MonoBehaviour
         rect.anchorMax = new Vector2(1f, 0f);
         rect.pivot = new Vector2(0.5f, 1f);
         rect.anchoredPosition = new Vector2(0f, -2f);
-        rect.sizeDelta = new Vector2(0f, 30f);
+        rect.sizeDelta = new Vector2(0f, 40f); // 2行ぶんの高さ。長い文言は下のオートサイズで枠の中に収める
 
         _conditionText = conditionObject.GetComponent<TextMeshProUGUI>();
         _conditionText.font = _nameText.font;
         _conditionText.fontSharedMaterial = _nameText.fontSharedMaterial;
-        _conditionText.fontSize = 18f;
+        _conditionText.enableWordWrapping = true;
+        _conditionText.enableAutoSizing = true; // 枠(HPバーの幅・高さ40)に収まるよう文字サイズを縮める
+        _conditionText.fontSizeMin = 10f;
+        _conditionText.fontSizeMax = 18f;
         _conditionText.alignment = TextAlignmentOptions.Top;
         _conditionText.color = Color.white;
         _conditionText.raycastTarget = false;
